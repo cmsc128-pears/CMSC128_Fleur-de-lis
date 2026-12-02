@@ -5,7 +5,7 @@ import SelectionGrid from "../components/customization/SelectionGrid";
 import ItemDrawer from "../components/customization/ItemDrawer";
 import FlowerSearch from "../components/customization/FlowerSearch";
 import { EMPTY_SEARCH } from "../data/Catalog";
-import { FLOWERS, FILTER_GROUPS, QUICK_TAGS, filterFlowers } from "../data/flowerCatalog";
+import { FLOWERS, FILTER_GROUPS, QUICK_TAGS, filterFlowers } from "../data/FlowerCatalog";
 import { FILLERS, FILLER_FILTER_GROUPS, FILLER_QUICK_TAGS, filterFillers } from "../data/fillerCatalog";
 import "./ManualCustomization.css";
 
@@ -21,9 +21,9 @@ const CATALOG = {
     flowers: FLOWERS, // now read from src/data/flowers.json (see data/flowerCatalog.js)
     fillers: FILLERS, // now read from src/data/fillers.json (see data/fillerCatalog.js)
     wrapper: [
-        { id: "kraft",      name: "Kraft Paper", price: 30, color: "Brown", image: "/wrappers/kraft.png",      description: "Rustic brown paper with a natural look.", tags: ["Rustic", "Brown"] },
-        { id: "cellophane", name: "Cellophane",  price: 25, color: "Clear", image: "/wrappers/cellophane.png", description: "Clear, glossy wrap that shows off the blooms.", tags: ["Clear", "Classic"] },
-        { id: "korean",     name: "Korean Wrap", price: 45, color: "Cream", image: "/wrappers/korean.png",     description: "Soft layered paper in a modern style.",   tags: ["Modern", "Cream"] },
+        { id: "kraft",      name: "Kraft Paper", color: "Brown", image: "/wrappers/kraft.png",      description: "Rustic brown paper with a natural look.", tags: ["Rustic", "Brown"] },
+        { id: "cellophane", name: "Cellophane",  color: "Clear", image: "/wrappers/cellophane.png", description: "Clear, glossy wrap that shows off the blooms.", tags: ["Clear", "Classic"] },
+        { id: "korean",     name: "Korean Wrap", color: "Cream", image: "/wrappers/korean.png",     description: "Soft layered paper in a modern style.",   tags: ["Modern", "Cream"] },
     ],
     addOns: [
         { id: "ribbon", name: "Ribbon",       price: 15,  color: "Red",   image: "/addons/ribbon.png", description: "A satin ribbon to finish the bouquet.", tags: ["Satin", "Red"] },
@@ -97,6 +97,9 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     );
     const setSearch = (next) => setSearches((all) => ({ ...all, [key]: next }));
 
+    // wrappers are picked without a quantity
+    const showQuantity = key !== "wrapper";
+
     // { [id]: qty } so each grid card can show its quantity badge
     const quantities = Object.fromEntries(
         currentEntries.map((it) => [it.id, it.quantity ?? 1])
@@ -112,7 +115,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
         : currentEntries.find((it) => it.id === activeItem.id) ?? null;
 
     // add or update an item with a quantity. every step is multi-select
-    const saveItem = (item, quantity) =>
+    const saveItem = (item, quantity, selectedColor) =>
         setDraft((d) => {
             const list = d.items[key];
             const exists = list.some((it) => it.id === item.id);
@@ -120,8 +123,8 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                 items: {
                     ...d.items,
                     [key]: exists
-                        ? list.map((it) => (it.id === item.id ? { ...it, quantity } : it))
-                        : [...list, { ...item, quantity }],
+                        ? list.map((it) => (it.id === item.id ? { ...it, quantity, selectedColor} : it))
+                        : [...list, { ...item, quantity, selectedColor }],
                 },
             };
         });
@@ -194,6 +197,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                                     items={gridItems}
                                     quantities={quantities}
                                     onItemClick={openItem}
+                                    showQuantity={showQuantity}
                                 />
                             )}
                         </div>
@@ -223,10 +227,12 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                     key={activeItem.id}
                     item={activeItem}
                     initialQty={activeEntry ? activeEntry.quantity : null}
+                    initialColor={activeEntry?.selectedColor ?? null}
                     onSave={saveItem}
                     onRemove={removeItem}
                     onClose={closeItem}
                     isGuest={isGuest}
+                    showQuantity={showQuantity}
                 />
             )}
         </main>

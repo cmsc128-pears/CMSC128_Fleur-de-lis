@@ -20,7 +20,7 @@
   margin: 0;
   padding-bottom: var(--SPACE-5);
   font-family: var(--FONT-HEADING);
-  font-size: var(--FONT-SIZE-SUBHEADING);
+  font-size: calc(var(--FONT-SIZE-BUTTON) * 1.125);   /* about 18px */
   font-weight: var(--FONT-WEIGHT-REGULAR);
   line-height: var(--LINE-HEIGHT-SNUG);
 }
@@ -126,16 +126,23 @@
 .save-actions .btn { width: 100%; color: var(--COLOR-TEXT-ON-DARK); }
 .save-actions .btn-save { background: var(--COLOR-GREEN); }
 
-/* Download Design: brown button with a dropdown */
+/* Download Design: split button. main part downloads, chevron opens the dropdown */
 .download { position: relative; }
-.btn-download { position: relative; }
-.btn-download__chevron {
-  position: absolute;
-  right: var(--SPACE-4);
-  display: inline-flex;
-  transition: transform 0.15s;
+.btn-split { display: flex; }
+.save-actions .btn-split__main {
+  flex: 1;
+  width: auto;
+  border-radius: var(--RADIUS-BUTTON) 0 0 var(--RADIUS-BUTTON);
 }
-.btn-download__chevron.is-open { transform: rotate(180deg); }
+.save-actions .btn-split__toggle {
+  flex: 0 0 auto;
+  width: calc(var(--TAP-TARGET) + var(--SPACE-2));
+  padding: 0;
+  border-left: 1px solid color-mix(in srgb, var(--COLOR-TEXT-ON-DARK) 35%, transparent);
+  border-radius: 0 var(--RADIUS-BUTTON) var(--RADIUS-BUTTON) 0;
+}
+.btn-split__chevron { display: inline-flex; transition: transform 0.15s; }
+.btn-split__chevron.is-open { transform: rotate(180deg); }
 
 .download__menu {
   position: absolute;

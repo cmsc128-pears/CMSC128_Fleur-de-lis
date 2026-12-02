@@ -9,8 +9,8 @@ import Icon from "../components/Icon";
 import "./Preview.css";
 
 
+// the main button already downloads the plain image, so the dropdown only lists the other option
 const DOWNLOAD_OPTIONS = [
-  { id: "image", label: "Download as image" },
   { id: "details", label: "Download as image with details" },
 ];
 
@@ -159,18 +159,23 @@ export default function Preview({
 
       <div className="save-actions">
         <div className="download" ref={downloadRef}>
-          <button
-            type="button"
-            className="btn btn-download"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            <Icon src={downloadIcon} /> Download Design
-            <span className={`btn-download__chevron${menuOpen ? " is-open" : ""}`}>
-              <Icon src={chevronIcon} size={20} />
-            </span>
-          </button>
+          <div className="btn-split">
+            <button type="button" className="btn btn-split__main" onClick={onSaveImage}>
+              <Icon src={downloadIcon} /> Download Design
+            </button>
+            <button
+              type="button"
+              className="btn btn-split__toggle"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label="More download options"
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              <span className={`btn-split__chevron${menuOpen ? " is-open" : ""}`}>
+                <Icon src={chevronIcon} size={20} />
+              </span>
+            </button>
+          </div>
 
           {menuOpen && (
             <ul className="download__menu" role="menu">

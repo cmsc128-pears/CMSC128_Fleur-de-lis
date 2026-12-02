@@ -65,13 +65,14 @@ export default function App() {
                         onSignup={async (...args) => { const res = await signUp(...args); setIsGuest(false); return res; }}
                         onGuest={startGuest}
                         onResetPassword={resetPassword}
-                        onAuthSuccess={() => setView("profile")}
+                        onAuthSuccess={() => setView("feed")}
                         onBack={() => setView("onboarding")}
                     />
                 )}
 
                 {view === "profile" && (
                     <Profile
+                        isGuest={isGuest}
                         onEdit={() => setView("editProfile")}
                         onLogout={handleLogout}
                         onLogin={() => { setAuthMode("login"); setView("auth"); }}

@@ -198,7 +198,7 @@
 .auth-form__guest:disabled { opacity: 0.6; cursor: default; }
 
 .auth-form__switch {
-  margin: var(--SPACE-1) 0 0;
+  margin: var(--SPACE-3) 0 0;
   text-align: center;
   font-size: var(--FONT-SIZE-BODY);
 }

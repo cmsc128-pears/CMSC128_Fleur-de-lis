@@ -6,6 +6,7 @@ import sampleImage from "../assets/images/ai_img_sample.jpg"; //hardcoded image 
 import { DEMO_BOUQUET } from "../pages/demoBouquet"; //demo bouquet data
 import { peso, itemsOf, hasPrices, totalOf } from "../data/bouquet";
 import Icon from "../components/Icon";
+import { downloadImage } from "../services/downloadImage";
 import "./Preview.css";
 
 
@@ -52,7 +53,7 @@ export default function Preview({
   imageSrc = sampleImage,     //hardcoded
   bouquet = DEMO_BOUQUET,    //hardcoded
   onSaveDesign = () => {},
-  onSaveImage = () => {},
+  onSaveImage,                        // optional override; by default the image is downloaded
   onDownloadWithDetails = () => {},   // opens the details form
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -60,7 +61,10 @@ export default function Preview({
   const downloadRef = useRef(null);
   const detailsRef = useRef(null);
 
-  const handlers = { image: onSaveImage, details: onDownloadWithDetails };
+  const handleDownload = () =>
+    onSaveImage ? onSaveImage() : downloadImage(imageSrc, "fleur-bouquet");
+
+  const handlers = { image: handleDownload, details: onDownloadWithDetails };
   const showPrices = hasPrices(bouquet);
 
   // close either popover on outside tap or Escape
@@ -160,7 +164,7 @@ export default function Preview({
       <div className="save-actions">
         <div className="download" ref={downloadRef}>
           <div className="btn-split">
-            <button type="button" className="btn btn-split__main" onClick={onSaveImage}>
+            <button type="button" className="btn btn-split__main" onClick={handleDownload}>
               <Icon src={downloadIcon} /> Download Design
             </button>
             <button

@@ -2,6 +2,8 @@ import { useState } from "react";
 import logoImage from "../assets/images/logo.png";
 import watermarkImage from "../assets/images/flower-watermark.png";
 import backIcon from "../assets/icons/back.svg";
+import eyeIcon from "../assets/icons/eye-icon.svg";      
+import eyeOffIcon from "../assets/icons/off-eye.svg";   
 import "./AuthPage.css";
 
 const emptyLogin = { email: "", password: "" };
@@ -40,14 +42,35 @@ function Field({ mode, label, name, error, children, className = "", action }) {
     );
 }
 
+// password input with a show / hide toggle 
+function PasswordInput(props) {
+    const [visible, setVisible] = useState(false);
+    return (
+        <div className="auth-password">
+            <input {...props} type={visible ? "text" : "password"} />
+            {props.value && (
+            <button
+                type="button"
+                className="auth-password__toggle"
+                aria-label={visible ? "Hide password" : "Show password"}
+                aria-pressed={visible}
+                onClick={() => setVisible((v) => !v)}
+            >
+                <img src={visible ? eyeOffIcon : eyeIcon} alt="" width="22" height="22" />
+            </button>
+            )}
+        </div>
+    );
+}
+
 export default function AuthPage({
     onLogin,
     onSignup,
     onGuest,
     onResetPassword,
     onAuthSuccess,
-    onBack,                 // new: Back button on the login screen
-    initialMode = "login",  // new: "login" or "signup", set by the onboarding buttons
+    onBack,                
+    initialMode = "login",  
 }) {
     const [mode, setMode] = useState(initialMode);   // "login" | "signup" | "forgot"
     const [login, setLogin] = useState(emptyLogin);
@@ -204,10 +227,9 @@ export default function AuthPage({
                         </button>
                             }
                         >
-                            <input
+                            <PasswordInput
                                 id="login-password"
                                 name="password"
-                                type="password"
                                 placeholder="Must be at least 8 characters"
                                 value={login.password}
                                 onChange={updateLogin}
@@ -322,10 +344,9 @@ export default function AuthPage({
                         </Field>
 
                         <Field mode={mode} label="Password" name="password" error={errors.password}>
-                            <input
+                            <PasswordInput
                                 id="signup-password"
                                 name="password"
-                                type="password"
                                 placeholder="Must be at least 8 characters"
                                 value={signup.password}
                                 onChange={updateSignup}
@@ -339,10 +360,9 @@ export default function AuthPage({
                             name="confirmPassword"
                             error={errors.confirmPassword}
                         >
-                            <input
+                            <PasswordInput
                                 id="signup-confirmPassword"
                                 name="confirmPassword"
-                                type="password"
                                 placeholder="Repeat Password"
                                 value={signup.confirmPassword}
                                 onChange={updateSignup}

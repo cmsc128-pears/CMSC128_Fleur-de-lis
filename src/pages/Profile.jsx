@@ -8,7 +8,7 @@ import heartIcon from "../assets/icons/heart.svg";
 import profileIcon from "../assets/icons/profile.svg";
 import "./Profile.css";
 
-function Profile({ onEdit, onLogout, onLogin, onSignup }) {
+function Profile({isGuest, onEdit, onLogout, onLogin, onSignup }) {
   const { profile, loading, error } = useUserProfile();
 
   // Replace these with real data (API / props) 
@@ -44,7 +44,7 @@ function Profile({ onEdit, onLogout, onLogin, onSignup }) {
   if (loading) return <p>Loading...</p>;
   if (error) return <p>{error}</p>;
   // not logged in (or guest): offer log in / sign up instead of a dead end
-  if (!profile) {
+  if (!profile || isGuest) {
     return (
       <main className="profile profile--signedout">
         <div className="profile__body profile-gate">

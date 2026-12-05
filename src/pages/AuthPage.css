@@ -198,7 +198,7 @@
 .auth-form__guest:disabled { opacity: 0.6; cursor: default; }
 
 .auth-form__switch {
-  margin: var(--SPACE-1) 0 0;
+  margin: var(--SPACE-3) 0 0;
   text-align: center;
   font-size: var(--FONT-SIZE-BODY);
 }
@@ -207,3 +207,23 @@
   padding: 0;
   font-weight: var(--FONT-WEIGHT-BOLD);
 }
+
+/* ---------- password show / hide: add to the bottom of AuthPage.css ---------- */
+.auth-password { position: relative; }
+.auth-password input { padding-right: calc(var(--TAP-TARGET) + var(--SPACE-1)); }
+.auth-password__toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--TAP-TARGET);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--RADIUS-BUTTON);
+}
+.auth-password__toggle img { display: block; }
+.auth-password input::-ms-reveal,
+.auth-password input::-ms-clear { display: none; }

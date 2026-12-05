@@ -139,7 +139,6 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--SPACE-3) var(--SPACE-4);
-  border-bottom: 1px solid color-mix(in srgb, var(--COLOR-TEXT-ON-DARK) 20%, transparent);
 }
 
 .blume__header-info {
@@ -164,18 +163,38 @@
   font-weight: var(--FONT-WEIGHT-BOLD);
 }
 
-.blume__close-btn {
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: var(--RADIUS-FULL);
-  background: transparent;
-  color: var(--COLOR-TEXT-ON-DARK);
-  font-size: var(--FONT-SIZE-BODY);
+.blume__status-pill {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--RADIUS-FULL);
+  background: color-mix(in srgb, var(--COLOR-BG) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--COLOR-TEXT-ON-DARK) 70%, transparent);
+  color: var(--COLOR-TEXT-ON-DARK);
+  font-size: var(--FONT-SIZE-CAPTION);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.blume__status-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--RADIUS-FULL);
+  flex-shrink: 0;
+}
+
+.blume__status-pill--online .blume__status-indicator {
+  background: #52c41a;
+}
+
+.blume__status-pill--offline .blume__status-indicator {
+  background: #f87171;
+}
+
+.blume__status-pill--busy .blume__status-indicator {
+  background: #fbbf24;
 }
 
 /* --------------- scrollable messages --------------- */
@@ -317,15 +336,37 @@
   font-style: italic;
 }
 
-.blume__preview-img {
-  display: block;
-  width: 100%;
-  max-width: 210px;
-  aspect-ratio: 1;
+/* --------------- error bubble & retry button --------------- */
+.blume__bubble--error {
+  background: color-mix(in srgb, var(--COLOR-BG) 92%, var(--COLOR-BROWN-SOFT));
+  border: 1px dashed color-mix(in srgb, var(--COLOR-BROWN) 40%, transparent);
+}
+
+.blume__retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-top: var(--SPACE-2);
-  border-radius: var(--RADIUS-SM);
-  object-fit: cover;
-  background: var(--COLOR-LINE);
+  padding: 5px 12px;
+  border: 1px solid var(--COLOR-GREEN);
+  border-radius: var(--RADIUS-FULL);
+  background: var(--COLOR-BG);
+  color: var(--COLOR-GREEN);
+  font-family: var(--FONT-BODY);
+  font-size: var(--FONT-SIZE-CAPTION);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.blume__retry-btn:hover:not(:disabled) {
+  background: var(--COLOR-GREEN);
+  color: var(--COLOR-TEXT-ON-DARK);
+}
+
+.blume__retry-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* --------------- typing indicator --------------- */

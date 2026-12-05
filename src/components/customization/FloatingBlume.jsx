@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getBlumeResponse } from "../../services/blumeService";
+import useUserProfile from "../../services/userUserProfile";
 import blumeAvatar from "../../assets/images/blume.png";
 import "./FloatingBlume.css";
 
@@ -64,18 +65,37 @@ function renderFormattedMessage(text = "") {
   return blocks;
 }
 
+// Returns first + last initials (e.g. "Juan Cruz" -> "JC", "Juan Antonio Cruz" -> "JC")
+function getUserInitials(profile, fallback = "G") {
+  const fullName = [profile?.firstName, profile?.lastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  if (!fullName) return fallback;
+
+  const words = fullName.split(/\s+/).filter(Boolean);
+  if (words.length === 1) return words[0][0].toUpperCase();
+  return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
+}
+
 // ---------- FloatingBlume component ----------
 export default function FloatingBlume({
-  userInitials = "FN",
+  userInitials,
   draftBouquet = {},
   currentStep = 1,
 }) {
+  const { profile } = useUserProfile();
+  const resolvedInitials = userInitials || getUserInitials(profile);
   // state and refs
   const [isOpen, setIsOpen] = useState(false);
   const [showPill, setShowPill] = useState(true);
   const [inputText, setInputText] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isCompact, setIsCompact] = useState(false);
+  const [isOnline, setIsOnline] = useState(
+    () => (typeof navigator !== "undefined" ? navigator.onLine : true)
+  );
+  const [statusLabel, setStatusLabel] = useState(null);
   const [interactionId, setInteractionId] = useState(undefined);
   const [sheetStyle, setSheetStyle] = useState({});
   const [messages, setMessages] = useState([
@@ -91,6 +111,11 @@ export default function FloatingBlume({
   const drawerRef = useRef(null);
   const avatarBtnRef = useRef(null);
   const inputRef = useRef(null);
+  const msgCounterRef = useRef(0);
+  const nextMsgId = (prefix) => {
+    msgCounterRef.current += 1;
+    return `${prefix}_${msgCounterRef.current}`;
+  };
 
   // auto-resize textarea up to 3 lines, then scroll vertically
   const resizeTextarea = (el) => {
@@ -103,6 +128,24 @@ export default function FloatingBlume({
   useEffect(() => {
     const timer = setTimeout(() => setShowPill(false), 5000);
     return () => clearTimeout(timer);
+  }, []);
+
+  // keep the header Online/Offline badge synced with browser connectivity
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      setStatusLabel((prev) => (prev === "Offline" ? null : prev));
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      setStatusLabel("Offline");
+    };
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
   }, []);
 
   // fit chat sheet below Blume without overlapping the chat head, and adjust height for keyboard
@@ -204,36 +247,69 @@ export default function FloatingBlume({
     });
   };
 
-  // send message to Blume and append reply
-  const handleSend = async (e) => {
-    e.preventDefault();
-    const trimmed = inputText.trim();
-    if (!trimmed || isSending) return;
-
-    const userMsg = { id: `u_${Date.now()}`, sender: "user", text: trimmed };
-    setMessages((prev) => [...prev, userMsg]);
-    setInputText("");
-    if (inputRef.current) inputRef.current.style.height = "auto";
+  // fetch Blume's reply and either append it or replace a retried error bubble
+  const requestBlumeReply = async (promptText, replaceErrorId = null) => {
     setIsSending(true);
+    if (replaceErrorId) {
+      setMessages((prev) => prev.filter((m) => m.id !== replaceErrorId));
+    }
 
-    const { replyText, imageUrl, nextInteractionId } = await getBlumeResponse({
-      userText: trimmed,
+    const {
+      replyText,
+      status,
+      statusLabel: nextStatusLabel,
+      retryable,
+      nextInteractionId,
+    } = await getBlumeResponse({
+      userText: promptText,
       draftBouquet,
       currentStep,
       previousInteractionId: interactionId,
     });
 
     if (nextInteractionId) setInteractionId(nextInteractionId);
+    setStatusLabel(status === "ok" ? null : nextStatusLabel);
 
     const botMsg = {
-      id: `b_${Date.now()}`,
+      id: nextMsgId("b"),
       sender: "blume",
       text: replyText,
-      imageUrl,
+      isError: status !== "ok",
+      retryable: Boolean(retryable),
+      retryPrompt: promptText,
     };
     setMessages((prev) => [...prev, botMsg]);
     setIsSending(false);
   };
+
+  // send message to Blume and append reply
+  const handleSend = async (e) => {
+    e.preventDefault();
+    const trimmed = inputText.trim();
+    if (!trimmed || isSending) return;
+
+    const userMsg = { id: nextMsgId("u"), sender: "user", text: trimmed };
+    setMessages((prev) => [...prev, userMsg]);
+    setInputText("");
+    if (inputRef.current) inputRef.current.style.height = "auto";
+
+    await requestBlumeReply(trimmed);
+  };
+
+  // re-send a failed prompt when the user taps Try again
+  const handleRetry = async (failedMsg) => {
+    if (isSending || !failedMsg.retryPrompt) return;
+    await requestBlumeReply(failedMsg.retryPrompt, failedMsg.id);
+  };
+
+  // determine header status pill label and tone
+  const displayStatus = !isOnline ? "Offline" : statusLabel || "Online";
+  const statusTone =
+    displayStatus === "Online"
+      ? "online"
+      : displayStatus === "Offline" || displayStatus === "Unavailable"
+        ? "offline"
+        : "busy";
 
   // mount chat overlay directly on .shell
   const portalTarget =
@@ -286,14 +362,13 @@ export default function FloatingBlume({
                 </span>
                 <span className="blume__header-title">Blume • AI Assistant</span>
               </div>
-              <button
-                type="button"
-                className="blume__close-btn"
-                onClick={() => setIsOpen(false)}
-                aria-label="Minimize Blume chat"
+              <span
+                className={`blume__status-pill blume__status-pill--${statusTone}`}
+                role="status"
               >
-                ✕
-              </button>
+                <span className="blume__status-indicator" aria-hidden="true" />
+                {displayStatus}
+              </span>
             </header>
 
             {/* messages list */}
@@ -304,15 +379,21 @@ export default function FloatingBlume({
                     <span className="blume__mini-avatar" aria-hidden="true">
                       <img src={blumeAvatar} alt="" className="blume__mini-img" />
                     </span>
-                    <div className="blume__bubble blume__bubble--bot">
+                    <div
+                      className={`blume__bubble blume__bubble--bot${
+                        msg.isError ? " blume__bubble--error" : ""
+                      }`}
+                    >
                       {renderFormattedMessage(msg.text)}
-                      {msg.imageUrl && (
-                        <img
-                          src={msg.imageUrl}
-                          alt="AI bouquet preview"
-                          className="blume__preview-img"
-                          loading="lazy"
-                        />
+                      {msg.isError && msg.retryable && (
+                        <button
+                          type="button"
+                          className="blume__retry-btn"
+                          disabled={isSending}
+                          onClick={() => handleRetry(msg)}
+                        >
+                          ↻ Try again
+                        </button>
                       )}
                     </div>
                   </div>
@@ -320,7 +401,7 @@ export default function FloatingBlume({
                   <div key={msg.id} className="blume__row blume__row--user">
                     <div className="blume__bubble blume__bubble--user">{msg.text}</div>
                     <span className="blume__user-badge" aria-hidden="true">
-                      {userInitials}
+                      {resolvedInitials}
                     </span>
                   </div>
                 )

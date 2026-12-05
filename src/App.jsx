@@ -8,6 +8,7 @@ import ChangePassword from "./pages/ChangePassword";
 import TopBar from "./components/TopBar";
 import BottomNav, { hasNav } from "./components/BottomNav";
 import { logIn, signUp, logInAsGuest, logOut, resetPassword } from "./services/Auth";
+import CreatePicker from "./pages/CreatePicker";
 import ManualCustomization from "./pages/ManualCustomization";
 import "/src/appshared.css";
 import Preview from "./pages/Preview";
@@ -92,10 +93,24 @@ export default function App() {
                 {/* todo: replace with actual feed screen */}
                 {view === "feed" && <main style={{ padding: 24 }}>Feed (guest)</main>}
 
-                {/* todo: replace with actual create screen */}
-                {view === "create" && <ManualCustomization isGuest={isGuest} 
-                    onFinish={(items) => { setBouquet(items); setView("preview"); }}
-                />}
+                {view === "create" && (
+                    <CreatePicker
+                        onManual={() => setView("manualCreate")}
+                        onBlume={() => setView("aiCreate")}
+                    />
+                )}
+
+                {view === "manualCreate" && (
+                    <ManualCustomization
+                        isGuest={isGuest}
+                        onFinish={(items) => { setBouquet(items); setView("preview"); }}
+                    />
+                )}
+
+                {/* TODO: replace with Create with Blume page */}
+                {view === "aiCreate" && (
+                    <main style={{ padding: 24 }}>Create with Blume</main>
+                )}
                 
                 {view === "preview" && (
                     <Preview 

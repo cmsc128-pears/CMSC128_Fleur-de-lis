@@ -4,6 +4,8 @@ import downloadIcon from "../assets/icons/download.svg";
 import sampleImage from "../assets/images/ai_img_sample.jpg"; //hardcoded image sampple
 import { DEMO_BOUQUET } from "../pages/demoBouquet";
 import Icon from "../components/Icon";
+import { toPng } from "html-to-image";
+import { downloadImage } from "../services/downloadImage";
 import "./DownloadTemplate.css";
 
 
@@ -36,7 +38,7 @@ const totalOf = (bouquet) =>
 
 /**
  * details: { fullName, email, contact, address, notes } from DetailsForm.
- * onDownload: TODO, wire to an image export (see the note in the reply).
+ * onDownload: optional, called after the image has been saved.
  */
 export default function DownloadTemplate({
   imageSrc = sampleImage,
@@ -48,6 +50,34 @@ export default function DownloadTemplate({
   const stageRef = useRef(null);
   const sheetRef = useRef(null);      // the node to export
   const [scale, setScale] = useState(0.5);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  const handleDownload = async () => {
+    if (saving) return;
+    setSaving(true);
+    setSaveError("");
+    try {
+      await document.fonts?.ready;                     // make sure the font is loaded
+      const bg =
+        getComputedStyle(document.documentElement).getPropertyValue("--COLOR-BG").trim() || "#ffffff";
+      const dataUrl = await toPng(sheetRef.current, {
+        width: SHEET_W,
+        height: SHEET_H,
+        pixelRatio: 2,                                 // sharper image
+        cacheBust: true,
+        backgroundColor: bg,
+        style: { transform: "none" },                  // full size, not the scaled-down preview
+      });
+      await downloadImage(dataUrl, "fleur-bouquet-details");
+      onDownload?.();
+    } catch (err) {
+      console.error("Export failed:", err);
+      setSaveError("Couldn't create the image. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
 
   useLayoutEffect(() => {
@@ -138,8 +168,9 @@ export default function DownloadTemplate({
       </div>
 
       <div className="dl-footer">
-        <button type="button" className="btn dl-download" onClick={onDownload}>
-          <Icon src={downloadIcon} /> Download Image
+        {saveError && <p role="alert" className="dl-error">{saveError}</p>}
+        <button type="button" className="btn dl-download" onClick={handleDownload} disabled={saving}>
+          <Icon src={downloadIcon} /> {saving ? "Preparing..." : "Download Image"}
         </button>
       </div>
     </main>

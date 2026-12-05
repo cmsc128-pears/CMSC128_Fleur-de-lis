@@ -217,12 +217,16 @@ export default function FloatingBlume({
     };
   }, [isOpen, syncSheetPosition]);
 
-  // auto-scroll to latest message
-  useEffect(() => {
-    if (isOpen && chatListRef.current) {
+  const scrollToBottom = useCallback(() => {
+    if (chatListRef.current) {
       chatListRef.current.scrollTop = chatListRef.current.scrollHeight;
     }
-  }, [messages, isOpen, isSending]);
+  }, []);
+
+  // auto-scroll to latest message (also when keyboard opens or sheet height shrinks)
+  useEffect(() => {
+    if (isOpen) scrollToBottom();
+  }, [messages, isOpen, isSending, isCompact, sheetStyle.height, scrollToBottom]);
 
   // close chat when clicking outside (ignores the pull-up tab bar so you can drag it while chat is open)
   useEffect(() => {
@@ -341,7 +345,6 @@ export default function FloatingBlume({
         aria-label={isOpen ? "Close Blume AI chat" : "Open Blume AI chat"}
       >
         <img src={blumeAvatar} alt="" className="blume__bot-img" aria-hidden="true" />
-        <span className="blume__status-dot" aria-hidden="true" />
       </button>
 
       {/* full-width chat overlay */}
@@ -397,14 +400,16 @@ export default function FloatingBlume({
                     >
                       {renderFormattedMessage(msg.text)}
                       {msg.isError && msg.retryable && (
-                        <button
-                          type="button"
-                          className="blume__retry-btn"
-                          disabled={isSending}
-                          onClick={() => handleRetry(msg)}
-                        >
-                          ↻ Try again
-                        </button>
+                        <div className="blume__retry-row">
+                          <button
+                            type="button"
+                            className="blume__retry-btn"
+                            disabled={isSending}
+                            onClick={() => handleRetry(msg)}
+                          >
+                            ↻ Try again
+                          </button>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -439,7 +444,7 @@ export default function FloatingBlume({
                 ref={inputRef}
                 rows={1}
                 className="blume__input"
-                placeholder="Ask Blume.."
+                placeholder="Ask Blume..."
                 value={inputText}
                 onChange={(e) => {
                   setInputText(e.target.value);
@@ -452,9 +457,13 @@ export default function FloatingBlume({
                   }
                 }}
                 onFocus={() => {
-                  syncSheetPosition();
-                  setTimeout(syncSheetPosition, 120);
-                  setTimeout(syncSheetPosition, 300);
+                  const alignForKeyboard = () => {
+                    syncSheetPosition();
+                    scrollToBottom();
+                  };
+                  alignForKeyboard();
+                  setTimeout(alignForKeyboard, 120);
+                  setTimeout(alignForKeyboard, 300);
                 }}
                 onBlur={() => setTimeout(syncSheetPosition, 150)}
                 aria-label="Ask Blume"

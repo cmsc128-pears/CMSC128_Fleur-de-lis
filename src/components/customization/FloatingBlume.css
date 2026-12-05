@@ -190,7 +190,7 @@
 }
 
 .blume__status-pill--offline .blume__status-indicator {
-  background: #f87171;
+  background: #ff0000;
 }
 
 .blume__status-pill--busy .blume__status-indicator {
@@ -208,6 +208,42 @@
   display: flex;
   flex-direction: column;
   gap: var(--SPACE-3);
+}
+
+/* Hero welcome block centered in free space above bottom-aligned messages */
+.blume__hero {
+  margin-top: auto;
+  margin-bottom: auto;
+  padding: var(--SPACE-6) var(--SPACE-3) var(--SPACE-5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: var(--COLOR-TEXT-ON-DARK);
+}
+
+.blume__hero-img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  margin-bottom: var(--SPACE-3);
+}
+
+.blume__hero-title {
+  margin: 0 0 var(--SPACE-1);
+  color: var(--COLOR-TEXT-ON-DARK);
+  font-family: var(--FONT-HEADING);
+  font-size: var(--FONT-SIZE-SUBHEADING);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  line-height: 1.2;
+}
+
+.blume__hero-sub {
+  margin: 0;
+  color: color-mix(in srgb, var(--COLOR-TEXT-ON-DARK) 88%, transparent);
+  font-size: var(--FONT-SIZE-BODY);
+  font-style: italic;
+  line-height: 1.35;
 }
 
 .blume__messages::-webkit-scrollbar {

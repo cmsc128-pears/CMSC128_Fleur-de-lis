@@ -102,7 +102,7 @@ export default function FloatingBlume({
     {
       id: "welcome",
       sender: "blume",
-      text: "Hi! I'm Blume 🌸 Your Fleur AI florist friend! Ask me what blooms, fillers, or wrappers match your picks ✨",
+      text: "Hi! I'm **Blume**, Your Fleur AI florist friend! Ask me what blooms, fillers, or wrappers match your picks",
     },
   ]);
 
@@ -373,6 +373,17 @@ export default function FloatingBlume({
 
             {/* messages list */}
             <div className="blume__messages" ref={chatListRef}>
+              {/* Chat with Blume hero header (scrolls up naturally as messages grow) */}
+              <div className="blume__hero">
+                <img src={blumeAvatar} alt="" className="blume__hero-img" aria-hidden="true" />
+                <h3 className="blume__hero-title">Chat with Blume</h3>
+                <p className="blume__hero-sub">
+                  Ask Blume for help and suggestions,
+                  <br />
+                  or even track your list!
+                </p>
+              </div>
+
               {messages.map((msg) =>
                 msg.sender === "blume" ? (
                   <div key={msg.id} className="blume__row blume__row--bot">

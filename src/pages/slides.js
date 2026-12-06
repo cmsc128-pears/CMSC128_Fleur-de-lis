@@ -4,6 +4,7 @@
 
 import browseImg from "../assets/images/browse-img.png";
 import createImg from "../assets/images/create-img.png";
+import generateImg from "../assets/images/generate-img.png";
 import curateImg from "../assets/images/curate-img.png";
 import readyImg from "../assets/images/blume.png";
 
@@ -24,13 +25,20 @@ export const slides = [
     },
     {
         id: "three",
+        title: "generate",
+        body: "Meet Blume, your AI florist. Chat for ideas anytime, and make bouquet previews with a daily limit (1 for guests, 5 when logged in.)",
+        image: generateImg,
+        alt: "Blume's chatbox",
+    },
+    {
+        id: "four",
         title: "curate",
         body: "Your blooms, your style. Manage your account, revisit your bouquets, and keep the designs you love close",
         image: curateImg,
         alt: "The generated designs and liked designs",
     },
     {
-        id: "four",
+        id: "five",
         title: "ready",
         body: "Everything’s in bloom. Jump in and start building your first bouquet.",
         image: readyImg,

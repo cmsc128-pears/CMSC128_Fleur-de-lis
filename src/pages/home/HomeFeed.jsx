@@ -2,7 +2,7 @@
     HomeFeed.jsx - entire browsing page with hero banner, search bar,
     quick chips, filter button, and the 2-column bouquet grid
 ------------------------------------------------------------------- */
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import BouquetCard from "../../components/feed/BouquetCard";
 import FlowerSearch from "../../components/customization/FlowerSearch";
 import "./HomeFeed.css";
@@ -46,13 +46,14 @@ function filterBouquets(list, { query, filters }) {
 // END TEMP
 
 //TO-DO (ERINE): onOpenBouquet(id) for details page
+// isGuest: true until someone is logged in
+// onRequireLogin: takes a guest to the auth screen
 export default function HomeFeed({ onOpenBouquet }) {
     // page owns search and hearts, each component just reads them and reports taps
     const [search, setSearch]   = useState(EMPTY_SEARCH);
     const [liked, setLiked]     = useState(() => new Set());
 
     const results   = useMemo(() => filterBouquets(BOUQUETS, search), [search]);
-    console.log("search:", search, "results:", results.length);
     const hasSearch = search.query !== "" || Object.values(search.filters).some((list) => list.length > 0);
 
     const toggleLike = (id) =>

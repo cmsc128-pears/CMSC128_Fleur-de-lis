@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import useDragToClose from "../../services/useDragtoClose";
+import Icon from "../Icon";
+import calendarIcon from "../../assets/icons/calendar-icon.svg";
+import moodIcon from "../../assets/icons/mood-icon.svg";
+import flowerIcon from "../../assets/icons/flower-icon.svg";
+import priceIcon from "../../assets/icons/price-icon.svg";
 import { PRICE_STEP } from "../../services/priceFilter";
 import "./FilterDrawer.css";
 
@@ -7,42 +12,8 @@ const COLLAPSED_COUNT = 3;   // chips shown per section before "view all"
 
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 });
 
-/* ---------- section icons (stroke = currentColor) ---------- */
-const svgProps = {
-    width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
-    strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true,
-};
-
-const CalendarIcon = () => (
-    <svg {...svgProps}>
-        <rect x="3.5" y="5" width="17" height="15" rx="2" />
-        <path d="M3.5 10h17M8 3v4M16 3v4" />
-    </svg>
-);
-
-const SmileIcon = () => (
-    <svg {...svgProps}>
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M8.5 14.5c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8M9 10h.01M15 10h.01" />
-    </svg>
-);
-
-const FlowerIcon = () => (
-    <svg {...svgProps}>
-        <circle cx="12" cy="12" r="2.5" />
-        <path d="M12 9.5c-2.2-1.6-2.4-5 0-6 2.4 1 2.2 4.4 0 6zM14.4 11.2c.8-2.6 4-3.7 5.6-1.7-.8 2.4-4.1 3.3-5.6 1.7zM13.5 14.1c2.7.1 4.4 3 2.9 5-2.5-.1-3.9-3.2-2.9-5zM10.5 14.1c1 1.8-.4 4.9-2.9 5-1.5-2-.2-4.9 2.9-5zM9.6 11.2c-1.5 1.6-4.8.7-5.6-1.7 1.6-2 4.8-.9 5.6 1.7z" />
-    </svg>
-);
-
-const TagIcon = () => (
-    <svg {...svgProps}>
-        <path d="M3 8a2 2 0 0 1 2-2h10.5l5.5 6-5.5 6H5a2 2 0 0 1-2-2z" />
-        <circle cx="15.5" cy="12" r="1.3" />
-    </svg>
-);
-
 // icon per filter group key. groups not listed here get no icon
-const ICONS = { occasion: CalendarIcon, mood: SmileIcon, flowers: FlowerIcon };
+const ICONS = { occasion: calendarIcon, mood: moodIcon, flowers: flowerIcon };
 
 /*
     groups       [{ key, title, options: [{ value, label }] }]  same shape as Catalog.js filterGroups
@@ -150,13 +121,13 @@ export default function FilterDrawer({ groups, search, bounds, countFor, onApply
                     <h2 id="fd-title" className="fd__title">Filter Bouquets</h2>
 
                     {groups.map(({ key, title, options }) => {
-                        const Icon = ICONS[key];
+                        const icon = ICONS[key];
                         const canExpand = options.length > COLLAPSED_COUNT;
                         const isOpen = expanded.has(key);
                         return (
                             <section key={key} className="fd__section" aria-labelledby={`fd-group-${key}`}>
                                 <div className="fd__head">
-                                    {Icon && <span className="fd__icon"><Icon /></span>}
+                                    {icon && <span className="fd__icon"><Icon src={icon} size={24} /></span>}
                                     <h3 id={`fd-group-${key}`} className="fd__heading">{title}</h3>
                                     {canExpand && (
                                         <button
@@ -189,7 +160,7 @@ export default function FilterDrawer({ groups, search, bounds, countFor, onApply
 
                     <section className="fd__section" aria-labelledby="fd-group-price">
                         <div className="fd__head">
-                            <span className="fd__icon"><TagIcon /></span>
+                            <span className="fd__icon"><Icon src={priceIcon} size={24} /></span>
                             <h3 id="fd-group-price" className="fd__heading">Price Range</h3>
                         </div>
 

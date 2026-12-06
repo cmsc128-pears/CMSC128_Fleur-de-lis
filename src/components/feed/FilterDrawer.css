@@ -1,8 +1,3 @@
-/* ------------------------------------------------------------------
-    FilterDrawer.css - "Filter Bouquets" bottom sheet
-    positioned against the app frame (.shell), same as ItemDrawer
-------------------------------------------------------------------- */
-
 .fd__backdrop {
     position: absolute;
     inset: 0;

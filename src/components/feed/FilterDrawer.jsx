@@ -210,7 +210,7 @@ export default function FilterDrawer({ groups, search, bounds, countFor, onApply
                         Reset
                     </button>
                     <button type="button" className="btn fd__btn" disabled={count === 0} onClick={apply}>
-                        {count === 0 ? "No Matches" : "Show Results"}
+                        {count === 0 ? "No Matches" : `Show ${count} ${count === 1 ? "Result" : "Results"}`}
                     </button>
                 </div>
 

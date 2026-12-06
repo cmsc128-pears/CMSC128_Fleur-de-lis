@@ -35,3 +35,4 @@ export const FILLERS = catalog.items;
 export const FILLER_FILTER_GROUPS = catalog.filterGroups;
 export const FILLER_QUICK_TAGS = catalog.quickTags;
 export const filterFillers = catalog.filter;
+export const FILLER_PRICE_RANGE = catalog.priceRange;

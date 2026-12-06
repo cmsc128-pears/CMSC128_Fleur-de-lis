@@ -17,7 +17,7 @@
     display: flex;
     align-items: center;
     gap: var(--SPACE-2);
-    min-height: var(--TAP-TARGET);
+    min-height: calc(var(--TAP-TARGET) * 0.8);
     padding-left: var(--SPACE-3);
     background: var(--COLOR-BG);
     border: 1.5px solid var(--COLOR-BROWN);
@@ -61,7 +61,8 @@
 /* .btn.fs__search-btn beats appshared.css (which loads after this file) */
 .btn.fs__search-btn {
     align-self: stretch;
-    padding: 0 var(--SPACE-4);
+    min-height: 0;
+    padding: var(--SPACE-1) var(--SPACE-4);
     border-radius: var(--RADIUS-FULL);
     font-size: var(--FONT-SIZE-BODY);    /* smaller label leaves room for the placeholder */
 }

@@ -3,9 +3,10 @@
 //  Shared by flowerCatalog.js and fillerCatalog.js. Turns a list of JSON records
 //  into what a "Pick your ..." step needs:
 //    items           the cards, shaped like the old CATALOG items, most common first
-//    filterGroups    the sections + options in the Filter dropdown (built from the JSON)
+//    filterGroups    the sections + options in the Filter sheet (built from the JSON)
 //    quickTags       the swipeable tag pills under the search bar (built from the JSON)
-//    filter()        applies the search text + selected filters to the cards
+//    priceRange      { min, max } of the per-stem prices, the ends of the price slider
+//    filter()        applies the search text + selected filters + price range to the cards
 //
 //  Add or edit a record in the JSON and everything here updates by itself.
 // -------------------------------------------------------------------------
@@ -41,14 +42,12 @@ const normalize = (text) =>
     text.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
 // which JSON field feeds each filter section. a section with no values in the JSON is left out
-// (for example Type in fillers.json, where every `type` is still null).
+// (for example Flower Variations in fillers.json, which has no `family`).
+// ranked: the options follow the `order` list (most common first) instead of how many items use them
 const GROUPS = [
-    { key: "occasion", title: "Occasion", values: (f) => f.occasion ?? [],              label: occasionLabel },
-    { key: "mood",     title: "Mood",     values: (f) => f.mood ?? [],                  label: titleCase },
-    { key: "color",    title: "Color",    values: (f) => f.colors,                      label: titleCase },
-    { key: "type",     title: "Type",     values: (f) => (f.type ? [f.type] : []),      label: titleCase },
-    { key: "origin",   title: "Origin",   values: (f) => (f.origin ? [f.origin] : []),  label: titleCase },
-];
+    { key: "occasion", title: "Occasion",          values: (f) => f.occasion ?? [],            label: occasionLabel },
+    { key: "mood",     title: "Mood",              values: (f) => f.mood ?? [],                label: titleCase },
+    { key: "color",    title: "Color",    values: (f) => f.colors ?? [],   label: titleCase },];
 
 const valuesOf = Object.fromEntries(GROUPS.map((g) => [g.key, g.values]));
 
@@ -60,7 +59,8 @@ const FIRST_TAGS = [
 ];
 
 export const EMPTY_FILTERS = Object.fromEntries(GROUPS.map((g) => [g.key, []]));
-export const EMPTY_SEARCH = { query: "", filters: EMPTY_FILTERS };
+// price: null means no price filter. otherwise [lowest, highest] per-stem price to show
+export const EMPTY_SEARCH = { query: "", filters: EMPTY_FILTERS, price: null };
 
 // a typed word matches if a word of the item starts with it. "roses" also matches "rose".
 const wordMatches = (words, term) =>
@@ -122,12 +122,20 @@ export function buildCatalog(rawItems, { sortKey, order = [], keywords = {} }) {
         .sort((a, b) => rank(a.f) - rank(b.f) || a.index - b.index)
         .map(({ f }) => toCatalogItem(f));
 
-    // options per section, most used first, only values that exist in the JSON
-    const filterGroups = GROUPS.map(({ key, title, values, label }) => {
+    const orderRank = (value) => {
+        const i = order.indexOf(value);
+        return i === -1 ? order.length : i;
+    };
+
+    // options per section, most used first (ranked sections follow `order`), only values that exist in the JSON
+    const filterGroups = GROUPS.map(({ key, title, values, label, ranked }) => {
         const counts = new Map();
         items.forEach((f) => values(f).forEach((v) => counts.set(v, (counts.get(v) ?? 0) + 1)));
         const options = [...counts.entries()]
-            .sort((a, b) => b[1] - a[1] || label(a[0]).localeCompare(label(b[0])))
+            .sort((a, b) =>
+                (ranked ? orderRank(a[0]) - orderRank(b[0]) : 0) ||
+                b[1] - a[1] ||
+                label(a[0]).localeCompare(label(b[0])))
             .map(([value]) => ({ value, label: label(value) }));
         return { key, title, options };
     }).filter((g) => g.options.length > 0);
@@ -141,8 +149,14 @@ export function buildCatalog(rawItems, { sortKey, order = [], keywords = {} }) {
             .map((o) => ({ group: "occasion", value: o.value, label: o.label })),
     ].filter((tag) => items.some((f) => valuesOf[tag.group](f).includes(tag.value))); // drop tags nothing uses
 
-    // within one section the picks are OR (red OR pink); between sections and the search box they are AND
-    const filter = (list, { query, filters }) => {
+    // ends of the price slider, from the per-stem prices of the cards
+    const prices = items.map((f) => f.price).filter((p) => p != null);
+    const priceRange = prices.length
+        ? { min: Math.floor(Math.min(...prices)), max: Math.ceil(Math.max(...prices)) }
+        : null;
+
+    // within one section the picks are OR (rose OR tulip); between sections, the price range and the search box they are AND
+    const filter = (list, { query, filters, price = null }) => {
         const terms = normalize(query).split(" ").filter(Boolean);
 
         return list.filter((f) => {
@@ -150,10 +164,11 @@ export function buildCatalog(rawItems, { sortKey, order = [], keywords = {} }) {
                 const picked = filters[key];
                 if (picked.length && !valuesOf[key](f).some((v) => picked.includes(v))) return false;
             }
+            if (price && (f.price == null || f.price < price[0] || f.price > price[1])) return false;
             const words = searchIndex.get(f.id) ?? [];
             return terms.every((term) => wordMatches(words, term));
         });
     };
 
-    return { items, filterGroups, quickTags, filter };
+    return { items, filterGroups, quickTags, priceRange, filter };
 }

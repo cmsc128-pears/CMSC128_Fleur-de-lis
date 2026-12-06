@@ -2,8 +2,8 @@ import { useState } from "react";
 import logoImage from "../assets/images/logo.png";
 import watermarkImage from "../assets/images/flower-watermark.png";
 import backIcon from "../assets/icons/back.svg";
-import eyeIcon from "../assets/icons/eye-icon.svg";      // password hidden: tap to show
-import eyeOffIcon from "../assets/icons/off-eye.svg";   // password shown: tap to hide
+import eyeIcon from "../assets/icons/eye-icon.svg";      
+import eyeOffIcon from "../assets/icons/off-eye.svg";   
 import Toast from "../components/Toast";
 import "./AuthPage.css";
 
@@ -43,13 +43,12 @@ function Field({ mode, label, name, error, children, className = "", action }) {
     );
 }
 
-// password input with a show / hide toggle (each field keeps its own state)
+// password input with a show / hide toggle 
 function PasswordInput(props) {
     const [visible, setVisible] = useState(false);
     return (
         <div className="auth-password">
             <input {...props} type={visible ? "text" : "password"} />
-            {props.value && (
             <button
                 type="button"
                 className="auth-password__toggle"
@@ -59,7 +58,6 @@ function PasswordInput(props) {
             >
                 <img src={visible ? eyeOffIcon : eyeIcon} alt="" width="22" height="22" />
             </button>
-            )}
         </div>
     );
 }
@@ -70,8 +68,8 @@ export default function AuthPage({
     onGuest,
     onResetPassword,
     onAuthSuccess,
-    onBack,                 // new: Back button on the login screen
-    initialMode = "login",  // new: "login" or "signup", set by the onboarding buttons
+    onBack,                
+    initialMode = "login",  
 }) {
     const [mode, setMode] = useState(initialMode);   // "login" | "signup" | "forgot"
     const [login, setLogin] = useState(emptyLogin);

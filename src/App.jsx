@@ -14,6 +14,7 @@ import "/src/appshared.css";
 import Preview from "./pages/Preview";
 import DetailsForm from "./pages/DetailsForm";
 import DownloadTemplate from "./pages/DownloadTemplate";
+import HomeFeed from "./pages/home/HomeFeed";
 
 export default function App() {
     // tells which screen we are on
@@ -90,8 +91,13 @@ export default function App() {
                     <ChangePassword onBack={() => setView("editProfile")} />
                 )}
 
-                {/* todo: replace with actual feed screen */}
-                {view === "feed" && <main style={{ padding: 24 }}>Feed (guest)</main>}
+                {view === "feed" && (
+                    <HomeFeed
+                        isGuest={isGuest}
+                        onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
+                        onOpenBouquet={(id) => console.log("TO-DO: open bouquet", id)}
+                    />
+                )}
 
                 {view === "create" && (
                     <CreatePicker

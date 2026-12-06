@@ -4,9 +4,10 @@ import FloatingBlume from "../components/customization/FloatingBlume";
 import SelectionGrid from "../components/customization/SelectionGrid";
 import ItemDrawer from "../components/customization/ItemDrawer";
 import FlowerSearch from "../components/customization/FlowerSearch";
+import FilterDrawer from "../components/customization/FilterDrawer";
 import { EMPTY_SEARCH } from "../data/Catalog";
-import { FLOWERS, FILTER_GROUPS, QUICK_TAGS, filterFlowers } from "../data/FlowerCatalog";
-import { FILLERS, FILLER_FILTER_GROUPS, FILLER_QUICK_TAGS, filterFillers } from "../data/fillerCatalog";
+import { FLOWERS, FILTER_GROUPS, QUICK_TAGS, filterFlowers, FLOWER_PRICE_RANGE } from "../data/FlowerCatalog";
+import { FILLERS, FILLER_FILTER_GROUPS, FILLER_QUICK_TAGS, filterFillers, FILLER_PRICE_RANGE } from "../data/fillerCatalog";
 import basketIcon from "../assets/icons/customization-basket.svg";
 import "./ManualCustomization.css";
 
@@ -35,8 +36,8 @@ const CATALOG = {
 
 // steps that get the search bar, tag pills and filter dropdown. the other steps show their full list
 const SEARCHABLE = {
-    flowers: { groups: FILTER_GROUPS,        tags: QUICK_TAGS,        filter: filterFlowers, one: "flower", many: "flowers" },
-    fillers: { groups: FILLER_FILTER_GROUPS, tags: FILLER_QUICK_TAGS, filter: filterFillers, one: "filler", many: "fillers" },
+    flowers: { groups: FILTER_GROUPS,        tags: QUICK_TAGS,        filter: filterFlowers, one: "flower", many: "flowers", priceRange: FLOWER_PRICE_RANGE },
+    fillers: { groups: FILLER_FILTER_GROUPS, tags: FILLER_QUICK_TAGS, filter: filterFillers, one: "filler", many: "fillers", priceRange: FILLER_PRICE_RANGE },
 };
 
 // draft to compute prices later
@@ -51,6 +52,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     const [furthest, setFurthest]     = useState(0);    // highest step reached so far
     const [draft, setDraft]           = useState(EMPTY_DRAFT);
     const [activeItem, setActiveItem] = useState(null); // item whose drawer is open (null = closed)
+    const [filterOpen, setFilterOpen] = useState(false);   // the Filter sheet
     const [searches, setSearches]   = useState({ flowers: EMPTY_SEARCH, fillers: EMPTY_SEARCH }); // search text + selected filters, one per searchable step
 
     // drawer rests just below the header so it needs the header's height
@@ -80,6 +82,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     const goTo = (i) => {
         if (!canReach(i)) return;
         setActiveItem(null); // close any open item drawer when changing steps
+        setFilterOpen(false);
         setStep(i);
         setFurthest((f) => Math.max(f, i));
     };
@@ -182,6 +185,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                                 tags={searchable.tags}
                                 nounOne={searchable.one}
                                 nounMany={searchable.many}
+                                onFilterClick={() => setFilterOpen(true)}
                             />
                         )}
 
@@ -232,6 +236,19 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                     </button>
                 </div>
             </footer>
+
+            {/* same spot as the item drawer: outside the stage, so it overlays the total bar and isn't clipped by <Drawer> */}
+            {searchable && filterOpen && (
+                <FilterDrawer
+                    title={`Filter ${STEPS[step].label}`}
+                    search={search}
+                    onChange={setSearch}
+                    groups={searchable.groups}
+                    resultCount={gridItems.length}
+                    priceRange={searchable.priceRange}
+                    onClose={() => setFilterOpen(false)}
+                />
+            )}
 
             {/* outside the stage so it overlays the estimated total bar too. key resets its quantity per item */}
             {activeItem && (

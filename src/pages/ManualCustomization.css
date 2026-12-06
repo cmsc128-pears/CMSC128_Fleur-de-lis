@@ -144,14 +144,58 @@
     border-top: 1px solid var(--COLOR-BORDER);
 }
 
-.mc-bar__label {
-    margin: 0;
+.mc-bar__total {
+    display: flex;
+    align-items: center;
+    gap: var(--SPACE-3);
+}
+
+.mc-bar__basket {
+    position: relative;
+    display: flex;
+}
+
+.mc-bar__basket img {
+    width: var(--SPACE-10);
+    height: var(--SPACE-10);
+}
+
+/* item count, top right of the basket */
+.mc-bar__count {
+    position: absolute;
+    top: calc(var(--SPACE-1) * -1);
+    right: calc(var(--SPACE-2) * -1);
+    min-width: var(--SPACE-5);
+    height: var(--SPACE-5);
+    padding: 0 var(--SPACE-1);
+    display: grid;
+    place-items: center;
+    border-radius: var(--RADIUS-FULL);
+    background: var(--COLOR-PINK);
+    color: var(--COLOR-TEXT-ON-DARK);
+    font-size: var(--FONT-SIZE-CAPTION);
     font-weight: var(--FONT-WEIGHT-BOLD);
+    line-height: 1;
+}
+
+/* small "Total:" over a big amount */
+.mc-bar__label {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    font-size: var(--FONT-SIZE-CAPTION);
+    font-weight: var(--FONT-WEIGHT-BOLD);
+    line-height: var(--LINE-HEIGHT-SNUG);
     color: var(--COLOR-TEXT-MUTED);
 }
 
 .mc-bar__amount {
+    font-size: var(--FONT-SIZE-SUBHEADING);
     color: var(--COLOR-TEXT);
+}
+
+.mc-bar .btn svg {
+    color: currentColor;     /* .btn svg is green by default */
 }
 
 .mc-bar__actions {

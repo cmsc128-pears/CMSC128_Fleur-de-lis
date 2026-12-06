@@ -7,6 +7,7 @@ import FlowerSearch from "../components/customization/FlowerSearch";
 import { EMPTY_SEARCH } from "../data/Catalog";
 import { FLOWERS, FILTER_GROUPS, QUICK_TAGS, filterFlowers } from "../data/FlowerCatalog";
 import { FILLERS, FILLER_FILTER_GROUPS, FILLER_QUICK_TAGS, filterFillers } from "../data/fillerCatalog";
+import basketIcon from "../assets/icons/customization-basket.svg";
 import "./ManualCustomization.css";
 
 const STEPS = [
@@ -69,8 +70,9 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     const isLast = step === STEPS.length - 1;
 
     // each item needs a price (and qty, optional)
-    const total = [...flowers, ...fillers, ...wrapper, ...addOns]
-        .reduce((sum, it) => sum + (it.price ?? 0) * (it.quantity ?? 1), 0);
+    const all = [...flowers, ...fillers, ...wrapper, ...addOns];
+    const total = all.reduce((sum, it) => sum + (it.price ?? 0) * (it.quantity ?? 1), 0);
+    const count = all.reduce((n, it) => n + (it.quantity ?? 1), 0);   // basket badge
 
     // require flowers so later steps stay locked until one is picked
     const canReach = (i) => i === 0 || hasFlowers;
@@ -206,9 +208,15 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
             </div>
 
             <footer className="mc-bar">
-                <p className="mc-bar__label">
-                    Estimated Total: <strong className="mc-bar__amount">{peso.format(total)}</strong>
-                </p>
+                <div className="mc-bar__total">
+                    <span className="mc-bar__basket">
+                        <img src={basketIcon} alt="" />
+                        {count > 0 && <span className="mc-bar__count">{count > 9 ? "9+" : count}</span>}
+                    </span>
+                    <p className="mc-bar__label">
+                        Total: <strong className="mc-bar__amount">{peso.format(total)}</strong>
+                    </p>
+                </div>
                 <div className="mc-bar__actions">
                     {step > 0 && (
                         <button type="button" className="btn btn--outline" onClick={() => goTo(step - 1)}>
@@ -217,6 +225,10 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                     )}
                     <button type="button" className="btn" disabled={!hasFlowers} onClick={handleNext}>
                         {isLast ? "Preview" : "Next"}
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M9 5l7 7-7 7" />
+                        </svg>
                     </button>
                 </div>
             </footer>

@@ -3,10 +3,16 @@
     favorite toggle (guest-safe), and empty-state reset
 ------------------------------------------------------------------- */
 
+import { useState } from "react";
 import "./BouquetCard.css";
 import { peso } from "../../data/bouquet.js";
 
-const startingPrice = (b) => (b.tiers?.length ? Math.min(...b.tiers.map((t) => t.price)) : null);
+// prices can be null ("not known yet", never zero), so skip those
+const startingPrice = (b) => {
+    const prices = (b.tiers ?? []).map((t) => t.price).filter((p) => typeof p === "number"); 
+    return prices.length ? Math.min(...prices) : null;
+}
+
 
 function Heart({ filled }) {
     return (
@@ -20,11 +26,14 @@ function Heart({ filled }) {
 // page decides what these mean
 export default function BouquetCard({ bouquet, liked, onToggleLike, onOpen }) {
     const price = startingPrice(bouquet);
+    const [broken, setBroken] = useState(false);
 
     return (
         <article className="bq-card">
             <button type="button" className="bq-card__media" onClick={() => onOpen?.(bouquet.id)}>
-                {bouquet.image && <img src={bouquet.image} alt={bouquet.name} />}
+                {bouquet.image && !broken && (
+                    <img src={bouquet.image} alt={bouquet.name} loading="lazy" onError={() => setBroken(true)} />
+                )}
             </button>
 
             <div className="bq-card__row">

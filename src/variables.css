@@ -26,6 +26,8 @@
   --COLOR-BROWN: #54371F;              /* main brown: buttons, logo, subheadings */
   --COLOR-BROWN-SOFT: #A58B74;         /* accent brown: toaster background */
 
+  --COLOR-ERROR: #B3392F;              /* error text, e.g. missing inputs */
+
 
   /* ============ ROLE COLORS (what each color is used for) ============ */
 

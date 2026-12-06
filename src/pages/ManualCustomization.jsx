@@ -12,9 +12,9 @@ import "./ManualCustomization.css";
 
 const STEPS = [
     { label: "Flowers",  key: "flowers", prompt: "Pick your flowers!" },
-    { label: "Fillers",  key: "fillers", prompt: "Pick your fillers!" },
-    { label: "Wrappers", key: "wrapper", prompt: "Pick your wrappers!" },
-    { label: "Add-ons",  key: "addOns",  prompt: "Pick your add-ons!" },
+    { label: "Fillers",  key: "fillers", prompt: "Take your fillers!" },
+    { label: "Wrappers", key: "wrapper", prompt: "Choose your wrappers!" },
+    { label: "Add-ons",  key: "addOns",  prompt: "Select your add-ons!" },
 ];
 
 // TEMP placeholder items

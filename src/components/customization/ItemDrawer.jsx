@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./ItemDrawer.css";
 
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
@@ -23,9 +23,11 @@ const SWATCHES = { cream: "#FFFDD0", peach: "#FFDAB9" };
 export default function ItemDrawer({ item, initialQty, initialColor = null, onSave, onRemove, onClose, isGuest = false, showQuantity = true }) {
     const colors = item.colors ?? [];
     const [qty, setQty]           = useState(initialQty ?? 1);
-    const [color, setColor]       = useState(colors.includes(initialColor) ? initialColor : null);
+    const [color, setColor]       = useState(colors.includes(initialColor) ? initialColor : colors[0] ?? null);
     const [favorite, setFavorite] = useState(false); // TEMP: local only, hook up to saved favorites later
     const isAdded = initialQty !== null;
+    // short description: tags wrap and fill the space under it. long (over 40 chars): one swipeable line
+    const oneLine = (item.description ?? "").length > 40;
 
     // drag the grip down to close
     const [dragY, setDragY] = useState(0);
@@ -72,9 +74,7 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
 
     // quantity 0 on an added item removes it from the bouquet.
     const isRemoving = isAdded && (qty === 0 || (!showQuantity && color === (initialColor ?? null)));
-    // items that have colors need one picked before they can be added
-    const needsColor = colors.length > 0 && !color && qty > 0;
-    const canSave    = !needsColor && (qty > 0 || isAdded);
+    const canSave = qty > 0 || isAdded;
 
     const handleSave = () => {
         if (isRemoving) onRemove(item);
@@ -121,50 +121,47 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
 
                             {/* Tag pills moved here, header removed */}
                             {item.tags?.length > 0 && (
-                                <ul className="item-drawer__tags">
+                                <ul className={`item-drawer__tags${oneLine ? " is-one-line" : ""}`}>
                                     {item.tags.map((t) => (
                                         <li key={t} className="item-drawer__tag">{t}</li>
                                     ))}
                                 </ul>
                             )}
+
+                            {/* colors + stock grouped at the bottom of the info column */}
+                            <section className="item-drawer__meta">
+                                {colors.length > 0 && (
+                                    <>
+                                        <h3 className="item-drawer__tags-title">
+                                            Pick a Color:
+                                            <span className="item-drawer__picked">{color ? titleCase(color) : ""}</span>
+                                        </h3>
+                                        <div className="item-drawer__colors" role="radiogroup" aria-label="Choose a color">
+                                            {colors.map((c) => (
+                                                <button
+                                                    key={c}
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={color === c}
+                                                    aria-label={titleCase(c)}
+                                                    className="item-drawer__color"
+                                                    onClick={() => setColor(c)}
+                                                >
+                                                    <span
+                                                        className="item-drawer__swatch"
+                                                        style={{ background: SWATCHES[c] ?? c }}
+                                                        aria-hidden="true"
+                                                    />
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </>
+                                )}
+                                {/* always rendered. "—" means the item has no stock value in the data */}
+                                <span className="item-drawer__stock">Stock: {item.stock ?? "—"}</span>
+                            </section>
                         </div>
                     </div>
-
-                    {(colors.length > 0 || item.stock != null) && (
-                        <section className="item-drawer__meta">
-                            <div className="item-drawer__meta-left">
-                                {colors.length > 0 && (
-                                    <h3 className="item-drawer__tags-title">
-                                        Pick a color:
-                                    </h3>
-                                )}
-                                {item.stock != null && (
-                                    <span className="item-drawer__stock">{item.stock} in stock</span>
-                                )}
-                            </div>
-                            {colors.length > 0 && (
-                                <div className="item-drawer__colors" role="radiogroup" aria-label="Choose a color">
-                                    {colors.map((c) => (
-                                        <button
-                                            key={c}
-                                            type="button"
-                                            role="radio"
-                                            aria-checked={color === c}
-                                            className="item-drawer__color"
-                                            onClick={() => setColor(c)}
-                                        >
-                                            <span
-                                                className="item-drawer__swatch"
-                                                style={{ background: SWATCHES[c] ?? c }}
-                                                aria-hidden="true"
-                                            />
-                                            {titleCase(c)}
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </section>
-                    )}
 
                     {/* Price and quantity moved below colors */}
                     {(item.price != null || showQuantity) && (
@@ -182,7 +179,18 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
                             >
                                 −
                             </button>
-                            <span aria-live="polite">{qty}</span>
+                            <input
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                aria-label="Quantity"
+                                value={qty}
+                                onFocus={(e) => e.target.select()}
+                                onChange={(e) => {
+                                    const v = e.target.value.replace(/\D/g, "");
+                                    setQty(v === "" ? 0 : Math.min(Number(v), 999));
+                                }}
+                            />
                             <button
                                 type="button"
                                 aria-label="Increase quantity"
@@ -223,11 +231,7 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
                         disabled={!canSave}
                         onClick={handleSave}
                     >
-                        {isRemoving
-                            ? "Remove from Bouquet"
-                            : needsColor
-                                ? "Choose a Color"
-                                : isAdded ? "Update Bouquet" : "Add to Bouquet"}
+                        {isRemoving ? "Remove from Bouquet" : isAdded ? "Update Bouquet" : "Add to Bouquet"}
                     </button>
                 </div>
             </section>

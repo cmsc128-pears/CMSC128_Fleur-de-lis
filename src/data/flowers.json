@@ -99,6 +99,7 @@
       "family": "rose",
       "type": "fresh",
       "origin": "imported",
+      "stock": 1000,
       "description": "Symbolizes deep love, passion, and appreciation.",
       "bundleSize": 12,
       "bundlePrice": {

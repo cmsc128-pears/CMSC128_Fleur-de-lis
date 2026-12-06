@@ -1,0 +1,43 @@
+/* ------------------------------------------------------------------
+    HomeFeed.css
+------------------------------------------------------------------- */
+
+/* frame never scrolls. only whole feed scrolls inside itself. */
+.feed {
+    height: 100%;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--SPACE-3);
+    padding: var(--SPACE-3) var(--SPACE-4) var(--SPACE-4);
+    background: var(--COLOR-BG);
+    color: var(--COLOR-TEXT);
+}
+
+.feed__hero {
+    display: flex;
+    align-items: center;
+    min-height: calc(var(--SPACE-10) * 2.5);
+    padding: var(--SPACE-4);
+    border-radius: var(--RADIUS-SM);
+    /* TO-DO (me): add photo or background img */
+    background: var(--COLOR-GREEN);
+    color: var(--COLOR-TEXT-ON-DARK);
+}
+
+.feed__hero-text {
+    margin: 0;
+    font-family: var(--FONT-DISPLAY);
+    font-size: var(--FONT-SIZE-SUBHEADING);
+    font-weight: var(--FONT-WEIGHT-REGULAR);
+    line-height: var(--LINE-HEIGHT-TIGHT);
+}
+
+.feed__grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--SPACE-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}

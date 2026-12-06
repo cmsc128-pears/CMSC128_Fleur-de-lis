@@ -1,0 +1,124 @@
+.create-picker {
+  min-height: 100%;
+  padding: calc(var(--SPACE-10) + var(--SPACE-4)) var(--SPACE-5) var(--SPACE-6);
+  display: flex;
+  flex-direction: column;
+  background: var(--COLOR-BG);
+  color: var(--COLOR-TEXT);
+  font-family: var(--FONT-BODY);
+}
+
+/* --------------- header --------------- */
+.create-picker-header {
+  text-align: center;
+  margin-bottom: var(--SPACE-8);
+}
+
+.create-picker-title {
+  margin: 0 0 var(--SPACE-2);
+  font-family: var(--FONT-DISPLAY);
+  font-size: var(--FONT-SIZE-TITLE);
+  font-style: italic;
+  font-weight: var(--FONT-WEIGHT-REGULAR);
+  line-height: var(--LINE-HEIGHT-TIGHT);
+  color: var(--COLOR-PINK);
+}
+
+.create-picker-subtitle {
+  margin: 0;
+  font-size: var(--FONT-SIZE-BUTTON);
+  line-height: var(--LINE-HEIGHT-BASE);
+  color: var(--COLOR-TEXT);
+}
+
+/* --------------- option cards --------------- */
+.create-picker-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--SPACE-5);
+  margin: auto 0;
+}
+
+.create-option-card {
+  width: 100%;
+  padding: var(--SPACE-6) var(--SPACE-5);
+  border: 1.5px solid var(--COLOR-TEXT);
+  border-radius: 22px;
+  background: var(--COLOR-BG);
+  color: var(--COLOR-TEXT);
+  font-family: var(--FONT-BODY);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: var(--SPACE-4);
+  cursor: pointer;
+  transition: transform 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.create-option-card:hover {
+  background: color-mix(in srgb, var(--COLOR-GREEN-SOFT) 22%, var(--COLOR-BG));
+  box-shadow: 0 4px 14px rgba(62, 49, 41, 0.08);
+}
+
+.create-option-card:active {
+  transform: scale(0.985);
+}
+
+.create-option-card:focus-visible {
+  outline: 2px solid var(--COLOR-FOCUS);
+  outline-offset: 2px;
+}
+
+.create-option-icon {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.create-option-img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.create-option-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--SPACE-1);
+}
+
+.create-option-title {
+  font-family: var(--FONT-HEADING);
+  font-size: 1.05rem;
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  line-height: var(--LINE-HEIGHT-SNUG);
+  color: var(--COLOR-TEXT);
+}
+
+.create-option-desc {
+  font-size: var(--FONT-SIZE-BODY);
+  line-height: 1.4;
+  color: var(--COLOR-TEXT-MUTED);
+}
+
+.create-option-chevron {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+/* --------------- footer tagline --------------- */
+.create-picker-footer {
+  margin: auto 0 0;
+  padding-top: var(--SPACE-8);
+  text-align: center;
+  font-size: var(--FONT-SIZE-BODY);
+  line-height: var(--LINE-HEIGHT-BASE);
+  color: var(--COLOR-TEXT);
+}

@@ -10,11 +10,12 @@
 .sel-card {
     position: relative;    /* anchors the quantity badge */
     width: 100%;
+    height: 100%;          /* equal-height cards in a row */
     min-width: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    border: 2px solid var(--COLOR-BORDER);
+    border: 1.5px solid var(--COLOR-BROWN);
     background: var(--COLOR-BG);
     font-family: inherit;
     color: var(--COLOR-TEXT);
@@ -22,6 +23,7 @@
 }
 
 .sel-card__img {
+    position: relative;    /* anchors the price pill */
     aspect-ratio: 1;
     display: flex;
     align-items: center;
@@ -35,35 +37,39 @@
     object-fit: contain;
 }
 
+/* name only, left aligned, max 2 lines. small type so even long names fit inside the card */
 .sel-card__label {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--SPACE-1);
-    padding: var(--SPACE-1) var(--SPACE-2);
-    border-top: 2px solid var(--COLOR-BORDER);
-    font-size: var(--FONT-SIZE-BODY);
-}
-
-/* name takes the space it needs and is cut with "..." if too long */
-.sel-card__name {
+    flex: 1;
     min-width: 0;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
+    padding: var(--SPACE-1) var(--SPACE-2);
+    border-top: 1.5px solid var(--COLOR-BROWN);
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.8);
+    line-height: var(--LINE-HEIGHT-SNUG);
+    text-align: left;
+    overflow-wrap: anywhere;
 }
 
-/* price sits quietly on the right of the same row */
+/* price pill: brown with white text, sits on the image's bottom left corner */
 .sel-card__price {
-    flex: none;
-    color: var(--COLOR-TEXT-MUTED);
-}
-
-.sel-card.is-selected .sel-card__name {
+    position: absolute;
+    left: var(--SPACE-1);
+    bottom: var(--SPACE-1);
+    padding: 0 var(--SPACE-2);
+    border-radius: var(--RADIUS-FULL);
+    background: var(--COLOR-BROWN);
+    color: var(--COLOR-TEXT-ON-DARK);
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.75);
     font-weight: var(--FONT-WEIGHT-BOLD);
+    line-height: 1.6;
 }
 
 .sel-card.is-selected {
+    border-color: var(--COLOR-DOT-ACTIVE);
     box-shadow: 0 0 0 2px var(--COLOR-DOT-ACTIVE);
 }
 

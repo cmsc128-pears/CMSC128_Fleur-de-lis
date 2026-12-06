@@ -4,6 +4,7 @@ import watermarkImage from "../assets/images/flower-watermark.png";
 import backIcon from "../assets/icons/back.svg";
 import eyeIcon from "../assets/icons/eye-icon.svg";      
 import eyeOffIcon from "../assets/icons/off-eye.svg";   
+import infoIcon from "../assets/icons/info-icon.svg";
 import Toast from "../components/Toast";
 import "./AuthPage.css";
 
@@ -68,7 +69,7 @@ export default function AuthPage({
     onGuest,
     onResetPassword,
     onAuthSuccess,
-    onBack,                
+    onBack,                 // called when the "i" (top right) is tapped: goes back to onboarding
     initialMode = "login",  
 }) {
     const [mode, setMode] = useState(initialMode);   // "login" | "signup" | "forgot"
@@ -171,8 +172,7 @@ export default function AuthPage({
     };
 
     // Back: login goes to the previous screen, forgot goes back to login, signup has none
-    const backAction =
-        mode === "login" ? onBack : mode === "forgot" ? () => switchMode("login") : null;
+    const backAction = mode === "forgot" ? () => switchMode("login") : null;
 
     return (
         <main className="auth">
@@ -187,6 +187,9 @@ export default function AuthPage({
                         <img src={backIcon} alt="" width="16" height="16" /> Back
                     </button>
                 )}
+                <button type="button" className="auth__info" aria-label="Back to start" onClick={onBack}>
+                    <img src={infoIcon} alt="" width="32" height="32" />
+                </button>
             </div>
 
             <div className="auth__logo">

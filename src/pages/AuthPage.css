@@ -40,6 +40,8 @@
 /* ---------- top: back button ---------- */
 .auth__top {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
   min-height: var(--TAP-TARGET);
   padding: var(--SPACE-2) var(--SPACE-5) 0;
 }
@@ -54,6 +56,19 @@
   font-size: var(--FONT-SIZE-BUTTON);
 }
 .auth__back img { display: block; }
+.auth__info {
+  margin-left: auto;                                   /* always pinned to the right */
+  margin-right: calc((24px - var(--TAP-TARGET)) / 2);  /* icon edge lines up with the page margin */
+  width: var(--TAP-TARGET);
+  height: var(--TAP-TARGET);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--RADIUS-FULL);
+  color: var(--COLOR-TEXT);
+}
 
 /* ---------- logo: small, fixed, stays above the form ---------- */
 .auth__logo {

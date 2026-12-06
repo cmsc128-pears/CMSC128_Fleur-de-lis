@@ -47,8 +47,7 @@ const normalize = (text) =>
 const GROUPS = [
     { key: "occasion", title: "Occasion",          values: (f) => f.occasion ?? [],            label: occasionLabel },
     { key: "mood",     title: "Mood",              values: (f) => f.mood ?? [],                label: titleCase },
-    { key: "family",   title: "Flower Variations", values: (f) => (f.family ? [f.family] : []), label: titleCase, ranked: true },
-];
+    { key: "color",    title: "Color",    values: (f) => f.colors ?? [],   label: titleCase },];
 
 const valuesOf = Object.fromEntries(GROUPS.map((g) => [g.key, g.values]));
 

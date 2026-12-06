@@ -31,7 +31,7 @@ const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP"
 const ICONS = {
     occasion: occasionIcon,
     mood: moodIcon,
-    family: flowerIcon,           // "Flower Variations"
+    color: flowerIcon,
     price: tagIcon,
 };
 
@@ -41,11 +41,13 @@ const Icon = ({ name }) => (
 
 /* ---------- one filter section: icon + title, "view all", one swipeable row of pills ----------
    "view all" is always shown (as in the wireframe). the fade on the right edge only shows when pills overflow */
-const PREVIEW_COUNT = 3;
+   
+const PREVIEW_COUNT = { color: 4 };
 
 function FilterGroup({ id, title, options, isOn, onToggle }) {
     const [showAll, setShowAll] = useState(false);
-    const visible = showAll ? options : options.slice(0, PREVIEW_COUNT);
+    const limit = PREVIEW_COUNT[id] ?? 3;
+    const visible = showAll ? options : options.slice(0, limit);
 
     return (
         <div className="fd__group" role="group" aria-labelledby={`fd-${id}`}>

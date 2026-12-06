@@ -91,6 +91,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--SPACE-2);
+    min-width: 0;
 }
 
 .fd__pills .fs-chip {

@@ -1,11 +1,8 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
+import useDragToClose from "../../services/useDragtoClose";
 import "./ItemDrawer.css";
 
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
-
-const MOVE_THRESHOLD = 6;    // px before a press counts as a drag
-const CLOSE_DISTANCE = 80;   // px dragged down that closes the drawer
-const FLICK_SPEED    = 0.5;  // px/ms downward flick that closes it
 
 const titleCase = (v) => v.split(/[-\s]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
@@ -28,47 +25,7 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
     const isAdded = initialQty !== null;
 
     // drag the grip down to close
-    const [dragY, setDragY] = useState(0);
-    const drag = useRef(null);
-
-    const handleDown = (e) => {
-        drag.current = { startY: e.clientY, lastY: e.clientY, lastT: e.timeStamp, speed: 0, moved: false };
-        e.currentTarget.setPointerCapture(e.pointerId);
-    };
-
-    const handleMove = (e) => {
-        const d = drag.current;
-        if (!d) return;
-        const dy = e.clientY - d.startY;
-        if (!d.moved && Math.abs(dy) < MOVE_THRESHOLD) return;
-        d.moved = true;
-
-        const dt = e.timeStamp - d.lastT;
-        if (dt > 0) d.speed = (e.clientY - d.lastY) / dt;   // positive = moving down
-        d.lastY = e.clientY;
-        d.lastT = e.timeStamp;
-
-        setDragY(Math.max(0, dy));                           // can't drag above rest position
-    };
-
-    const handleUp = (e) => {
-        const d = drag.current;
-        drag.current = null;
-        if (!d) return;
-
-        if (!d.moved) { onClose(); return; }                 // plain tap closes
-
-        const dy = Math.max(0, e.clientY - d.startY);
-        const idle = e.timeStamp - d.lastT > 100;            // finger paused before lifting
-        const flick = !idle && d.speed > FLICK_SPEED;
-        if (dy > CLOSE_DISTANCE || flick) onClose();
-        else setDragY(0);                                    // snap back
-    };
-
-    const handleCancel = () => {
-        drag.current = null;
-        setDragY(0);
-    };
+    const { gripProps, sheetStyle, backdropStyle, isDragging } = useDragToClose(onClose);
 
     // quantity 0 on an added item removes it from the bouquet.
     const isRemoving = isAdded && (qty === 0 || (!showQuantity && color === (initialColor ?? null)));
@@ -86,12 +43,12 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
         <>
             <div
                 className="item-drawer__backdrop"
-                style={{ opacity: Math.max(0, 1 - dragY / 300) }}
+                style={backdropStyle}
                 onClick={onClose}
             />
             <section
-                className={`item-drawer${dragY > 0 ? " is-dragging" : ""}`}
-                style={{ transform: `translateY(${dragY}px)` }}
+                className={`item-drawer${isDragging ? " is-dragging" : ""}`}
+                style={sheetStyle}
                 role="dialog"
                 aria-label={item.name}
             >
@@ -99,11 +56,7 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
                     type="button"
                     className="item-drawer__grip"
                     aria-label="Close"
-                    onPointerDown={handleDown}
-                    onPointerMove={handleMove}
-                    onPointerUp={handleUp}
-                    onPointerCancel={handleCancel}
-                    onClick={(e) => e.detail === 0 && onClose()} /* keyboard only; taps close on pointer up */
+                    {...gripProps}
                 >
                     <span className="item-drawer__pill" aria-hidden="true" />
                 </button>

@@ -1,17 +1,3 @@
-// -------------------------------------------------------------------------
-//  useDragToClose.js
-//  The drag-the-grip-down-to-close gesture shared by the bottom sheets
-//  (ItemDrawer, FilterDrawer).
-//
-//  const { gripProps, sheetStyle, backdropStyle, isDragging } = useDragToClose(onClose);
-//    gripProps      spread onto the grip <button>
-//    sheetStyle     put on the sheet: follows the finger while dragging
-//    backdropStyle  put on the backdrop: fades as the sheet is dragged away
-//    isDragging     true while dragging (add an "is-dragging" class to turn off the transition)
-//
-//  A plain tap on the grip closes. Dragging past CLOSE_DISTANCE or flicking down closes.
-//  Anything less snaps back.
-// -------------------------------------------------------------------------
 import { useRef, useState } from "react";
 
 const MOVE_THRESHOLD = 6;    // px before a press counts as a drag

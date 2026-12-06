@@ -1,6 +1,8 @@
 import { useState } from "react";
 import blumeAvatar from "../../assets/images/blume.png";
 import downloadIcon from "../../assets/icons/download.svg";
+import chevronLeftIcon from "../../assets/icons/chevron-left.svg";
+import chevronRightIcon from "../../assets/icons/chevron-right.svg";
 import Icon from "../Icon";
 import "./VisualPreview.css";
 
@@ -54,7 +56,7 @@ export default function VisualPreview({
               disabled={count <= 1}
               aria-label="Previous bouquet"
             >
-              ‹
+              <img src={chevronLeftIcon} alt="" className="blume-gallery-nav-icon" aria-hidden="true" />
             </button>
 
             <div className="blume-gallery-frame">
@@ -72,7 +74,7 @@ export default function VisualPreview({
               disabled={count <= 1}
               aria-label="Next bouquet"
             >
-              ›
+              <img src={chevronRightIcon} alt="" className="blume-gallery-nav-icon" aria-hidden="true" />
             </button>
           </div>
 

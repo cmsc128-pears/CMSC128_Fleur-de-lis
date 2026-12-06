@@ -36,7 +36,7 @@ const ChevronIcon = () => (
     </svg>
 );
 
-export default function FlowerSearch({ search, onChange, resultCount, groups, tags, nounOne = "flower", nounMany = "flowers" }) {
+export default function FlowerSearch({ search, onChange, resultCount, groups, tags, nounOne = "flower", nounMany = "flowers", onFilterClick }) {
     const { query, filters } = search;
 
     const [draft, setDraft] = useState(query);           // what is typed, applied on Search / Enter
@@ -203,9 +203,9 @@ export default function FlowerSearch({ search, onChange, resultCount, groups, ta
                     ref={filterBtnRef}
                     type="button"
                     className="btn btn--secondary fs__filter"
-                    aria-expanded={open}
-                    aria-controls="fs-panel"
-                    onClick={toggleOpen}
+                    aria-expanded={onFilterClick ? undefined : open}
+                    aria-controls={onFilterClick ? undefined : "fs-panel"}
+                    onClick={onFilterClick ?? toggleOpen}
                 >
                     <FilterIcon />
                     Filter

@@ -48,7 +48,7 @@
     overflow: hidden;
     padding: var(--SPACE-1) var(--SPACE-2);
     border-top: 1.5px solid var(--COLOR-BROWN);
-    font-size: calc(var(--FONT-SIZE-BODY) * 0.80);
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.8);
     line-height: var(--LINE-HEIGHT-SNUG);
     text-align: left;
     overflow-wrap: anywhere;
@@ -63,7 +63,7 @@
     border-radius: var(--RADIUS-FULL);
     background: var(--COLOR-BROWN);
     color: var(--COLOR-TEXT-ON-DARK);
-    font-size: calc(var(--FONT-SIZE-BODY) * 0.8);
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.75);
     font-weight: var(--FONT-WEIGHT-BOLD);
     line-height: 1.6;
 }

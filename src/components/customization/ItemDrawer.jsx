@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import "./ItemDrawer.css";
 
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });

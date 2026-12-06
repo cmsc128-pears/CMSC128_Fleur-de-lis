@@ -1,9 +1,11 @@
 // blumeMockFlow.js — temporary guided placeholder flow for Create with Blume UI (replaced by Gemini in Commit 5)
 
+import sampleBouquetImg from "../assets/images/ai_img_sample.jpg";
+
 export const INITIAL_BLUME_PROMPT =
   "What wonderful milestone or special moment are we celebrating today?";
 
-export const MOCK_PROPOSAL_DRAFT = {
+export const MOCK_BOUQUET_SUMMARY = {
   title: "Your Stargazer & Dahlia Bouquet for Your Girlfriend",
   intro: "Here is a quick recap of your romantic arrangement, carefully chosen for her! ✨",
   items: [
@@ -63,29 +65,32 @@ export function getNextMockTurn(stepIndex, userText) {
     };
   }
 
-  // Step 2: user answered blooms/colors -> show proposal recap + 1-token confirmation
+  // Step 2: user answered blooms/colors -> show bouquet summary + 1-token confirmation
   if (stepIndex === 2) {
     return {
       nextStep: 3,
       suggestedTitle: null,
       reply: {
-        type: "proposal",
-        proposal: MOCK_PROPOSAL_DRAFT,
+        type: "summary",
+        summary: MOCK_BOUQUET_SUMMARY,
       },
       quickChips: ["Yes", "No", "I have some changes"],
     };
   }
 
-  // Step 3+: user responded to the proposal confirmation
+  // Step 3+: user responded to the summary confirmation
   if (/^yes\b/i.test(lower)) {
     return {
       nextStep: 4,
       suggestedTitle: null,
+      consumesCredit: true,
       reply: {
-        type: "text",
-        text: "Yay! Image generation preview card will appear right here in here (next implementation)🌸",
+        type: "preview",
+        text: "Tada! Your heartfelt bouquet is complete and looking absolute perfection. Here's a peek at your custom creation and total: ₱2,325.00. Shall we lock in this design for your special occasion? 🌷💗",
+        imageUrl: sampleBouquetImg,
+        summary: MOCK_BOUQUET_SUMMARY,
       },
-      quickChips: ["I have some changes"],
+      quickChips: [],
     };
   }
 

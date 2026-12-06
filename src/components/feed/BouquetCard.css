@@ -1,0 +1,52 @@
+/* ------------------------------------------------------------------
+    BouquetCard.css
+------------------------------------------------------------------- */
+
+.bq-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.bq-card__media {
+    display: block;
+    width: 100%;
+    padding: 0;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: var(--COLOR-IMAGE-FILL);
+    border: 1.5px solid var(--COLOR-BROWN);
+}
+
+.bq-card__media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.bq-card__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.bq-card__price {
+    margin: 0;
+    font-weight: var(--FONT-WEIGHT-BOLD);
+}
+
+.bq-card__heart {
+    display: grid;
+    place-items: center;
+    min-width: var(--TAP-TARGET);
+    min-height: var(--TAP-TARGET);
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--COLOR-PINK);
+}
+
+.bq-card__heart svg {
+    width: var(--SPACE-6);
+    height: var(--SPACE-6);
+}

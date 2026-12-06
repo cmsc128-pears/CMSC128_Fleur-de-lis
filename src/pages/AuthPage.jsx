@@ -2,8 +2,9 @@ import { useState } from "react";
 import logoImage from "../assets/images/logo.png";
 import watermarkImage from "../assets/images/flower-watermark.png";
 import backIcon from "../assets/icons/back.svg";
-import eyeIcon from "../assets/icons/eye-icon.svg";      
-import eyeOffIcon from "../assets/icons/off-eye.svg";   
+import eyeIcon from "../assets/icons/eye-icon.svg";      // password hidden: tap to show
+import eyeOffIcon from "../assets/icons/off-eye.svg";   // password shown: tap to hide
+import Toast from "../components/Toast";
 import "./AuthPage.css";
 
 const emptyLogin = { email: "", password: "" };
@@ -42,7 +43,7 @@ function Field({ mode, label, name, error, children, className = "", action }) {
     );
 }
 
-// password input with a show / hide toggle 
+// password input with a show / hide toggle (each field keeps its own state)
 function PasswordInput(props) {
     const [visible, setVisible] = useState(false);
     return (
@@ -69,8 +70,8 @@ export default function AuthPage({
     onGuest,
     onResetPassword,
     onAuthSuccess,
-    onBack,                
-    initialMode = "login",  
+    onBack,                 // new: Back button on the login screen
+    initialMode = "login",  // new: "login" or "signup", set by the onboarding buttons
 }) {
     const [mode, setMode] = useState(initialMode);   // "login" | "signup" | "forgot"
     const [login, setLogin] = useState(emptyLogin);
@@ -179,6 +180,9 @@ export default function AuthPage({
         <main className="auth">
             <img className="auth__backdrop" src={watermarkImage} alt="" aria-hidden="true" />
 
+            {/* server errors (wrong password, network, ...) show here as a toast */}
+            <Toast message={formError} onClose={() => setFormError("")} />
+
             <div className="auth__top">
                 {backAction && (
                     <button type="button" className="auth__back" onClick={backAction}>
@@ -237,7 +241,6 @@ export default function AuthPage({
                             />
                         </Field>
 
-                        <p className="auth-form__error" role="alert">{formError}</p>
                         <button type="submit" className="btn auth-form__submit" disabled={submitting}>
                             Log In
                         </button>
@@ -294,7 +297,6 @@ export default function AuthPage({
                                     />
                                 </Field>
 
-                                <p className="auth-form__error" role="alert">{formError}</p>
                                 <button type="submit" className="btn auth-form__submit" disabled={submitting}>
                                     {submitting ? "Sending..." : "Send Reset Link"}
                                 </button>
@@ -370,7 +372,6 @@ export default function AuthPage({
                             />
                         </Field>
 
-                        <p className="auth-form__error" role="alert">{formError}</p>
                         <button type="submit" className="btn auth-form__submit" disabled={submitting}>
                             Sign Up
                         </button>

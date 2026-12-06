@@ -62,7 +62,7 @@
     font-family: var(--FONT-DISPLAY);
     font-style: italic;
     font-size: calc(var(--FONT-SIZE-SUBHEADING) * 1.25);
-    font-weight: var(--FONT-WEIGHT-REGULAR);
+    font-weight: var(--FONT-WEIGHT-BOLD);
     line-height: var(--LINE-HEIGHT-SNUG);
     color: var(--COLOR-PINK);
 }

@@ -28,6 +28,7 @@ export default function Landing({ onStart }) {
                 <span className="brand">Fleur</span>
             )}
             </h1>
+            <p className="logo__phonetic">/flur/</p>
             <p className="landing__text">
             From the first bloom to the final touch,
             <br />

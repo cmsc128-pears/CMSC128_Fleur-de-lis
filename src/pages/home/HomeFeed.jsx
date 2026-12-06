@@ -2,23 +2,56 @@
     HomeFeed.jsx - entire browsing page with hero banner, search bar,
     quick chips, filter button, and the 2-column bouquet grid
 ------------------------------------------------------------------- */
-import { useState } from "react";
-import BouquetCard from "../../components/feed/BouquetCard"
+import { useState, useMemo } from "react";
+import BouquetCard from "../../components/feed/BouquetCard";
+import FlowerSearch from "../../components/customization/FlowerSearch";
 import "./HomeFeed.css";
 
 
-// TEMP
-// TO-DO (SAM): replace with BOUQUETS from bouquetCatalog.js 
-const MOCK = Array.from({ length: 8 }, (_,i) => ({
-    id: `b${i + 1}`,
+// TEMP (delete block when Sam's bouquetCatalog.js is finished)
+// swap in BOUQUETS, QUICK_TAGS, and filterBouquets from there
+// group keys in EMPTY_SEARCH.filters must match keys in their filter groups 
+const OCC = ["just-because", "romance", "birthdays"];
+
+const BOUQUETS = Array.from({ length: 10 }, (_, i) => ({
+    id: `bouquet-${String(i + 1).padStart(3, "0")}`,
     name: `Bouquet ${i + 1}`,
-    Image: "",
-    price: 1200 + 1 * 350,
+    image: "",
+    tiers: [{ pcs: 3, price: 1200 + 1 * 350 }, { pcs: 6, price: 2400 + 1 * 350 }],
+    occasion: [OCC[i % 3]],
+    mood: [i % 2 ? "romantic" : "cheerful"],
+    active: true,
 }));
+
+const QUICK_TAGS = [
+    { group: "occasion", value: "just-because", label: "Just Because" },
+    { group: "occasion", value: "romance", label: "Romance" },
+    { group: "occasion", value: "birthdays", label: "Birthdays" },
+];
+
+const EMPTY_SEARCH = { query: "", filters: { occasion: [], mood: [] } };
+
+function filterBouquets(list, { query, filters }) {
+    const q = query.trim().toLowerCase();
+    return list.filter((b) => {
+        if (!b.active) return false;
+        if (q && `${b.name} ${b.description ?? ""} ${(b.type ?? []).join(" ")}`.toLowerCase().includes(q)) return false;
+        // inside one group: any picked value matches
+        // across groups: all groups must match
+        return Object.entries(filters).every(
+            ([group, picked]) => picked.length === 0 || picked.some((v) => (b[group] ?? []).includes(v))
+        );
+    });
+}
+// END TEMP
 
 //TO-DO (ERINE): onOpenBouquet(id) for details page
 export default function HomeFeed({ onOpenBouquet }) {
-    const [liked, setLiked] = useState(() => new Set());
+    // page owns search and hearts, each component just reads them and reports taps
+    const [search, setSearch]   = useState(EMPTY_SEARCH);
+    const [liked, setLiked]     = useState(() => new Set());
+
+    const results = useMemo(() => filterBouquets(BOUQUETS, search), [search]);
 
     const toggleLike = (id) =>
         setLiked((prev) => {
@@ -37,10 +70,21 @@ export default function HomeFeed({ onOpenBouquet }) {
                 </h1>
             </section>
             
-            {/* FlowerSearch */}
+            <div className="feed__search">
+                <FlowerSearch
+                    search={search}
+                    onChange={setSearch}
+                    resultCount={results.length}
+                    groups={[]}
+                    tags={QUICK_TAGS}
+                    nounOne="bouquet"
+                    nounMany="bouquets"
+                    onFilterClick={() => console.log("TO-DO: open Eyd's FilterDrawer")}
+                />
+            </div>
 
             <ul className="feed__grid">
-                {MOCK.map((b) => (
+                {results.map((b) => (
                     <li key={b.id}>
                         <BouquetCard
                             bouquet={b}

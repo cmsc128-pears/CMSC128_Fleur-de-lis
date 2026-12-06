@@ -8,8 +8,8 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: var(--SPACE-3);
-    padding: var(--SPACE-3) var(--SPACE-4) var(--SPACE-4);
+    gap: 0;
+    padding: 0 var(--SPACE-4) var(--SPACE-4);
     background: var(--COLOR-BG);
     color: var(--COLOR-TEXT);
 }
@@ -19,6 +19,7 @@
     align-items: center;
     min-height: calc(var(--SPACE-10) * 2.5);
     padding: var(--SPACE-4);
+    margin: var(--SPACE-3) 0;
     border-radius: var(--RADIUS-SM);
     /* TO-DO (me): add photo or background img */
     background: var(--COLOR-GREEN);
@@ -31,6 +32,20 @@
     font-size: var(--FONT-SIZE-SUBHEADING);
     font-weight: var(--FONT-WEIGHT-REGULAR);
     line-height: var(--LINE-HEIGHT-TIGHT);
+}
+
+/* sticks to top of feed while hero scrolls away */
+.feed__search {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: var(--SPACE-2) var(--SPACE-1) var(--SPACE-1);
+    background: var(--COLOR-BG);
+    border-bottom: 1px solid var(--COLOR-BORDER);
+}
+
+.feed__search .fs {
+    margin-bottom: 0;
 }
 
 .feed__grid {

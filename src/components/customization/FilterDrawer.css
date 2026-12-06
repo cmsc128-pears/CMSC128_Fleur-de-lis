@@ -1,0 +1,233 @@
+/* -------------------------------------------------------------------------
+    FilterDrawer.css
+    Drawer.css (imported by FilterDrawer.jsx) gives the grip, pill and scrolling body.
+    this file turns that into a modal sheet only as tall as its content, then styles the filters.
+    the pills use .fs-chip from FlowerSearch.css.
+---------------------------------------------------------------------------*/
+
+.fd__backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 19;
+    background: color-mix(in srgb, var(--COLOR-TEXT) 40%, transparent);
+}
+
+/* no `top` is set, so Drawer.css's `inset: auto 0 0 0` makes it as tall as its content.
+   .drawer.fd (two classes) beats .drawer whatever order the files load in */
+.drawer.fd {
+    z-index: 20;
+    max-height: 85%;             /* taller content scrolls inside .drawer__body */
+    border-top: 0;
+    border-radius: var(--RADIUS-CARD) var(--RADIUS-CARD) 0 0;
+    transition: transform 0.2s ease;
+}
+.drawer.fd .drawer__body {
+    padding-inline: var(--SPACE-8);
+}
+.drawer.fd.is-dragging { transition: none; }
+.drawer.fd:focus { outline: none; }   /* focus is moved here on open, but the sheet isn't a control */
+
+@media (prefers-reduced-motion: reduce) {
+    .drawer.fd { transition: none; }
+}
+
+/* --------------- content --------------- */
+.fd__title {
+    margin: 0 0 var(--SPACE-2);
+    font-size: calc(var(--FONT-SIZE-SUBHEADING) * 1.2);
+    line-height: var(--LINE-HEIGHT-TIGHT);
+    color: var(--COLOR-PINK);
+}
+
+/* --------------- one section --------------- */
+.fd__group {
+    padding: var(--SPACE-3) 0;
+    border-top: 1px solid var(--COLOR-BROWN-SOFT);
+}
+
+.fd__title + .fd__group {
+    border-top: 0;
+}
+
+.fd__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--SPACE-2);
+    margin-bottom: var(--SPACE-2);
+}
+
+.fd__group-title {
+    display: flex;
+    align-items: center;
+    gap: var(--SPACE-2);
+    margin: 0;
+    font-family: var(--FONT-HEADING);
+    font-size: calc(var(--FONT-SIZE-BUTTON) * 1.125);
+    font-weight: var(--FONT-WEIGHT-REGULAR);
+    line-height: var(--LINE-HEIGHT-SNUG);
+    color: var(--COLOR-TEXT);
+}
+
+.fd__icon {
+    flex: none;
+}
+
+/* small text link. the padding + negative margin make the tap area bigger without making the row taller */
+.fd__viewall {
+    flex: none;
+    margin: calc(var(--SPACE-2) * -1) 0;
+    padding: var(--SPACE-2) 0;
+    background: none;
+    border: 0;
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.85);
+    color: var(--COLOR-TEXT-MUTED);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* --------------- pills --------------- */
+.fd__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--SPACE-2);
+}
+
+.fd__pills .fs-chip {
+    flex: none;
+}
+
+/* --------------- price range --------------- */
+.fd__price-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.85);
+}
+
+.fd__price-labels div {
+    display: flex;
+    flex-direction: column;
+}
+
+.fd__price-labels .is-end {
+    align-items: flex-end;
+}
+
+.fd__price-labels strong {
+    font-size: var(--FONT-SIZE-BODY);
+    font-weight: var(--FONT-WEIGHT-BOLD);
+}
+
+.fd__range {
+    --thumb: var(--SPACE-5);
+    position: relative;
+    height: var(--TAP-TARGET);
+}
+
+/* track (full width) and the filled part between the two handles.
+   both are inset by half a handle so the fill ends exactly under each handle's center */
+.fd__range::before,
+.fd__range::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    border-radius: var(--RADIUS-FULL);
+}
+
+.fd__range::before {
+    left: calc(var(--thumb) / 2);
+    right: calc(var(--thumb) / 2);
+    height: 2px;
+    background: var(--COLOR-BROWN-SOFT);
+}
+
+.fd__range::after {
+    left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--lo));
+    right: calc(var(--thumb) / 2 + (100% - var(--thumb)) * (1 - var(--hi)));
+    height: 4px;
+    background: var(--COLOR-GREEN);
+}
+
+/* the real inputs sit on top of the track. only their handles take taps */
+.fd__range input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: none;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.fd__range input::-webkit-slider-runnable-track {
+    height: var(--TAP-TARGET);
+    background: transparent;
+}
+
+.fd__range input::-moz-range-track {
+    height: var(--TAP-TARGET);
+    background: transparent;
+}
+
+.fd__range input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: calc((var(--TAP-TARGET) - var(--thumb)) / 2);
+    background: var(--COLOR-GREEN);
+    border: 0;
+    border-radius: var(--RADIUS-FULL);
+    pointer-events: auto;
+    cursor: grab;
+}
+
+.fd__range input::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    background: var(--COLOR-GREEN);
+    border: 0;
+    border-radius: var(--RADIUS-FULL);
+    pointer-events: auto;
+    cursor: grab;
+}
+
+.fd__range input:focus-visible {
+    outline: none;                /* the ring goes on the handle instead */
+}
+
+.fd__range input:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--COLOR-FOCUS);
+    outline-offset: 3px;
+}
+
+.fd__range input:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--COLOR-FOCUS);
+    outline-offset: 3px;
+}
+
+/* --------------- Reset + Show Results --------------- */
+/* .btn.x beats appshared.css (which loads after this file) */
+.fd__actions {
+    flex: none;
+    display: flex;
+    gap: var(--SPACE-3);
+    padding: 0 var(--SPACE-8) var(--SPACE-4);   /* stays pinned under the scrolling list */
+}
+
+.btn.fd__reset {
+    flex: 1;
+}
+
+.btn.fd__show {
+    flex: 1.4;
+}
+
+.btn.fd__reset:disabled,
+.btn.fd__show:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

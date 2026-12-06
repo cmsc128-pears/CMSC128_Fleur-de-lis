@@ -43,7 +43,7 @@ export default function FilterDrawer({ groups, search, bounds, countFor, onApply
 
     // Escape closes; focus moves into the sheet when it opens
     useEffect(() => {
-        sheetRef.current?.focus();
+        sheetRef.current?.focus({ preventScroll: true });
         const onKey = (e) => e.key === "Escape" && onClose();
         document.addEventListener("keydown", onKey);
         return () => document.removeEventListener("keydown", onKey);

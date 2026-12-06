@@ -11,7 +11,6 @@ import { logIn, signUp, logInAsGuest, logOut, resetPassword } from "./services/A
 import CreatePicker from "./pages/CreatePicker";
 import CreateWithBlume from "./pages/CreateWithBlume";
 import ManualCustomization from "./pages/ManualCustomization";
-import HomeFeed from "./pages/home/HomeFeed"; // TEMP: preview HomeFeed UI
 import "/src/appshared.css";
 import Preview from "./pages/Preview";
 import DetailsForm from "./pages/DetailsForm";

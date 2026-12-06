@@ -8,6 +8,8 @@ import ChangePassword from "./pages/ChangePassword";
 import TopBar from "./components/TopBar";
 import BottomNav, { hasNav } from "./components/BottomNav";
 import { logIn, signUp, logInAsGuest, logOut, resetPassword } from "./services/Auth";
+import HomeFeed from "./pages/home/HomeFeed";
+import BouquetDetails from "./pages/home/BouquetDetails";
 import CreatePicker from "./pages/CreatePicker";
 import ManualCustomization from "./pages/ManualCustomization";
 import "/src/appshared.css";
@@ -21,6 +23,28 @@ export default function App() {
     const [view, setView] = useState("landing");
     const [authMode, setAuthMode] = useState("login");
     const [orderDetails, setOrderDetails] = useState({});
+    // bouquet details: the page we came from, and the bouquets opened since (for "Back")
+    const [detailsReturn, setDetailsReturn] = useState("feed");
+    const [bouquetTrail, setBouquetTrail] = useState([]);
+    const openBouquetId = bouquetTrail[bouquetTrail.length - 1];
+
+    const openBouquet = (id) => {
+        if (view !== "bouquetDetails") {
+            setDetailsReturn(view);              // remember where the user was
+            setBouquetTrail([id]);
+        } else {
+            setBouquetTrail((t) => [...t, id]);  // opened from "You may also like"
+        }
+        setView("bouquetDetails");
+    };
+    // Back: previous bouquet if there is one, otherwise the page we came from
+    const closeBouquet = () => {
+        if (bouquetTrail.length > 1) setBouquetTrail((t) => t.slice(0, -1));
+        else setView(detailsReturn);
+    };
+
+    // the details page keeps the Home tab, top bar and bottom nav, like the feed
+    const navView = view === "bouquetDetails" ? "feed" : view;
     
 
     // guests can browse and build bouquets but cannot favorite
@@ -44,7 +68,7 @@ export default function App() {
 
     return (
         <div className="shell">
-            {hasNav(view) && <TopBar />}
+            {hasNav(navView) && <TopBar />}
 
             <div className="shell__content">
                 {view === "landing" && <Landing onStart={() => setView("onboarding")} />}
@@ -90,8 +114,26 @@ export default function App() {
                     <ChangePassword onBack={() => setView("editProfile")} />
                 )}
 
-                {/* todo: replace with actual feed screen */}
-                {view === "feed" && <main style={{ padding: 24 }}>Feed (guest)</main>}
+                {view === "feed" && (
+                    <HomeFeed
+                        isGuest={isGuest}
+                        onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
+                        onOpenBouquet={openBouquet}
+                    />
+                )}
+
+                {view === "bouquetDetails" && (
+                    <BouquetDetails
+                        // TODO (Member 1's catalog): look the bouquet up by openBouquetId and pass
+                        // bouquet / meanings / related, e.g. BOUQUETS.find(b => b.id === openBouquetId)
+                        key={openBouquetId}
+                        isGuest={isGuest}
+                        onBack={closeBouquet}
+                        onOpenBouquet={openBouquet}
+                        onGetDesign={(b) => { setBouquet(b); setView("preview"); }}
+                        onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
+                    />
+                )}
 
                 {view === "create" && (
                     <CreatePicker
@@ -133,7 +175,7 @@ export default function App() {
                 )}
             </div>
 
-            <BottomNav view={view} onNavigate={setView} />
+            <BottomNav view={navView} onNavigate={setView} />
         </div>
     );
 }

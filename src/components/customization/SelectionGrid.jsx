@@ -31,13 +31,11 @@ export default function SelectionGrid({ items, quantities = {}, onItemClick, sho
                             )}
                             <span className="sel-card__img">
                                 <img src={item.image} alt="" />
-                            </span>
-                            <span className="sel-card__label">
-                                <span className="sel-card__name">{item.name}</span>
                                 {item.price != null && (
                                     <span className="sel-card__price">{peso.format(item.price)}</span>
                                 )}
                             </span>
+                            <span className="sel-card__label">{item.name}</span>
                         </button>
                     </li>
                 );

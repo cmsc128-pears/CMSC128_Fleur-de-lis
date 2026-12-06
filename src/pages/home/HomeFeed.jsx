@@ -35,7 +35,7 @@ function filterBouquets(list, { query, filters }) {
     const q = query.trim().toLowerCase();
     return list.filter((b) => {
         if (!b.active) return false;
-        if (q && `${b.name} ${b.description ?? ""} ${(b.type ?? []).join(" ")}`.toLowerCase().includes(q)) return false;
+        if (q && !`${b.name} ${b.description ?? ""} ${(b.type ?? []).join(" ")}`.toLowerCase().includes(q)) return false;
         // inside one group: any picked value matches
         // across groups: all groups must match
         return Object.entries(filters).every(
@@ -51,7 +51,9 @@ export default function HomeFeed({ onOpenBouquet }) {
     const [search, setSearch]   = useState(EMPTY_SEARCH);
     const [liked, setLiked]     = useState(() => new Set());
 
-    const results = useMemo(() => filterBouquets(BOUQUETS, search), [search]);
+    const results   = useMemo(() => filterBouquets(BOUQUETS, search), [search]);
+    console.log("search:", search, "results:", results.length);
+    const hasSearch = search.query !== "" || Object.values(search.filters).some((list) => list.length > 0);
 
     const toggleLike = (id) =>
         setLiked((prev) => {
@@ -83,7 +85,8 @@ export default function HomeFeed({ onOpenBouquet }) {
                 />
             </div>
 
-            <ul className="feed__grid">
+            {results.length > 0 ? (
+                <ul className="feed__grid">
                 {results.map((b) => (
                     <li key={b.id}>
                         <BouquetCard
@@ -95,6 +98,21 @@ export default function HomeFeed({ onOpenBouquet }) {
                     </li>
                 ))}
             </ul>
+            ) : (
+                <div className="feed__empty">
+                    {hasSearch ? (
+                        <>
+                            <p className="feed__empty-title">No bouquets match your search</p>
+                            <p>Try a different word or remove a filter.</p>
+                            <button type="button" className="link" onClick={() => setSearch(EMPTY_SEARCH)}>
+                                Clear search and filters
+                            </button>
+                        </>    
+                    ) : (
+                        <p className="feed__empty-title">No bouquets yet. Check back soon.</p>
+                    )}
+                </div>
+            )}
         </main>
     );
 }

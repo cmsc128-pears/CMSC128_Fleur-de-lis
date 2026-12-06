@@ -56,3 +56,26 @@
     padding: 0;
     list-style: none;
 }
+
+.feed__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--SPACE-2);
+    padding: var(--SPACE-8) var(--SPACE-4);
+    text-align: center;
+    color: var(--COLOR-TEXT-MUTED);
+}
+
+.feed__empty p {
+    margin: 0;
+}
+
+.feed__empty title {
+    font-weight: var(--FONT-WEIGHT-BOLD);
+    color: var(--COLOR-TEXT);
+}
+
+.feed__empty .link {
+    font-size: var(--FONT-SIZE-BODY);
+}

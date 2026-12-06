@@ -9,7 +9,9 @@ import TopBar from "./components/TopBar";
 import BottomNav, { hasNav } from "./components/BottomNav";
 import { logIn, signUp, logInAsGuest, logOut, resetPassword } from "./services/Auth";
 import CreatePicker from "./pages/CreatePicker";
+import CreateWithBlume from "./pages/CreateWithBlume";
 import ManualCustomization from "./pages/ManualCustomization";
+import HomeFeed from "./pages/home/HomeFeed"; // TEMP: preview HomeFeed UI
 import "/src/appshared.css";
 import Preview from "./pages/Preview";
 import DetailsForm from "./pages/DetailsForm";
@@ -107,9 +109,12 @@ export default function App() {
                     />
                 )}
 
-                {/* TODO: replace with Create with Blume page */}
+
                 {view === "aiCreate" && (
-                    <main style={{ padding: 24 }}>Create with Blume</main>
+                    <CreateWithBlume
+                        isGuest={isGuest}
+                        onFinish={(items) => { setBouquet(items); setView("preview"); }}
+                    />
                 )}
                 
                 {view === "preview" && (

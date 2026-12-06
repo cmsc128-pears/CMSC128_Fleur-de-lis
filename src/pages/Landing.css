@@ -47,7 +47,7 @@
 }
 
 .landing__logo {
-    margin: 0 0 var(--SPACE-3);
+    margin: 0 0 var(--SPACE-1);
     font-size: var(--FONT-SIZE-TITLE);   /* only used by the text fallback */
     line-height: var(--LINE-HEIGHT-TIGHT);
 }
@@ -56,6 +56,13 @@
     display: block;
     width: 100%;
     height: auto;
+}
+
+.logo__phonetic {
+    margin: 0 0 var(--SPACE-3);
+    font-size: var(--FONT-SIZE-BODY);
+    line-height: var(--LINE-HEIGHT-BASE);
+    color: var(--COLOR-PINK);
 }
 
 .landing__text {

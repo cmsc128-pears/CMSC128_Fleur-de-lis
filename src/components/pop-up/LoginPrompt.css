@@ -1,0 +1,98 @@
+/* ------------------------------------------------------------------
+    LoginPrompt.css
+------------------------------------------------------------------- */
+
+.lp {
+    width: min(calc(100% - var(--SPACE-8)), calc(var(--SPACE-10) * 8));
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--COLOR-TEXT);
+}
+
+.lp::backdrop {
+    background: color-mix(in sgrb, var(COLOR-GREEN) 75%, transparent);
+}
+
+.lp__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--SPACE-3);
+    padding: var(--SPACE-6) var(--SPACE-5) var(--SPACE-3);
+    background: var(--COLOR-BG);
+    border-radius: var(--RADIUS-SM);
+    text-align: center;
+}
+
+.lp__x {
+    position: absolute;
+    top: var(--SPACE-1);
+    right: var(--SPACE-1);
+    min-width: var(--TAP-TARGET);
+    min-height: var(--TAP-TARGET);
+    background: none;
+    border: 0;
+    font-size: var(--FONT-SIZE-SUBHEADING);
+    line-height: 1;
+}
+
+.lp__mascot {
+    width: calc(var(--SPACE-10) * 2);
+    height: auto;
+}
+
+.lp__title {
+    margin: 0;
+    font-size: var(--FONT-SIZE-SUBHEADING);
+    line-height: var(--LINE-HEIGHT-TIGHT);
+}
+
+.lp__lead {
+    margin: calc(var(--SPACE-2) * -1) 0 0;
+    font-size: var(--FONT-SIZE-BODY);
+}
+
+.lp__ask {
+    align-self: stretch;
+    margin: var(--SPACE-2) 0 0;
+    font-size: var(--FONT-SIZE-BODY);
+    text-align: left;
+}
+
+.lp__perks {
+    align-self: stretch;
+    display: grid;
+    gap: var(--SPACE-1);
+    margin: var(--SPACE-2) 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--FONT-SIZE-BODY);
+    text-align: left;
+}
+
+.lp__perks li::before {
+    content: "✿";
+    margin-right: var(--SPACE-2);
+    color: var(--COLOR-GREEN);
+}
+
+.lp__actions {
+    align-self: stretch;
+    display: flex;
+    gap: var(--SPACE-3);
+    margin-top: var(--SPACE-2);
+}
+
+.lp__actions .btn {
+    flex: 1;
+    min-height: calc(var(--TAP-TARGET) - var(--SPACE-1));
+    font-size: var(--FONT-SIZE-BODY);
+}
+
+.lp .link {
+    margin: 0;
+    min-height: calc(var(--TAP-TARGET) - var(--SPACE-2));
+    font-size: var(--FONT-SIZE-BODY);
+}

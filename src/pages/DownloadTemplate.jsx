@@ -1,17 +1,18 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import backIcon from "../assets/icons/back.svg";
 import downloadIcon from "../assets/icons/download.svg";
-import { peso, itemsOf, lineTotalOf, totalOf } from "../data/bouquet";
+import { peso, itemsOf, hasPrices, lineTotalOf, totalOf } from "../data/bouquet";
 import Icon from "../components/Icon";
 import Toast from "../components/Toast";
 import { toPng } from "html-to-image";
 import { downloadImage } from "../services/downloadImage";
+import { proxiedImage } from "../services/proxiedImage";
 import "./DownloadTemplate.css";
 
 
 const SHEET_W = 627;
 // sheet rows: bouquet 506 + customer 191 + notes 114 = 811 when everything is filled in.
-// A row that is left blank is dropped, and the sheet gets shorter to match.
+// A row that is left blank is dropped; a row grows if its content is taller.
 const ROW_MAIN = 506;
 const ROW_CUSTOMER = 191;
 const ROW_NOTES = 114;
@@ -33,6 +34,7 @@ export default function DownloadTemplate({
   imageSrc = null,
   bouquet = null,
   details = {},
+  priceLine = null,          // e.g. "₱799.00", for bouquets that have no item breakdown
   onBack,
   onDownload = () => {},
 }) {
@@ -44,8 +46,13 @@ export default function DownloadTemplate({
   // sections with nothing filled in are left off the sheet
   const hasCustomer = Boolean(details.fullName || contactLine || details.address);
   const hasNotes = Boolean(details.notes);
-  const sheetH = ROW_MAIN + (hasCustomer ? ROW_CUSTOMER : 0) + (hasNotes ? ROW_NOTES : 0);
-  const rows = `${ROW_MAIN}px${hasCustomer ? ` ${ROW_CUSTOMER}px` : ""}${hasNotes ? " 1fr" : ""}`;
+  // preset bouquets and liked designs have no item list or item prices, only a price line
+  const noBreakdown =
+    !hasPrices(bouquet) && GROUPS.every(({ key }) => itemsOf(bouquet, key).length === 0);
+  const rows = `minmax(${ROW_MAIN}px, auto)${hasCustomer ? ` ${ROW_CUSTOMER}px` : ""}${
+    hasNotes ? ` minmax(${ROW_NOTES}px, auto)` : ""
+  }`;
+  const [sheetH, setSheetH] = useState(ROW_MAIN + ROW_CUSTOMER + ROW_NOTES);   // measured below
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
@@ -61,7 +68,7 @@ export default function DownloadTemplate({
         width: SHEET_W,
         height: sheetH,
         pixelRatio: 2,                                 // sharper image
-        cacheBust: true,
+        cacheBust: false,                              // a signed S3 url breaks if a query is added
         backgroundColor: bg,
         style: { transform: "none" },                  // full size, not the scaled-down preview
       });
@@ -75,6 +82,16 @@ export default function DownloadTemplate({
     }
   };
 
+
+  // the sheet's real height (rows can grow), used for the preview scale and the export
+  useLayoutEffect(() => {
+    const sheet = sheetRef.current;
+    const measure = () => setSheetH(sheet.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(sheet);
+    return () => ro.disconnect();
+  }, []);
 
   useLayoutEffect(() => {
     const el = stageRef.current;
@@ -104,16 +121,23 @@ export default function DownloadTemplate({
           <div
             className="sheet"
             ref={sheetRef}
-            style={{ width: SHEET_W, height: sheetH, gridTemplateRows: rows, transform: `scale(${scale})` }}
+            style={{ width: SHEET_W, gridTemplateRows: rows, transform: `scale(${scale})` }}
           >
             <div className="sheet__main">
               <div className="sheet__photo">
-                <img src={imageSrc} alt="Your finished bouquet design" />
+                <img src={proxiedImage(imageSrc)} alt="Your finished bouquet design" />
               </div>
 
               <div className="sheet__details">
                 <h2 className="sheet__heading">Bouquet Details</h2>
 
+                {noBreakdown ? (
+                  <section className="sheet__group">
+                    <h3>Price</h3>
+                    <p className="sheet__total">{priceLine ?? "Price not available yet"}</p>
+                  </section>
+                ) : (
+                  <>
                 {GROUPS.map(({ key, label }) => {
                   const items = itemsOf(bouquet, key);
                   return (
@@ -146,6 +170,8 @@ export default function DownloadTemplate({
                   <h3>Total Estimated Price</h3>
                   <p className="sheet__total">{peso.format(totalOf(bouquet))}</p>
                 </section>
+                  </>
+                )}
               </div>
             </div>
 

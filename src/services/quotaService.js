@@ -60,7 +60,12 @@ function normalizeQuota(imageQuota, isGuest = false) {
 // Subscribes to real-time collective quota updates (shared between Manual Customization & Create with Blume)
 export function watchImageQuota(uid, isGuest, onChange) {
   if (!uid) {
-    onChange(readGuestQuota());
+    if (isGuest) {
+      onChange(readGuestQuota());
+    } else {
+      // Logged-in user's profile is still loading — never leak guest localStorage quota
+      onChange({ used: 0, max: USER_DAILY_LIMIT, date: getTodayDateKey() });
+    }
     return () => {};
   }
 

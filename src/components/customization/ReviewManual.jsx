@@ -33,15 +33,16 @@ export default function ReviewManual({
   onCancel,
 }) {
   const id = useId();
-  const { profile } = useUserProfile();
+  const { profile, loading: profileLoading } = useUserProfile();
   const [quota, setQuota] = useState(() => ({ used: 0, max: getDailyLimit(isGuest) }));
   const [tokenModalOpen, setTokenModalOpen] = useState(false);
   const cancelRef = useRef(null);
   const confirmRef = useRef(null);
 
   useEffect(() => {
+    if (profileLoading) return;
     return watchImageQuota(profile?.uid, isGuest, setQuota);
-  }, [profile?.uid, isGuest]);
+  }, [profile?.uid, profileLoading, isGuest]);
 
   // Focus the safe cancel button on mount and restore focus on close
   useEffect(() => {

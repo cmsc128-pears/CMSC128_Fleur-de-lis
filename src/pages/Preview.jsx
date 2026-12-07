@@ -123,6 +123,7 @@ export default function Preview({
   const [noticeModal, setNoticeModal] = useState(null);
   const [genError, setGenError] = useState("");
   const [quota, setQuota] = useState(() => ({ used: 0, max: getDailyLimit(isGuest) }));
+  const [quotaReady, setQuotaReady] = useState(false);
 
   const downloadRef = useRef(null);
   const detailsRef = useRef(null);
@@ -133,8 +134,12 @@ export default function Preview({
 
   // Subscribe to the collective daily image quota shared across Manual Customization & Create with Blume
   useEffect(() => {
-    return watchImageQuota(userUid, isGuest, setQuota);
-  }, [userUid, isGuest]);
+    if (profileLoading) return;
+    return watchImageQuota(userUid, isGuest, (nextQuota) => {
+      setQuota(nextQuota);
+      setQuotaReady(true);
+    });
+  }, [userUid, profileLoading, isGuest]);
 
   // Generates a real 3:4 SiliconFlow preview when coming from Manual Customization (no imageSrc yet)
   const runImageGeneration = useCallback(async () => {
@@ -172,10 +177,10 @@ export default function Preview({
 
   // Auto-generate once when entering Preview after confirming in ReviewManual
   useEffect(() => {
-    if (profileLoading || imageSrc || !bouquet || requestedRef.current) return;
+    if (profileLoading || !quotaReady || imageSrc || !bouquet || requestedRef.current) return;
     requestedRef.current = true;
     void runImageGeneration();
-  }, [profileLoading, imageSrc, bouquet, runImageGeneration]);
+  }, [profileLoading, quotaReady, imageSrc, bouquet, runImageGeneration]);
 
   const handleDownload = () => {
     if (!activeImage) return;

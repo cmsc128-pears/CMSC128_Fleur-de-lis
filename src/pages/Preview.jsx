@@ -25,11 +25,15 @@ const CATEGORIES = [
 ];
 
 const formatItem = (item) => {
-  const color = item.selectedColor || item.color || "";
+  const tierLabel = item.tier || item.selectedOption || "";
+  const rawColor = tierLabel ? "" : item.selectedColor || item.color || "";
+  const color = Array.isArray(rawColor) ? rawColor[0] || "" : rawColor;
   const name = item.name || "Item";
   const hasColor = color && name.toLowerCase().includes(color.toLowerCase());
   const label = !color || hasColor ? name : `${color} ${name}`;
-  return `${item.quantity > 1 ? `${item.quantity}× ` : ""}${label}`;
+  const optionSuffix =
+    tierLabel && !label.toLowerCase().includes(tierLabel.toLowerCase()) ? ` (${tierLabel})` : "";
+  return `${item.quantity > 1 ? `${item.quantity}× ` : ""}${label}${optionSuffix}`;
 };
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;

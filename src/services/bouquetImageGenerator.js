@@ -46,7 +46,7 @@ function formatItemKey(item, includeQuantity = true) {
   const color = String(item.selectedColor || item.color || "")
     .trim()
     .toLowerCase();
-  const option = String(item.selectedOption || item.design || "")
+  const option = String(item.tier || item.selectedOption || item.tierLabel || item.design || "")
     .trim()
     .toLowerCase();
   const quantity = includeQuantity ? Number(item.quantity) || 1 : 1;
@@ -101,18 +101,39 @@ function sortByName(items) {
   return [...items].sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
 }
 
+// Extracts the single chosen color (never leaks a full catalog color list or raw tier number)
+function pickColor(item) {
+  if (item?.tier && item?.selectedColor && /^\d+$/.test(String(item.selectedColor).trim())) {
+    return "";
+  }
+  const raw = item?.selectedColor || item?.color || "";
+  if (Array.isArray(raw)) return String(raw[0] || "").trim();
+  const str = String(raw).trim();
+  if (!str) return "";
+  return str.includes(",") ? str.split(",")[0].trim() : str;
+}
+
+function withColor(name, color) {
+  const cleanName = name || "item";
+  if (!color || cleanName.toLowerCase().includes(color.toLowerCase())) return cleanName;
+  return `${color} ${cleanName}`;
+}
+
 function describeFlowerWithRatio(flower, totalStems, typeCount) {
   const qty = Number(flower.quantity) || 1;
-  const color = flower.selectedColor || flower.color || "";
-  const name = flower.name || "flower";
-  const alreadyHasColor = color && name.toLowerCase().includes(color.toLowerCase());
-  const label = !color || alreadyHasColor ? name : `${color} ${name}`;
+  const label = withColor(flower.name || "flower", pickColor(flower));
 
   if (typeCount > 1 && totalStems > 0) {
     const share = Math.round((qty / totalStems) * 100);
     return `exactly ${qty} ${label} (${share}% of the focal blooms)`;
   }
   return `exactly ${qty} ${label}`;
+}
+
+function describeFiller(filler) {
+  const qty = Number(filler.quantity) || 1;
+  const label = withColor(filler.name || "filler", pickColor(filler));
+  return `exactly ${qty} ${label} ${qty === 1 ? "sprig" : "sprigs"}`;
 }
 
 function describeScale(totalStems) {
@@ -125,8 +146,8 @@ function describeScale(totalStems) {
 }
 
 function describeRibbon(ribbon) {
-  const rawColor = ribbon.selectedColor || ribbon.color || "";
-  const color = Array.isArray(rawColor) ? rawColor[0] || "" : rawColor;
+  const qty = Number(ribbon.quantity) || 1;
+  const color = pickColor(ribbon);
   const type = String(ribbon.type || "").toLowerCase();
   const style =
     type === "sheer"
@@ -138,41 +159,52 @@ function describeRibbon(ribbon) {
   const designText =
     ribbon.design ||
     (ribbon.designs && color ? ribbon.designs[color.toLowerCase()] : null);
-  return designText ? `${label} with subtle '${designText}' print` : label;
+  const full = designText ? `${label} with subtle '${designText}' print` : label;
+  return qty > 1 ? `${qty} ${full}s` : full;
 }
 
-function describeBearScale(label, sizeHint) {
+function describeBearScale(label, sizeHint, qty) {
   const text = `${label} ${sizeHint}`.toLowerCase();
+  const countWord = qty > 1 ? `strictly ${qty}` : "1";
+  const bearNoun = qty > 1 ? "plush teddy bears" : "plush teddy bear";
+
   if (/5\s*ft/.test(text)) {
-    return `a massive, life-size 5-foot giant plush teddy bear (${label}) seated on the side right next to the bouquet—towering noticeably taller and wider than a regular bouquet in accurate real-world proportion`;
+    return `${countWord} massive, life-size 5-foot giant ${bearNoun} (${label}) seated on the side right next to the bouquet—towering noticeably taller and wider than a regular bouquet in accurate real-world proportion`;
   }
   if (/3\s*ft/.test(text)) {
-    return `a large 3-foot plush teddy bear (${label}) seated on the side right next to the bouquet—tall and chunky, standing taller than a standard hand-tied bouquet in accurate real-world proportion`;
+    return `${countWord} large 3-foot ${bearNoun} (${label}) seated on the side right next to the bouquet—tall and chunky, standing taller than a standard hand-tied bouquet in accurate real-world proportion`;
   }
-  return `a cute 1–2 foot plush teddy bear (${label}) seated on the side right next to the bouquet's base in accurate real-world proportion (about half the bouquet's height)`;
+  return `${countWord} cute 1–2 foot ${bearNoun} (${label}) seated on the side right next to the bouquet's base in accurate real-world proportion (about half the bouquet's height)`;
 }
 
 function describeAddOn(item) {
   const qty = Number(item.quantity) || 1;
-  const option = item.selectedOption || item.tierLabel || "";
-  const baseName = item.name || "gift add-on";
+  const tierText = item.tier || item.selectedOption || item.tierLabel || "";
+  const color = pickColor(item);
+  const baseName = withColor(item.name || "gift add-on", color);
   const label =
-    option && !baseName.toLowerCase().includes(option.toLowerCase())
-      ? `${baseName} (${option})`
+    tierText && !baseName.toLowerCase().includes(tierText.toLowerCase())
+      ? `${baseName} (${tierText})`
       : baseName;
   const type = String(item.type || "").toLowerCase();
 
   if (type === "stuffed toy" || /bear|plush|toy/i.test(label)) {
-    const bearDesc = describeBearScale(label, item.size || "");
-    return `${qty > 1 ? `${qty} copies of ` : ""}${bearDesc}`;
+    return describeBearScale(label, item.size || "", qty);
   }
   if (type === "chocolate" || /ferrero|dairy milk|toblerone|chocolate/i.test(label)) {
-    return `${qty > 1 ? `${qty} packs of ` : ""}${label} chocolates placed neatly on the side right beside the base of the bouquet (NOT tucked inside the flowers), in realistic retail packaging size`;
+    const pcsMatch = String(tierText || baseName).match(/(\d+)\s*(?:pc|pcs|piece|pieces)/i);
+    const totalPcs = pcsMatch ? Number(pcsMatch[1]) * qty : qty;
+    const packNote = pcsMatch && qty > 1 ? ` (${qty} packs of ${pcsMatch[1]} pcs)` : "";
+    const countPhrase =
+      totalPcs > 1
+        ? `strictly ${totalPcs} clearly visible individual pieces of ${baseName} chocolates${packNote} (count carefully: ${totalPcs} pieces, NOT just 1)`
+        : `strictly 1 clearly visible ${baseName} chocolate`;
+    return `${countPhrase} placed neatly on the side right beside the base of the bouquet (NOT tucked inside the flowers), in realistic retail scale`;
   }
-  return `${qty > 1 ? `${qty} ` : ""}${label} placed neatly on the side right beside the bouquet in accurate real-world scale`;
+  return `strictly ${qty} ${label} placed neatly on the side right beside the bouquet in accurate real-world scale`;
 }
 
-// Matches the shop's signature Korean fan-folded bouquet style on a plain white background
+// Matches the shop's signature Korean fan-folded bouquet style on a #FFFCF2 cream background
 export function buildBouquetImagePrompt(draftBouquet = {}) {
   const { flowers, fillers, wrappers, ribbons, addOns } = getBouquetSteps(draftBouquet);
 
@@ -184,15 +216,13 @@ export function buildBouquetImagePrompt(draftBouquet = {}) {
     .map((f) => describeFlowerWithRatio(f, totalStems, sortedFlowers.length))
     .join(", and ");
 
-  const fillerList = sortByName(fillers)
-    .map((filler) => `${filler.quantity || 1} ${filler.name}`)
-    .join(", ");
+  const fillerList = sortByName(fillers).map(describeFiller).join(", ");
 
   const wrapperList = sortByName(wrappers)
     .map((item) => {
-      const color = item.selectedColor || item.color || "";
-      const name = item.name || item.type || "matte wrapping paper";
-      return `${color} ${name}`.trim();
+      const qty = Number(item.quantity) || 1;
+      const label = withColor(item.name || item.type || "matte wrapping paper", pickColor(item));
+      return qty > 1 ? `${qty} layers of ${label}` : label;
     })
     .join(" and ");
 

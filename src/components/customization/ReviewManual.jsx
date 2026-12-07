@@ -16,13 +16,15 @@ const CHECKLIST_GROUPS = [
 ];
 
 function formatChecklistItem(item) {
-  const rawColor = item.selectedColor || item.color || "";
+  const tierLabel = item.tier || item.selectedOption || "";
+  const rawColor = tierLabel ? "" : item.selectedColor || item.color || "";
   const color = Array.isArray(rawColor) ? rawColor[0] || "" : rawColor;
   const name = item.name || "Item";
   const hasColor = color && name.toLowerCase().includes(color.toLowerCase());
   const base = !color || hasColor ? name : `${color} ${name}`;
   const qtyPrefix = item.quantity > 1 ? `${item.quantity}× ` : "";
-  const optionSuffix = item.selectedOption ? ` (${item.selectedOption})` : "";
+  const optionSuffix =
+    tierLabel && !base.toLowerCase().includes(tierLabel.toLowerCase()) ? ` (${tierLabel})` : "";
   return `${qtyPrefix}${base}${optionSuffix}`;
 }
 

@@ -166,13 +166,6 @@
     color: var(--COLOR-TEXT);
 }
 
-/* stock: last line of the colors + stock group */
-.item-drawer__stock {
-    font-size: var(--FONT-SIZE-BODY);
-    font-weight: var(--FONT-WEIGHT-BOLD);
-    color: var(--COLOR-BROWN-SOFT);
-}
-
 /* --------------- colors (selectable) --------------- */
 .item-drawer__colors {
     display: flex;
@@ -291,6 +284,26 @@
     opacity: 0.6;
 }
 
-.item-drawer__stock.is-out {
-    color: var(--COLOR-ERROR);
+/* --------------- tiers (selectable pills, used instead of colors) --------------- */
+.item-drawer__tiers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--SPACE-2);
+}
+
+.item-drawer__tier {
+    padding: 0 var(--SPACE-3);
+    min-height: var(--SPACE-6);
+    border: 1.5px solid var(--COLOR-BROWN);
+    border-radius: var(--RADIUS-FULL);
+    background: none;
+    color: var(--COLOR-TEXT);
+    font: inherit;
+    font-size: var(--FONT-SIZE-BODY);
+    cursor: pointer;
+}
+
+.item-drawer__tier[aria-checked="true"] {
+    background: var(--COLOR-BROWN);
+    color: var(--COLOR-TEXT-ON-DARK);
 }

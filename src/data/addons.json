@@ -18,12 +18,15 @@
       "type": "string. `stuffed toy` or `chocolate`.",
       "size": "string or null. Bear height (`1-2 ft`, `3 ft`, `5 ft`). Null for chocolates.",
       "brand": "string or null. Chocolate brand. Null for stuffed toys.",
-      "price": "number or null. Bear prices are filled in. Chocolate prices are not known yet.",
+      "price": "number or null. Bear prices are filled in. Chocolates are priced per tier in `tiers`, so their `price` stays null.",
+      "tierType": "string or absent. `pcs` if the item is sold in tiers by piece count, `size` if by size label. Only chocolates have tiers. Bears have no tierType and use `price`.",
+      "tiers": "array or absent. Each tier is {pcs, price} when tierType is `pcs`, or {size, price} when tierType is `size`. The tier price is the price of that pack. The drawer shows these as a \"Pick a Tier\" picker, and the card shows the lowest priced tier.",
       "description": "string. Short customer-facing description. May be empty. It is also searched by the step's search box.",
       "active": "boolean. `false` hides the item from the app (unfinished entries or placeholders). Inactive items stay in the file."
     },
     "notes": [
-      "Descriptions are draft wording. Edit them to match how the shop describes each item."
+      "Descriptions are draft wording. Edit them to match how the shop describes each item.",
+      "PLACEHOLDER TIERS: every chocolate has 3, 6 and 12 piece tiers with `price: null`. Replace the piece counts and fill in the real prices. Tiers may differ per chocolate."
     ]
   },
   "items": [
@@ -68,6 +71,21 @@
       "size": null,
       "brand": "Ferrero",
       "price": null,
+      "tierType": "pcs",
+      "tiers": [
+        {
+          "pcs": 4,
+          "price": 199
+        },
+        {
+          "pcs": 6,
+          "price": 299
+        },
+        {
+          "pcs": 12,
+          "price": 499
+        }
+      ],
       "description": "Ferrero hazelnut chocolates, a classic treat to pair with your bouquet.",
       "active": true
     },
@@ -79,6 +97,21 @@
       "size": null,
       "brand": "Cadbury",
       "price": null,
+      "tierType": "pcs",
+      "tiers": [
+        {
+          "pcs": 3,
+          "price": 100
+        },
+        {
+          "pcs": 6,
+          "price": 200
+        },
+        {
+          "pcs": 12,
+          "price": 400
+        }
+      ],
       "description": "Smooth and creamy Cadbury Dairy Milk chocolate, a sweet favorite.",
       "active": true
     },
@@ -90,6 +123,21 @@
       "size": null,
       "brand": "Toblerone",
       "price": null,
+      "tierType": "pcs",
+      "tiers": [
+        {
+          "pcs": 3,
+          "price": 300
+        },
+        {
+          "pcs": 6,
+          "price": 500
+        },
+        {
+          "pcs": 12,
+          "price": 700
+        }
+      ],
       "description": "Toblerone milk chocolate with honey and almond nougat in its iconic triangle shape.",
       "active": true
     }

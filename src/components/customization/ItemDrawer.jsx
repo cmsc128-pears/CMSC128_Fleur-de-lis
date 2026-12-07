@@ -9,9 +9,15 @@ const titleCase = (v) => v.split(/[-\s]+/).map((w) => w.charAt(0).toUpperCase() 
 // most color names work directly as CSS colors. add overrides here for any that don't (e.g. peach)
 const SWATCHES = { cream: "#FFFDD0", peach: "#FFDAB9" };
 
+// tiers: [{ pcs, price }] or [{ size, price }] (add-on chocolates). each one gets a key and a label
+const tierKey = (t) => String(t.pcs ?? t.size ?? "");
+const tierLabel = (t) => (t.pcs != null ? `${t.pcs} pcs` : titleCase(String(t.size ?? "")));
+
 // item: { id, name, description, tags, colors, stock, price?, image, soldOut? }  (price is optional, e.g. wrappers have none)
 //   soldOut: the drawer still opens so people can read the details and colors, but it can't be added.
 //   if it is already in the bouquet, the only action left is to remove it
+//   tiers (optional): [{ pcs | size, price }]. shown as "Pick a Tier" in place of colors. the price follows the picked tier,
+//   and onSave gets a copy of the item with that tier's price (and `tier` label). the tier key travels in the `color` slot
 //   tags is display only. colors (array of lowercase names) is selectable; items without it get no Colors section
 // initialQty: quantity already in the bouquet (null = not added yet)
 // initialColor: color already chosen for that bouquet entry (null = none yet)
@@ -22,7 +28,12 @@ const SWATCHES = { cream: "#FFFDD0", peach: "#FFDAB9" };
 export default function ItemDrawer({ item, initialQty, initialColor = null, onSave, onRemove, onClose, isGuest = false, showQuantity = true }) {
     const colors = item.colors ?? [];
     const [qty, setQty]           = useState(initialQty ?? 1);
-    const [color, setColor]       = useState(colors.includes(initialColor) ? initialColor : colors[0] ?? null);
+    const tiers = item.tiers ?? [];
+    // the picker holds colors, or tier keys when the item has tiers instead of colors
+    const options = colors.length ? colors : tiers.map(tierKey);
+    const [color, setColor]       = useState(options.includes(initialColor) ? initialColor : options[0] ?? null);
+    const tier = tiers.find((t) => tierKey(t) === color) ?? null;
+    const price = tier ? tier.price : item.price;
     const [favorite, setFavorite] = useState(false); // TEMP: local only, hook up to saved favorites later
     const isAdded = initialQty !== null;
     const soldOut = item.soldOut === true;
@@ -40,7 +51,7 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
 
     const handleSave = () => {
         if (isRemoving) onRemove(item);
-        else onSave(item, qty, color);
+        else onSave(tier ? { ...item, price: tier.price, tier: tierLabel(tier) } : item, qty, color);
         onClose();
     };
 
@@ -86,7 +97,7 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
                                 </ul>
                             )}
 
-                            {/* colors + stock grouped at the bottom of the info column */}
+                            {/* colors at the bottom of the info column */}
                             <section className="item-drawer__meta">
                                 {colors.length > 0 && (
                                     <>
@@ -115,19 +126,34 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
                                         </div>
                                     </>
                                 )}
-                                {/* always rendered. "—" means the item has no stock value in the data */}
-                                <span className={`item-drawer__stock${soldOut ? " is-out" : ""}`}>
-                                    {soldOut ? "Out of stock" : `Stock: ${item.stock ?? "—"}`}
-                                </span>
+                                {colors.length === 0 && tiers.length > 0 && (
+                                    <>
+                                        <h3 className="item-drawer__tags-title">Pick a Tier:</h3>
+                                        <div className="item-drawer__tiers" role="radiogroup" aria-label="Choose a tier">
+                                            {tiers.map((t) => (
+                                                <button
+                                                    key={tierKey(t)}
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={color === tierKey(t)}
+                                                    className="item-drawer__tier"
+                                                    onClick={() => setColor(tierKey(t))}
+                                                >
+                                                    {tierLabel(t)}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </>
+                                )}
                             </section>
                         </div>
                     </div>
 
                     {/* Price and quantity moved below colors */}
-                    {(item.price != null || (showQuantity && !soldOut)) && (
+                    {(price != null || (showQuantity && !soldOut)) && (
                     <div className="item-drawer__buy">
-                        {item.price != null && (
-                            <span className="item-drawer__price">{peso.format(item.price * qty)}</span>
+                        {price != null && (
+                            <span className="item-drawer__price">{peso.format(price * qty)}</span>
                         )}
                         {showQuantity && !soldOut && (
                         <div className="item-drawer__qty">

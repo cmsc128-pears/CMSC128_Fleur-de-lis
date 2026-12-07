@@ -66,6 +66,12 @@ const wordMatches = (words, term) =>
     words.some((w) => w.startsWith(term)) ||
     (term.length > 3 && term.endsWith("s") && words.some((w) => w.startsWith(term.slice(0, -1))));
 
+// sold out = every color's colorStock is 0. items without colorStock (add-ons) fall back to stock === 0
+const isSoldOut = (f) => {
+    const flags = Object.values(f.colorStock ?? {});
+    return flags.length ? flags.every((v) => v === 0) : f.stock === 0;
+};
+
 /*
     rawItems   the `items` array from a JSON file
     sortKey    (record) => text used to rank the cards, e.g. (f) => f.family
@@ -110,11 +116,16 @@ export function buildCatalog(rawItems, { sortKey, order = [], keywords = {}, gro
             ).split(" ")
         );
 
+        // tiered items (chocolates) have no price of their own: the card and the price slider use the lowest tier price
+        const tierPrices = (f.tiers ?? []).map((t) => t.price).filter((p) => p != null);
+        const price = f.price ?? (tierPrices.length ? Math.min(...tierPrices) : null);
+
         return {
             ...f,                                         // keeps every JSON field (stock, bundlePrice, ...)
+            price,
             color: colors.map(cap).join(", "),            // old shape: one display string, e.g. "Red, Pink"
             colors,                                       // the raw array, used for filtering
-            soldOut: f.stock === 0,                       // true = shown greyed out and can't be picked
+            soldOut: isSoldOut(f),                        // true = every color is out of stock. shown greyed out and can't be picked
             tags: moods.map(titleCase),   // old shape: array of tag labels
         };
     };
@@ -128,7 +139,7 @@ export function buildCatalog(rawItems, { sortKey, order = [], keywords = {}, gro
         .filter((f) => f.active)                          // hides inactive entries. out-of-stock ones stay, greyed out
         .map((f, index) => ({ f, index }))
         // sold-out items go last, then the usual order
-        .sort((a, b) => (a.f.stock === 0) - (b.f.stock === 0) || rank(a.f) - rank(b.f) || a.index - b.index)
+        .sort((a, b) => isSoldOut(a.f) - isSoldOut(b.f) || rank(a.f) - rank(b.f) || a.index - b.index)
         .map(({ f }) => toCatalogItem(f));
 
     const orderRank = (value) => {

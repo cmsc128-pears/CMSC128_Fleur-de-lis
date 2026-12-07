@@ -15,13 +15,20 @@ const CHECKLIST_GROUPS = [
   { key: "addOns", label: "Add-ons", required: false },
 ];
 
+// "baby pink" -> "Baby Pink", "metallic-gold" -> "Metallic-Gold"
+const capitalizeWords = (text) =>
+  String(text)
+    .split(/([\s-]+)/)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join("");
+
 function formatChecklistItem(item) {
   const tierLabel = item.tier || item.selectedOption || "";
   const rawColor = tierLabel ? "" : item.selectedColor || item.color || "";
   const color = Array.isArray(rawColor) ? rawColor[0] || "" : rawColor;
   const name = item.name || "Item";
   const hasColor = color && name.toLowerCase().includes(color.toLowerCase());
-  const base = !color || hasColor ? name : `${color} ${name}`;
+  const base = !color || hasColor ? name : `${capitalizeWords(color)} ${name}`;
   const qtyPrefix = item.quantity > 1 ? `${item.quantity}× ` : "";
   const optionSuffix =
     tierLabel && !base.toLowerCase().includes(tierLabel.toLowerCase()) ? ` (${tierLabel})` : "";

@@ -150,11 +150,12 @@
     padding: 0 var(--SPACE-2);
     font-size: calc(var(--FONT-SIZE-BODY) * 0.85);
     border-radius: var(--RADIUS-FULL);
-    background: #DE8B84;        
+    background: #DE8B84;
+    color: #fff;                 /* "Filter" label in white */
 }
 
 .btn.fs__filter svg {
-    color: currentColor;         /* .btn svg is green, which is hard to read on pink */
+    color: #fff;                 /* funnel icon in white too (.btn svg is green by default) */
 }
 
 .fs__badge {

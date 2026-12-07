@@ -31,6 +31,8 @@ export default function App() {
     const [bouquetTrail, setBouquetTrail] = useState([]);
     const openBouquetId = bouquetTrail[bouquetTrail.length - 1];
     const openBouquetData = getBouquet(openBouquetId);
+    // goes up by one each time the Home tab is tapped; the feed scrolls to the top when it changes
+    const [feedTopSignal, setFeedTopSignal] = useState(0);
 
     const openBouquet = (id) => {
         if (view !== "bouquetDetails") {
@@ -80,6 +82,8 @@ export default function App() {
         if (view === "manualCreate" && hasDraft && target !== "manualCreate") {
             setPendingNav(target);   // ask first
         } else {
+            // Home tab always lands at the top of the feed (Back from a bouquet keeps your spot)
+            if (target === "feed") setFeedTopSignal((n) => n + 1);
             setView(target);
         }
     };
@@ -132,8 +136,12 @@ export default function App() {
                     <ChangePassword onBack={() => setView("editProfile")} />
                 )}
 
-                {view === "feed" && (
+                {/* the feed stays mounted (just hidden) while a bouquet opened from it is showing,
+                    so Back returns to the same scroll spot, search and filters */}
+                {(view === "feed" || (view === "bouquetDetails" && detailsReturn === "feed")) && (
                     <HomeFeed
+                        hidden={view !== "feed"}
+                        scrollToTop={feedTopSignal}
                         isGuest={isGuest}
                         onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
                         onOpenBouquet={openBouquet}

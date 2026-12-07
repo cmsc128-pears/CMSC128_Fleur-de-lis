@@ -10,6 +10,7 @@ import BottomNav, { hasNav } from "./components/BottomNav";
 import { logIn, signUp, logInAsGuest, logOut, resetPassword } from "./services/Auth";
 import HomeFeed from "./pages/home/HomeFeed";
 import BouquetDetails from "./pages/home/BouquetDetails";
+import { getBouquet, meaningsFor, relatedTo } from "./data/presetBouquets";
 import CreatePicker from "./pages/CreatePicker";
 import CreateWithBlume from "./pages/CreateWithBlume";
 import ManualCustomization from "./pages/ManualCustomization";
@@ -29,6 +30,9 @@ export default function App() {
     const [detailsReturn, setDetailsReturn] = useState("feed");
     const [bouquetTrail, setBouquetTrail] = useState([]);
     const openBouquetId = bouquetTrail[bouquetTrail.length - 1];
+    const openBouquetData = getBouquet(openBouquetId);
+    // goes up by one each time the Home tab is tapped; the feed scrolls to the top when it changes
+    const [feedTopSignal, setFeedTopSignal] = useState(0);
 
     const openBouquet = (id) => {
         if (view !== "bouquetDetails") {
@@ -78,6 +82,8 @@ export default function App() {
         if (view === "manualCreate" && hasDraft && target !== "manualCreate") {
             setPendingNav(target);   // ask first
         } else {
+            // Home tab always lands at the top of the feed (Back from a bouquet keeps your spot)
+            if (target === "feed") setFeedTopSignal((n) => n + 1);
             setView(target);
         }
     };
@@ -130,8 +136,12 @@ export default function App() {
                     <ChangePassword onBack={() => setView("editProfile")} />
                 )}
 
-                {view === "feed" && (
+                {/* the feed stays mounted (just hidden) while a bouquet opened from it is showing,
+                    so Back returns to the same scroll spot, search and filters */}
+                {(view === "feed" || (view === "bouquetDetails" && detailsReturn === "feed")) && (
                     <HomeFeed
+                        hidden={view !== "feed"}
+                        scrollToTop={feedTopSignal}
                         isGuest={isGuest}
                         onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
                         onOpenBouquet={openBouquet}
@@ -140,9 +150,11 @@ export default function App() {
 
                 {view === "bouquetDetails" && (
                     <BouquetDetails
-                        // TODO (Member 1's catalog): look the bouquet up by openBouquetId and pass
-                        // bouquet / meanings / related, e.g. BOUQUETS.find(b => b.id === openBouquetId)
+                        // real bouquet from bouquets.json (see data/presetBouquets.js)
                         key={openBouquetId}
+                        bouquet={openBouquetData}
+                        meanings={meaningsFor(openBouquetData)}
+                        related={relatedTo(openBouquetData)}
                         isGuest={isGuest}
                         onBack={closeBouquet}
                         onOpenBouquet={openBouquet}

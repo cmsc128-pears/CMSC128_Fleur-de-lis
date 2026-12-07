@@ -12,6 +12,7 @@ import "./FlowerSearch.css";
       groups      the Filter dropdown sections, e.g. FILTER_GROUPS from flowerCatalog.js
       tags        the swipeable tag pills, e.g. QUICK_TAGS from flowerCatalog.js
       nounOne / nounMany   wording for the counts ("flower" / "flowers")
+      placeholder          optional text inside the search box
 */
 
 const SearchIcon = () => (
@@ -36,7 +37,7 @@ const ChevronIcon = () => (
     </svg>
 );
 
-export default function FlowerSearch({ search, onChange, resultCount, groups, tags, nounOne = "flower", nounMany = "flowers", onFilterClick }) {
+export default function FlowerSearch({ search, onChange, resultCount, groups, tags, nounOne = "flower", nounMany = "flowers", placeholder = "Search by name, color, or occasion", onFilterClick }) {
     const { query, filters } = search;
 
     const [draft, setDraft] = useState(query);           // what is typed, applied on Search / Enter
@@ -161,7 +162,7 @@ export default function FlowerSearch({ search, onChange, resultCount, groups, ta
                     type="text"
                     value={draft}
                     onChange={handleInput}
-                    placeholder="Search by name, color, or occasion"
+                    placeholder={placeholder}
                     enterKeyHint="search"
                     autoComplete="off"
                 />

@@ -1,8 +1,3 @@
-/* ------------------------------------------------------------------
-    HomeFeed.css
-------------------------------------------------------------------- */
-
-/* frame never scrolls. only whole feed scrolls inside itself. */
 .feed {
     height: 100%;
     overflow-y: auto;
@@ -13,6 +8,8 @@
     background: var(--COLOR-BG);
     color: var(--COLOR-TEXT);
 }
+/* kept mounted behind an open bouquet; display: flex above would otherwise beat `hidden` */
+.feed[hidden] { display: none; }
 
 .feed__hero {
     display: flex;

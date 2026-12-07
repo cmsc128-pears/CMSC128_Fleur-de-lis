@@ -9,6 +9,8 @@ import LoginPrompt from "../../components/pop-up/LoginPrompt";
 import FilterDrawer from "../../components/feed/FilterDrawer";
 import { priceBoundsOf, matchesPrice } from "../../services/priceFilter";
 import "./HomeFeed.css";
+import bouquetsData from "../../data/bouquets.json";
+
 
 
 // TEMP (delete block when Sam's bouquetCatalog.js is finished)
@@ -17,16 +19,7 @@ import "./HomeFeed.css";
 const OCC = ["just-because", "romance", "birthdays"];
 const FLOWER_TYPES = ["rose", "tulip", "sunflower", "carnation"];
 
-const BOUQUETS = Array.from({ length: 10 }, (_, i) => ({
-    id: `bouquet-${String(i + 1).padStart(3, "0")}`,
-    name: `Bouquet ${i + 1}`,
-    image: "",
-    tiers: [{ pcs: 3, price: 1200 + 1 * 350 }, { pcs: 6, price: 2400 + 1 * 350 }],
-    occasion: [OCC[i % 3]],
-    mood: [i % 2 ? "romantic" : "cheerful"],
-    flowers: [FLOWER_TYPES[i % FLOWER_TYPES.length]],
-    active: true,
-}));
+const BOUQUETS = bouquetsData.items;
 
 const QUICK_TAGS = [
     { group: "occasion", value: "just-because", label: "Just Because" },

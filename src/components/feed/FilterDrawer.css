@@ -235,6 +235,8 @@
 /* .btn.fd__btn beats appshared.css (which loads after this file) */
 .btn.fd__btn {
     width: 100%;
+    padding: 0 var(--SPACE-2);
+    white-space: nowrap;
 }
 
 .btn.fd__btn.btn--outline {

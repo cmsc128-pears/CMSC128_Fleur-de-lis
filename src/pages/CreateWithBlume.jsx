@@ -15,9 +15,11 @@ import {
   getDailyLimit,
   watchImageQuota,
 } from "../services/quotaService";
+import { auth } from "../services/firebase";
 import {
   deleteAISession,
   loadAISessions,
+  readLocalAISessions,
   saveAISession,
 } from "../services/aiSessionService";
 import { peso } from "../data/bouquet";
@@ -55,6 +57,24 @@ function createEmptyConversation(number, uid = "guest") {
   };
 }
 
+function getNextConversationNumber(pastSessions = []) {
+  const maxNumbered = pastSessions.reduce((max, s) => {
+    const match = String(s.title || "").match(/^Conversation #(\d+)$/i);
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0);
+  return Math.max(pastSessions.length, maxNumbered) + 1;
+}
+
+function buildInitialConversations(isGuest) {
+  const initialUid = auth.currentUser?.uid;
+  const localSaved = readLocalAISessions(initialUid, isGuest).filter(
+    (s) => s.messages.length > 0 || s.galleryItems.length > 0
+  );
+  const nextNum = getNextConversationNumber(localSaved);
+  const fresh = createEmptyConversation(nextNum, initialUid || "guest");
+  return { list: [fresh, ...localSaved], fresh, nextNum };
+}
+
 export default function CreateWithBlume({ isGuest = false, onFinish }) {
   const { profile, loading: profileLoading } = useUserProfile();
   const userInitials = getUserInitials(profile, isGuest ? "G" : "FN");
@@ -62,8 +82,9 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   const [activeTab, setActiveTab] = useState("chat");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarOpenedAt, setSidebarOpenedAt] = useState(() => Date.now());
-  const [conversations, setConversations] = useState(() => [createEmptyConversation(1)]);
-  const [activeConvoId, setActiveConvoId] = useState(() => conversations[0].id);
+  const [initialSeed] = useState(() => buildInitialConversations(isGuest));
+  const [conversations, setConversations] = useState(() => initialSeed.list);
+  const [activeConvoId, setActiveConvoId] = useState(() => initialSeed.fresh.id);
   const [sessionsReady, setSessionsReady] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
@@ -72,7 +93,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   const [expandedImage, setExpandedImage] = useState(null);
   const [tokenModalOpen, setTokenModalOpen] = useState(false);
 
-  const convoCountRef = useRef(1);
+  const convoCountRef = useRef(initialSeed.nextNum);
   const msgCounterRef = useRef(0);
   const nextMsgId = (prefix) => {
     msgCounterRef.current += 1;
@@ -99,7 +120,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       const pastSessions = saved.filter(
         (s) => s.messages.length > 0 || s.galleryItems.length > 0
       );
-      const nextNum = pastSessions.length + 1;
+      const nextNum = getNextConversationNumber(pastSessions);
       const fresh = createEmptyConversation(nextNum, profile?.uid || "guest");
       convoCountRef.current = nextNum;
       setConversations([fresh, ...pastSessions]);
@@ -488,7 +509,9 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
             aria-label="Open conversations and gallery"
           >
             <Icon src={sidebarIcon} size={20} />
-            <span className="ai-create-convo-title">{activeConvo.title}</span>
+            <span className="ai-create-convo-title">
+              {sessionsReady || conversations.length > 1 ? activeConvo.title : "New Conversation"}
+            </span>
           </button>
 
           {activeTab === "chat" && (

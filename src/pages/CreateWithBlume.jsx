@@ -284,7 +284,13 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   };
 
   // Calls Gemini guided consultant for text turns and bouquet summaries, saving each turn
-  const requestConsultantReply = async (targetId, promptText, prevInteractionId, replaceErrorId) => {
+  const requestConsultantReply = async (
+    targetId,
+    promptText,
+    prevInteractionId,
+    replaceErrorId,
+    existingSummary = null
+  ) => {
     setIsTyping(true);
     if (replaceErrorId) {
       updateConvo(targetId, (c) => ({
@@ -293,11 +299,27 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       }));
     }
 
+    let summaryToGenerate = null;
+
     try {
       const turn = await getGuidedBlumeTurn({
         userText: promptText,
         previousInteractionId: prevInteractionId,
       });
+
+      const resolvedSummary = turn.summary || existingSummary;
+      if (turn.ok && turn.confirmGenerateImage && resolvedSummary) {
+        updateConvo(targetId, (c) => ({
+          ...c,
+          title: turn.suggestedTitle || c.title,
+          interactionId: turn.nextInteractionId,
+          pendingSummary: resolvedSummary,
+          quickChips: [],
+          updatedAt: Date.now(),
+        }));
+        summaryToGenerate = resolvedSummary;
+        return;
+      }
 
       const botMsg =
         turn.readyForSummary && turn.summary
@@ -342,9 +364,13 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     } finally {
       setIsTyping(false);
     }
+
+    if (summaryToGenerate) {
+      await requestBouquetPreview(targetId, summaryToGenerate);
+    }
   };
 
-  // Sends a message through Gemini, or generates a real SiliconFlow preview when confirming "Yes"
+  // Sends a message through Gemini, or generates a real SiliconFlow preview when confirming
   const handleSendMessage = async (trimmed) => {
     const targetId = activeConvo.id;
     const initialEntries =
@@ -365,15 +391,30 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     );
 
     const lastMsg = activeConvo.messages[activeConvo.messages.length - 1];
-    const isAwaitingImageConfirm =
-      Boolean(activeConvo.pendingSummary) && lastMsg?.type === "summary";
+    const hasSummary = Boolean(activeConvo.pendingSummary);
+    const isExplicitGenerateCmd =
+      /\b(generate|create|make|render|show)\s+(the\s+)?(image|preview|picture|photo|pic|bouquet\s+image)\b/i.test(
+        trimmed
+      );
+    const isDirectConfirmOnSummary =
+      lastMsg?.type === "summary" &&
+      /^(yes|yep|yeah|yup|sure|ok|okay|sige|go ahead|go for it|proceed|looks good|sounds good)\b/i.test(
+        trimmed
+      ) &&
+      !/\b(no|wait|change|instead|don't|dont|not yet|as long as|if|but)\b/i.test(trimmed);
 
-    if (isAwaitingImageConfirm && /^yes\b/i.test(trimmed)) {
+    if (hasSummary && (isExplicitGenerateCmd || isDirectConfirmOnSummary)) {
       await requestBouquetPreview(targetId, activeConvo.pendingSummary);
       return;
     }
 
-    await requestConsultantReply(targetId, trimmed, activeConvo.interactionId, null);
+    await requestConsultantReply(
+      targetId,
+      trimmed,
+      activeConvo.interactionId,
+      null,
+      activeConvo.pendingSummary
+    );
   };
 
   // Retries a failed Gemini text turn without retyping
@@ -383,7 +424,8 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       activeConvo.id,
       failedMsg.retryPrompt,
       activeConvo.interactionId,
-      failedMsg.id
+      failedMsg.id,
+      activeConvo.pendingSummary
     );
   };
 

@@ -70,7 +70,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     }, []);
 
     const { flowers, fillers, wrapper, addOns } = draft.items;
-    const hasFlowers = flowers.length > 0;
+    const hasFlowers = flowers.some((f) => (f.quantity ?? 1) > 0);
     const isLast = step === STEPS.length - 1;
 
     // each item needs a price (and qty, optional)
@@ -78,6 +78,12 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     const total = all.reduce((sum, it) => sum + (it.price ?? 0) * (it.quantity ?? 1), 0);
     const count = all.reduce((n, it) => n + (it.quantity ?? 1), 0);   // basket badge
 
+    // no flowers means no bouquetm so go back to step 1 and forget how far they got
+    if (!hasFlowers && (step !== 0 || furthest !== 0)) {
+        setStep(0);
+        setFurthest(0);
+    }
+    
     // require flowers so later steps stay locked until one is picked
     const canReach = (i) => i === 0 || hasFlowers;
 
@@ -174,12 +180,13 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
             <div className="mc__stage">
                 <header ref={headRef} className="mc__head">
                     <h1 className="mc__title">Create Your Own</h1>
-                    <p className="mc__sub">Finish selection steps to generate a bouquet.</p>
+                    <p className="mc__sub">Finish the selection steps to generate a bouquet.</p>
 
                     <nav aria-label="Bouquet steps">
                         <ol className="mc-stepper">
                             {STEPS.map(({ label }, i) => (
                                 <li key={label} className={`mc-step${i <= furthest ? " is-reached" : ""}`}>
+                                    <span className="mc-step__label">{label}</span>
                                     <button
                                         type="button"
                                         className="mc-step__dot"
@@ -190,11 +197,12 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                                     >
                                         {i + 1}
                                     </button>
-                                    <span className="mc-step__label">{label}</span>
                                 </li>
                             ))}
                         </ol>
                     </nav>
+
+                    <p className="mc__hint">Tap completed steps to go back</p>
                 </header>
 
                 <Drawer

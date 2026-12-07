@@ -17,6 +17,8 @@
     color: var(--COLOR-TEXT);
     font-family: var(--FONT-BODY);
     --BLUME-CLEARANCE:var(--SPACE-6); /* room above the drawer edge for Blume + her bubble */
+    --STEP-SIZE: calc(var(--SPACE-10) + var(--SPACE-1));
+    
 }
 
 /* --------------- header --------------- */
@@ -27,27 +29,33 @@
 
 .mc__title {
     margin: 0;
-    font-family: var(--FONT-HEADING);
-    font-size: var(--FONT-SIZE-SUBHEADING);
+    font-family: var(--FONT-DISPLAY);
+    font-size: calc(var(--FONT-SIZE-SUBHEADING) * 1.2);
     font-weight: var(--FONT-WEIGHT-BOLD);
     line-height: var(--LINE-HEIGHT-TIGHT);
-    text-transform: uppercase;
-    color: var(--COLOR-SUBHEADING);
+    font-style: italic;
+    color: var(--COLOR-PINK);
 }
 
 .mc__sub {
     margin: var(--SPACE-1) 0 var(--SPACE-3);
-    font-size: var(--FONT-SIZE-BODY);
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.9);
     line-height: var(--LINE-HEIGHT-BASE);
 }
 
+.mc__head .mc__hint {
+    margin: var(--SPACE-2) 0 0;
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.75);
+    color: var(--COLOR-TEXT-MUTED);
+}
 
 /* --------------- stepper --------------- */
 .mc-stepper {
     display: flex;
-    margin: 0;
+    margin: 0 auto;
     padding: 0;
     list-style: none;
+    max-width: calc(var(--SPACE-8) * 8.5);
 }
 
 .mc-step {
@@ -60,7 +68,8 @@
 }
 
 .mc-step__label {
-    font-size: var(--FONT-SIZE-BODY);
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.9);
+    white-space: nowrap;
 }
 
 /* connector line: sits behind the circles, centered on them */
@@ -68,10 +77,10 @@
     content: "";
     position: absolute;
     left: -50%;
-    top: calc(var(--TAP-TARGET) / 2 - 1.5px);
+    bottom: calc(var(--STEP-SIZE) / 2 - 0.75px);
     width: 100%;
     height: 3px;
-    background: var(--COLOR-DOT);
+    background: var(--COLOR-BROWN);
 }
 
 .mc-step.is-reached + .mc-step.is-reached::before {
@@ -81,29 +90,35 @@
 .mc-step__dot {
     position: relative;
     z-index: 1;
-    width: var(--TAP-TARGET);
-    height: var(--TAP-TARGET);
-    border: 3px solid var(--COLOR-DOT-ACTIVE);
+    width: var(--STEP-SIZE);
+    height: var(--STEP-SIZE);
+    border: 3px solid var(--COLOR-BROWN);
     border-radius: var(--RADIUS-FULL);
     background: var(--COLOR-BG);
     color: var(--COLOR-TEXT);
     font-family: inherit;
-    font-size: var(--FONT-SIZE-SUBHEADING);
+    font-size: calc(var(--FONT-SIZE-SUBHEADING) * 0.7);
     line-height: 1;
     cursor: pointer;
 }
 
 .mc-step.is-reached .mc-step__dot {
-    background: var(--COLOR-DOT-ACTIVE);
+    background: var(--COLOR-BROWN);
     color: var(--COLOR-TEXT-ON-DARK);
 }
 
 .mc-step__dot[aria-current="step"] {
-    box-shadow: 0 0 0 2px var(--COLOR-BG), 0 0 0 4px var(--COLOR-DOT);
+    box-shadow: 0 0 0 2px var(--COLOR-BG), 0 0 0 4px var(--COLOR-BROWN);
 }
 
 .mc-step__dot:disabled {
     cursor: not-allowed;
+}
+
+.mc-step__dot::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--SPACE-2) * -1);
 }
 
 .mc-step:not(.is-reached) .mc-step__dot {

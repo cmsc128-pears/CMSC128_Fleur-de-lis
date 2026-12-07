@@ -82,21 +82,29 @@ const legacyKeyOf = (design) =>
   design.presetBouquetId ?? hashOf(JSON.stringify(design.items ?? {}));
 
 // is `existing` (a saved design) the same design as `payload`?
-const isSameDesign = (existing, payload) => {
+const isSameDesign = (existing, payload, key) => {
   if (payload.presetBouquetId) {
     if (existing.presetBouquetId === payload.presetBouquetId) return true;
     // presets saved by older versions had no presetBouquetId: the same photo means the same preset
     if (!existing.presetBouquetId && existing.imageUrl && existing.imageUrl === payload.imageUrl) return true;
   }
   return (
-    existing.designKey === payload.designKey ||
-    designKeyOf(existing) === payload.designKey ||
+    existing.designKey === key ||
+    designKeyOf(existing) === key ||
     legacyKeyOf(existing) === legacyKeyOf(payload)
   );
 };
 
+// Firestore rejects `undefined` anywhere in a document; this drops them
+const stripUndefined = (v) => JSON.parse(JSON.stringify(v));
+
 // saves in flight, so a double tap (or a double-run effect) shares one save instead of making two
 const inFlight = new Map();
+
+const logSaveError = (e) => {
+  console.error("[saveDesign] addDoc failed:", e?.code, e?.message);
+  throw e;
+};
 
 // Saves a bouquet to Firestore `designs` and adds its ID to `users/{uid}.yourDesigns`. Returns the saved object.
 // If this user already saved the same design, nothing new is created: the existing one comes back
@@ -107,28 +115,29 @@ export async function saveDesign(uid, designData) {
     name: designData.name || "Custom Bouquet",
     imageUrl: designData.imageUrl || "/src/assets/images/build-bouquet-sample.jpg",
     presetBouquetId: designData.presetBouquetId || null,
-    items: {
+    items: stripUndefined({
       flowers: designData.items?.flowers || [],
       fillers: designData.items?.fillers || [],
       wrapperId: designData.items?.wrapperId || designData.items?.wrapper?.id || null,
       ribbonId: designData.items?.ribbonId || designData.items?.ribbon?.id || null,
       addOns: designData.items?.addOns || [],
-    },
+    }),
     totalPrice: designData.totalPrice ?? null,
     isPublic: designData.isPublic ?? true,
     likesCount: 0,
     likedBy: [],
     createdAt: serverTimestamp(),
   };
-  payload.designKey = designKeyOf(payload);
+  // computed only for comparing; NOT stored, so firestore.rules needs no new field
+  const designKey = designKeyOf(payload);
 
   // guests keep the old behavior (nothing is tied to an account)
   if (!uid) {
-    const docRef = await addDoc(collection(db, "designs"), payload);
+    const docRef = await addDoc(collection(db, "designs"), payload).catch(logSaveError);
     return { id: docRef.id, ...payload };
   }
 
-  const flightKey = `${uid}_${payload.designKey}`;
+  const flightKey = `${uid}_${designKey}`;
 
   // a second tap while the first save is still running: same design, so it counts as already saved
   if (inFlight.has(flightKey)) {
@@ -139,11 +148,11 @@ export async function saveDesign(uid, designData) {
   const run = (async () => {
     // look through this user's own designs (the same query Profile uses, so the rules allow it)
     const mine = await getUserDesigns(uid);
-    const match = mine.find((d) => isSameDesign(d, payload));
-    console.info("[saveDesign] compared with", mine.length, "saved designs ->", match ? `already saved (${match.id})` : "new design", { key: payload.designKey });
+    const match = mine.find((d) => isSameDesign(d, payload, designKey));
+    console.info("[saveDesign] compared with", mine.length, "saved designs ->", match ? `already saved (${match.id})` : "new design", { key: designKey });
     if (match) return { ...match, alreadySaved: true };
 
-    const docRef = await addDoc(collection(db, "designs"), payload);
+    const docRef = await addDoc(collection(db, "designs"), payload).catch(logSaveError);
     await updateDoc(doc(db, "users", uid), {
       yourDesigns: arrayUnion(docRef.id),
       updatedAt: serverTimestamp(),

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { peso, itemsOf, hasPrices, totalOf } from "../../data/bouquet";
 import { getDailyLimit, watchImageQuota } from "../../services/quotaService";
 import useUserProfile from "../../services/userUserProfile";
+import LoginPrompt from "../pop-up/LoginPrompt";
 import "./ReviewManual.css";
 
 const CHECKLIST_GROUPS = [
@@ -34,6 +35,7 @@ export default function ReviewManual({
   const id = useId();
   const { profile } = useUserProfile();
   const [quota, setQuota] = useState(() => ({ used: 0, max: getDailyLimit(isGuest) }));
+  const [tokenModalOpen, setTokenModalOpen] = useState(false);
   const cancelRef = useRef(null);
   const confirmRef = useRef(null);
 
@@ -151,17 +153,9 @@ export default function ReviewManual({
         )}
 
         <p id={`${id}-note`} className="review-manual-note">
-          Creating your bouquet preview uses 1 credit ({quota.used} of {quota.max} used).
+          Creating your bouquet preview uses 1 token ({quota.used} of {quota.max} used).
           You won&apos;t be able to edit your picks after this.
         </p>
-
-        {outOfCredits && (
-          <p className="review-manual-warn">
-            {isGuest
-              ? "You've used your 1 free preview as a guest. Log in for 5 daily previews."
-              : `You've used all ${quota.max} daily previews. Credits refresh at midnight.`}
-          </p>
-        )}
 
         <div className="review-manual-actions">
           <button
@@ -176,13 +170,40 @@ export default function ReviewManual({
             ref={confirmRef}
             type="button"
             className="review-manual-btn is-confirm"
-            disabled={!hasFlowers || outOfCredits}
-            onClick={onConfirm}
+            disabled={!hasFlowers}
+            onClick={() => {
+              if (outOfCredits) {
+                setTokenModalOpen(true);
+                return;
+              }
+              onConfirm?.();
+            }}
           >
             Create bouquet
           </button>
         </div>
       </div>
+
+      {tokenModalOpen && (
+        <LoginPrompt
+          title={isGuest ? "You've used your free token" : "You've used up all your tokens today"}
+          lead={
+            isGuest ? (
+              <>
+                Log in or sign up to get <strong>5 daily tokens</strong> and start another round of
+                creativity.
+              </>
+            ) : (
+              <>
+                Take a little break and come back <strong>tomorrow</strong> at{" "}
+                <strong>12:00 AM</strong> to start another round of creativity.
+              </>
+            )
+          }
+          buttonLabel="OK"
+          onClose={() => setTokenModalOpen(false)}
+        />
+      )}
     </div>,
     root
   );

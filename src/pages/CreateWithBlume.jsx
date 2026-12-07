@@ -25,6 +25,7 @@ import BlumeChatPanel from "../components/aiCustomization/BlumeChatPanel";
 import VisualPreview from "../components/aiCustomization/VisualPreview";
 import ConversationSidebar from "../components/aiCustomization/ConversationSidebar";
 import ImageLightbox from "../components/aiCustomization/ImageLightbox";
+import LoginPrompt from "../components/pop-up/LoginPrompt";
 import "./CreateWithBlume.css";
 
 // Returns first + last initials (e.g. "Juan Antonio Cruz" -> "JC")
@@ -69,6 +70,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   const [quota, setQuota] = useState(() => ({ used: 0, max: getDailyLimit(isGuest) }));
   const [expandedImage, setExpandedImage] = useState(null);
+  const [tokenModalOpen, setTokenModalOpen] = useState(false);
 
   const convoCountRef = useRef(1);
   const msgCounterRef = useRef(0);
@@ -167,23 +169,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   // Calls SiliconFlow Z-Image-Turbo (with Firestore cache), always persists conversation + gallery on success
   const requestBouquetPreview = async (targetId, summary, replaceErrorId = null) => {
     if (quota.used >= quota.max) {
-      const limitText = isGuest
-        ? "You've used your **1 free preview** as a guest 🌸 Sign up or log in to get **5 daily bouquet previews**—and you can still keep chatting with me for free! ✨"
-        : `You've used all **${quota.max} of ${quota.max}** daily bouquet previews 🌸 Your credits refresh at midnight! You can still keep chatting with me for free anytime ✨`;
-
-      updateConvo(
-        targetId,
-        (c) => ({
-          ...c,
-          messages: [
-            ...c.messages,
-            { id: nextMsgId("b"), sender: "blume", type: "text", text: limitText },
-          ],
-          quickChips: ["I have some changes"],
-          updatedAt: Date.now(),
-        }),
-        true
-      );
+      setTokenModalOpen(true);
       return;
     }
 
@@ -570,6 +556,28 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
         onClose={() => setExpandedImage(null)}
         onDownload={handleDownloadPreview}
       />
+
+      {/* out-of-tokens popup */}
+      {tokenModalOpen && (
+        <LoginPrompt
+          title={isGuest ? "You've used your free token" : "You've used up all your tokens today"}
+          lead={
+            isGuest ? (
+              <>
+                Log in or sign up to get <strong>5 daily tokens</strong> and start another round of
+                creativity.
+              </>
+            ) : (
+              <>
+                Take a little break and come back <strong>tomorrow</strong> at{" "}
+                <strong>12:00 AM</strong> to start another round of creativity.
+              </>
+            )
+          }
+          buttonLabel="OK"
+          onClose={() => setTokenModalOpen(false)}
+        />
+      )}
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import "./BouquetBasket.css";
 
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
@@ -20,8 +21,8 @@ const colorSwatch = (c) =>
         ? c.hex ?? c.swatch ?? c.value ?? colorName(c).toLowerCase()
         : colorName(c).toLowerCase();
 
-// the item's chosen color. becomes a dropdown only when the item has more than one color to pick from
-function ColorPill({ item, onChange }) {
+// the item's chosen color. with more than one color to pick from, tapping it opens the item's popup (the drawer) instead of a system dropdown
+function ColorPill({ item, onOpen }) {
     const options = Array.isArray(item.colors) ? item.colors : [];
     const current = item.selectedColor ?? options[0] ?? item.color ?? null;
     const name = colorName(current);
@@ -39,27 +40,19 @@ function ColorPill({ item, onChange }) {
     }
 
     return (
-        <label className="basket-color">
+        <button
+            type="button"
+            className="basket-color basket-color--button"
+            aria-label={`Change color for ${item.name}, now ${capitalize(name)}`}
+            onClick={onOpen}
+        >
             {dot}
             <span className="basket-color__name">{capitalize(name)}</span>
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M6 9l6 6 6-6" />
             </svg>
-            <select
-                className="basket-color__select"
-                aria-label={`Color for ${item.name}`}
-                value={name}
-                onChange={(e) => {
-                    const next = options.find((o) => colorName(o) === e.target.value);
-                    if (next) onChange(next);
-                }}
-            >
-                {options.map((o) => (
-                    <option key={colorName(o)} value={colorName(o)}>{capitalize(colorName(o))}</option>
-                ))}
-            </select>
-        </label>
+        </button>
     );
 }
 
@@ -67,14 +60,11 @@ function ColorPill({ item, onChange }) {
 const tierKey = (t) => String(t.pcs ?? t.size ?? "");
 const tierLabel = (t) => (t.pcs != null ? `${t.pcs} pcs` : capitalize(String(t.size ?? "")));
 
-// the item's chosen tier, in the same pill as the color. a dropdown when there is more than one tier.
-// picking one hands back everything that changes with it: the tier key (stored in selectedColor), its price and its label
-function TierPill({ item, onChange }) {
+// the item's chosen tier, in the same pill as the color. with more than one tier, tapping it opens the item's popup
+function TierPill({ item, onOpen }) {
     const tiers = item.tiers ?? [];
     const current = tiers.find((t) => tierKey(t) === item.selectedColor) ?? tiers[0];
     if (!current) return null;
-
-    const pick = (t) => onChange({ selectedColor: tierKey(t), price: t.price, tier: tierLabel(t) });
 
     if (tiers.length < 2) {
         return (
@@ -85,48 +75,66 @@ function TierPill({ item, onChange }) {
     }
 
     return (
-        <label className="basket-color">
+        <button
+            type="button"
+            className="basket-color basket-color--button"
+            aria-label={`Change tier for ${item.name}, now ${tierLabel(current)}`}
+            onClick={onOpen}
+        >
             <span className="basket-color__name">{tierLabel(current)}</span>
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M6 9l6 6 6-6" />
             </svg>
-            <select
-                className="basket-color__select"
-                aria-label={`Tier for ${item.name}`}
-                value={tierKey(current)}
-                onChange={(e) => {
-                    const next = tiers.find((t) => tierKey(t) === e.target.value);
-                    if (next) pick(next);
-                }}
-            >
-                {tiers.map((t) => (
-                    <option key={tierKey(t)} value={tierKey(t)}>{tierLabel(t)}</option>
-                ))}
-            </select>
-        </label>
+        </button>
     );
 }
 
-// minus at 1 removes the item
+// minus at 1 removes the item. the number can also be typed:
+// digits only, up to MAX_QTY. leaving the box empty or at 0 asks to remove the item (the parent decides how)
 function QtyStepper({ item, qty, onChange, onRemove }) {
+    const [draft, setDraft] = useState(null);   // what is being typed; null = not typing, show the real quantity
+
+    const commit = () => {
+        const n = draft === null || draft === "" ? 0 : Number(draft);
+        setDraft(null);
+        if (n === 0) onRemove();
+    };
+
     return (
         <div className="basket-qty" role="group" aria-label={`Quantity of ${item.name}`}>
             <button
                 type="button"
                 className="basket-qty__btn"
                 aria-label={qty <= 1 ? `Remove ${item.name}` : `Decrease ${item.name}`}
-                onClick={() => (qty <= 1 ? onRemove() : onChange(qty - 1))}
+                onClick={() => { setDraft(null); qty <= 1 ? onRemove() : onChange(qty - 1); }}
             >
                 −
             </button>
-            <span className="basket-qty__value" aria-live="polite">{qty}</span>
+            <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                className="basket-qty__value"
+                aria-label={`Quantity of ${item.name}`}
+                value={draft ?? qty}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, "").slice(0, 3);
+                    if (digits === "") { setDraft(""); return; }
+                    const n = Math.min(Number(digits), MAX_QTY);
+                    setDraft(n === 0 ? "0" : String(n));
+                    if (n > 0) onChange(n);   // updates the total while typing
+                }}
+                onBlur={commit}
+                onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+            />
             <button
                 type="button"
                 className="basket-qty__btn"
                 aria-label={`Increase ${item.name}`}
                 disabled={qty >= MAX_QTY}
-                onClick={() => onChange(qty + 1)}
+                onClick={() => { setDraft(null); onChange(qty + 1); }}
             >
                 +
             </button>
@@ -136,10 +144,10 @@ function QtyStepper({ item, qty, onChange, onRemove }) {
 
 // items: the draft's items, { flowers: [], fillers: [], wrapper: [], addOns: [] }
 // onOpenItem(key, item): tapping an image opens that item's drawer
-// onChangeQty(key, item, qty) / onChangeColor(key, item, color)
-// onChangeTier(key, item, patch): for tiered add-ons (chocolates). patch = { selectedColor, price, tier } to merge into the item
+// onChangeQty(key, item, qty)
+// colors and tiers are changed in the item's popup: tapping the color / tier pill calls onOpenItem(key, item)
 // onRemove(key, item): the parent decides whether to ask "are you sure?" first
-export default function BouquetBasket({ items, onOpenItem, onChangeQty, onChangeColor, onChangeTier, onRemove }) {
+export default function BouquetBasket({ items, onOpenItem, onChangeQty, onRemove }) {
     return (
         <section className="basket" aria-label="My Bouquet Basket">
             <header className="basket__head">
@@ -176,12 +184,12 @@ export default function BouquetBasket({ items, onOpenItem, onChangeQty, onChange
                                                     {item.tiers?.length > 0 ? (
                                                         <TierPill
                                                             item={item}
-                                                            onChange={(patch) => onChangeTier(key, item, patch)}
+                                                            onOpen={() => onOpenItem(key, item)}
                                                         />
                                                     ) : (
                                                         <ColorPill
                                                             item={item}
-                                                            onChange={(color) => onChangeColor(key, item, color)}
+                                                            onOpen={() => onOpenItem(key, item)}
                                                         />
                                                     )}
                                                 </div>

@@ -25,6 +25,52 @@ function renderInlineText(text = "") {
   });
 }
 
+// Converts headings (###), bullet lists (-), and paragraphs into chat elements (matches FloatingBlume)
+function renderFormattedMessage(text = "") {
+  const lines = String(text)
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const blocks = [];
+  let listItems = [];
+
+  const flushList = (key) => {
+    if (listItems.length > 0) {
+      blocks.push(
+        <ul key={`list_${key}`} className="blume-chat-msg-list">
+          {listItems}
+        </ul>
+      );
+      listItems = [];
+    }
+  };
+
+  lines.forEach((line, idx) => {
+    if (/^#{1,4}\s+/.test(line)) {
+      flushList(idx);
+      const headingText = line.replace(/^#{1,4}\s+/, "");
+      blocks.push(
+        <h4 key={`h_${idx}`} className="blume-chat-msg-heading">
+          {renderInlineText(headingText)}
+        </h4>
+      );
+    } else if (/^[-•*]\s+/.test(line)) {
+      const itemText = line.replace(/^[-•*]\s+/, "");
+      listItems.push(<li key={`li_${idx}`}>{renderInlineText(itemText)}</li>);
+    } else {
+      flushList(idx);
+      blocks.push(
+        <p key={`p_${idx}`} className="blume-chat-msg-para">
+          {renderInlineText(line)}
+        </p>
+      );
+    }
+  });
+
+  flushList("end");
+  return blocks;
+}
+
 export default function BlumeChatPanel({
   messages,
   quickChips,
@@ -171,7 +217,7 @@ export default function BlumeChatPanel({
                   </div>
                 ) : (
                   <div className="blume-chat-bubble is-bot">
-                    <span>{renderInlineText(msg.text)}</span>
+                    {renderFormattedMessage(msg.text)}
                     {msg.isError && msg.retryable && (
                       <div className="blume-chat-retry-row">
                         <button

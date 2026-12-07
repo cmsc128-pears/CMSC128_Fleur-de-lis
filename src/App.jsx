@@ -10,7 +10,9 @@ import BottomNav, { hasNav } from "./components/BottomNav";
 import { logIn, signUp, logInAsGuest, logOut, resetPassword } from "./services/Auth";
 import HomeFeed from "./pages/home/HomeFeed";
 import BouquetDetails from "./pages/home/BouquetDetails";
-import { getBouquet, meaningsFor, relatedTo } from "./data/presetBouquets";
+import { getBouquet, meaningsFor, relatedTo, priceLineOf } from "./data/presetBouquets";
+import { peso } from "./data/bouquet.js";
+import useLikedBouquets from "./services/useLikedBouquets";
 import CreatePicker from "./pages/CreatePicker";
 import CreateWithBlume from "./pages/CreateWithBlume";
 import ManualCustomization from "./pages/ManualCustomization";
@@ -19,6 +21,7 @@ import Preview from "./pages/Preview";
 import DetailsForm from "./pages/DetailsForm";
 import DownloadTemplate from "./pages/DownloadTemplate";
 import ConfirmDialog from "./components/ConfirmDialog";
+import Toast from "./components/Toast";
 import useLoadingCover from "./hooks/useLoadingCover";
 import { LoadingContext } from "./hooks/usePageLoading";
 import TransitionCover from "./components/TransitionCover";
@@ -60,6 +63,9 @@ export default function App() {
     // guests can browse and build bouquets but cannot favorite
     const [isGuest, setIsGuest] = useState(false);
 
+    // liked preset bouquets, shared by the Home feed, Bouquet Details and Profile > Liked Designs
+    const { likedIds, isLiked, toggleLike, likeError, clearLikeError } = useLikedBouquets();
+
     // sign out, then go back to the landing screen
     const handleLogout = async () => {
         await logOut();
@@ -76,6 +82,25 @@ export default function App() {
     // the finished bouquet & generated preview image shared across Preview and DownloadTemplate
     const [bouquet, setBouquet] = useState(undefined);
     const [previewImage, setPreviewImage] = useState(null);
+    // price-only summary on Preview (preset bouquets and liked designs have no item breakdown).
+    // null = show the full "Bouquet details" dropdown (Manual Customization, Create with Blume)
+    const [previewPriceLine, setPreviewPriceLine] = useState(null);
+
+    // tapping a tile in Profile > Liked Designs: open it in Preview
+    const openLikedDesign = (design) => {
+        const preset = getBouquet(design.id);
+        if (preset) {
+            setBouquet(preset);
+            setPreviewImage(preset.image || null);
+            setPreviewPriceLine(priceLineOf(preset) ?? "Price not available yet");
+        } else {
+            // a liked custom design from the `designs` collection
+            setBouquet(design);
+            setPreviewImage(design.imageUrl || null);
+            setPreviewPriceLine(design.totalPrice != null ? peso.format(design.totalPrice) : "Price not available yet");
+        }
+        setView("preview");
+    };
 
     // manual customization: is there a design to lose, and where was the user trying to go?
     const [hasDraft, setHasDraft] = useState(false);
@@ -122,55 +147,62 @@ export default function App() {
                         />
                     )}
 
-                    {view === "profile" && (
-                        <Profile
-                            isGuest={isGuest}
-                            onEdit={() => setView("editProfile")}
-                            onLogout={handleLogout}
-                            onLogin={() => { setAuthMode("login"); setView("auth"); }}
-                            onSignup={() => { setAuthMode("signup"); setView("auth"); }}
-                        />
-                    )}
-                    {view === "editProfile" && (
-                        <EditProfile
-                            onBack={() => setView("profile")}
-                            onChangePassword={() => setView("changePassword")}
-                        />
-                    )}
-                    {view === "changePassword" && (
-                        <ChangePassword onBack={() => setView("editProfile")} />
-                    )}
+                {view === "profile" && (
+                    <Profile
+                        isGuest={isGuest}
+                        likedBouquetIds={likedIds}
+                        onOpenLiked={openLikedDesign}
+                        onEdit={() => setView("editProfile")}
+                        onLogout={handleLogout}
+                        onLogin={() => { setAuthMode("login"); setView("auth"); }}
+                        onSignup={() => { setAuthMode("signup"); setView("auth"); }}
+                    />
+                )}
+                {view === "editProfile" && (
+                    <EditProfile
+                        onBack={() => setView("profile")}
+                        onChangePassword={() => setView("changePassword")}
+                    />
+                )}
+                {view === "changePassword" && (
+                    <ChangePassword onBack={() => setView("editProfile")} />
+                )}
 
-                    {/* the feed stays mounted (just hidden) while a bouquet opened from it is showing,
-                        so Back returns to the same scroll spot, search and filters */}
-                    {(view === "feed" || (view === "bouquetDetails" && detailsReturn === "feed")) && (
-                        <HomeFeed
-                            hidden={view !== "feed"}
-                            scrollToTop={feedTopSignal}
-                            isGuest={isGuest}
-                            onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
-                            onOpenBouquet={openBouquet}
-                        />
-                    )}
+                {/* the feed stays mounted (just hidden) while a bouquet opened from it is showing,
+                    so Back returns to the same scroll spot, search and filters */}
+                {(view === "feed" || (view === "bouquetDetails" && detailsReturn === "feed")) && (
+                    <HomeFeed
+                        hidden={view !== "feed"}
+                        scrollToTop={feedTopSignal}
+                        isGuest={isGuest}
+                        isLiked={isLiked}
+                        onToggleLike={toggleLike}
+                        onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
+                        onOpenBouquet={openBouquet}
+                    />
+                )}
 
-                    {view === "bouquetDetails" && (
-                        <BouquetDetails
-                            // real bouquet from bouquets.json (see data/presetBouquets.js)
-                            key={openBouquetId}
-                            bouquet={openBouquetData}
-                            meanings={meaningsFor(openBouquetData)}
-                            related={relatedTo(openBouquetData)}
-                            isGuest={isGuest}
-                            onBack={closeBouquet}
-                            onOpenBouquet={openBouquet}
-                            onGetDesign={(b) => {
-                                setBouquet(b);
-                                setPreviewImage(b?.image || null);
-                                setView("preview");
-                            }}
-                            onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
-                        />
-                    )}
+                {view === "bouquetDetails" && (
+                    <BouquetDetails
+                        // real bouquet from bouquets.json (see data/presetBouquets.js)
+                        key={openBouquetId}
+                        bouquet={openBouquetData}
+                        meanings={meaningsFor(openBouquetData)}
+                        related={relatedTo(openBouquetData)}
+                        isGuest={isGuest}
+                        isLiked={isLiked}
+                        onToggleLike={toggleLike}
+                        onBack={closeBouquet}
+                        onOpenBouquet={openBouquet}
+                        onGetDesign={(b) => {
+                            setBouquet(b);
+                            setPreviewImage(b?.image || null);
+                            setPreviewPriceLine(priceLineOf(b) ?? "Price not available yet");
+                            setView("preview");
+                        }}
+                        onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
+                    />
+                )}
 
                     {view === "create" && (
                         <CreatePicker
@@ -179,39 +211,42 @@ export default function App() {
                         />
                     )}
 
-                    {view === "manualCreate" && (
-                        <ManualCustomization
-                            isGuest={isGuest}
-                            onProgressChange={setHasDraft}
-                            onFinish={(items) => {
-                                setBouquet(items);
-                                setPreviewImage(null);
-                                setView("preview");
-                            }}
-                        />
-                    )}
+                {view === "manualCreate" && (
+                    <ManualCustomization
+                        isGuest={isGuest}
+                        onProgressChange={setHasDraft}
+                        onFinish={(items) => {
+                            setBouquet(items);
+                            setPreviewImage(null);
+                            setPreviewPriceLine(null);
+                            setView("preview");
+                        }}
+                    />
+                )}
 
 
-                    {view === "aiCreate" && (
-                        <CreateWithBlume
-                            isGuest={isGuest}
-                            onFinish={(payload) => {
-                                setBouquet(payload);
-                                setPreviewImage(payload?.imageUrl || null);
-                                setView("preview");
-                            }}
-                        />
-                    )}
-                    
-                    {view === "preview" && (
-                        <Preview
-                            bouquet={bouquet}
-                            imageSrc={previewImage}
-                            isGuest={isGuest}
-                            onImageReady={setPreviewImage}
-                            onDownloadWithDetails={() => setView("details")}
-                        />
-                    )}
+                {view === "aiCreate" && (
+                    <CreateWithBlume
+                        isGuest={isGuest}
+                        onFinish={(payload) => {
+                            setBouquet(payload);
+                            setPreviewImage(payload?.imageUrl || null);
+                            setPreviewPriceLine(null);
+                            setView("preview");
+                        }}
+                    />
+                )}
+                
+                {view === "preview" && (
+                    <Preview
+                        bouquet={bouquet}
+                        imageSrc={previewImage}
+                        priceLine={previewPriceLine}
+                        isGuest={isGuest}
+                        onImageReady={setPreviewImage}
+                        onDownloadWithDetails={() => setView("details")}
+                    />
+                )}
 
                     {view === "details" && (
                         <DetailsForm
@@ -244,6 +279,8 @@ export default function App() {
 
                 <BottomNav view={view} onNavigate={setView} />
                 <TransitionCover phase={phase} onStep={onStep} />
+                {/* a heart that couldn't be saved (it flips back on its own) */}
+                <Toast message={likeError} onClose={clearLikeError} />
             </LoadingContext.Provider>
         </div>
     );

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import useUserProfile from "../services/userUserProfile.js";
 import { getUserDesigns, getLikedDesigns } from "../services/designService.js";
+import { getBouquet } from "../data/presetBouquets.js";
 import ProfileCard from "../components/ProfileCard.jsx";
 import DesignGrid from "../components/DesignGrid.jsx";
 import designsIcon from "../assets/icons/designs.svg";
@@ -9,7 +10,9 @@ import profileIcon from "../assets/icons/profile.svg";
 import { usePageLoading } from "../hooks/usePageLoading.js";
 import "./Profile.css";
 
-function Profile({isGuest, onEdit, onLogout, onLogin, onSignup }) {
+// likedBouquetIds: preset bouquets hearted on the Home feed / Bouquet Details (from App, oldest first)
+// onOpenLiked(design): tapping a Liked Designs tile (App opens it in Preview)
+function Profile({isGuest, onEdit, onLogout, onLogin, onSignup, likedBouquetIds = [], onOpenLiked }) {
   const { profile, loading, error } = useUserProfile();
   
   // also count as loading while a logged-in user's profile hasn't arrived yet
@@ -26,6 +29,17 @@ function Profile({isGuest, onEdit, onLogout, onLogin, onSignup }) {
   const [likedDesigns, setLikedDesigns] = useState([]);
 
   const [activeTab, setActiveTab] = useState("your");
+
+  // "Liked Designs" = liked preset bouquets (newest like first), then liked custom designs.
+  // presets are shaped like designs ({ id, name, imageUrl }) so DesignGrid shows them the same way
+  const allLiked = useMemo(() => {
+    const presets = [...likedBouquetIds]
+      .reverse()
+      .map(getBouquet)
+      .filter(Boolean)   // skips ids no longer in bouquets.json (or inactive)
+      .map((b) => ({ id: b.id, name: b.label ?? b.name, imageUrl: b.image }));
+    return [...presets, ...likedDesigns];
+  }, [likedBouquetIds, likedDesigns]);
 
   // Load "Your Designs" and "Liked Designs" for the logged-in user
   useEffect(() => {
@@ -126,8 +140,9 @@ function Profile({isGuest, onEdit, onLogout, onLogin, onSignup }) {
         </nav>
 
         <DesignGrid
-          designs={activeTab === "your" ? designs : likedDesigns}
+          designs={activeTab === "your" ? designs : allLiked}
           type={activeTab}
+          onOpen={activeTab === "liked" ? onOpenLiked : undefined}
         />
       </div>
     </main>

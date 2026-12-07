@@ -170,12 +170,25 @@
   background: var(--COLOR-IMAGE-FILL);
   overflow: hidden;
 }
+/* tappable tiles (Liked Designs): a button that looks like the plain tile */
+.design-grid__item--button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.design-grid__item--button:focus-visible { outline: 2px solid var(--COLOR-TEXT); outline-offset: -2px; }
 .design-grid__item img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  mix-blend-mode: multiply;
 }
+/* bouquet photos have white backgrounds: multiply blends the white into the app background
+   behind it, so the photo sits on the page instead of in a white box */
+.design-grid__item:has(img) { background: var(--COLOR-BG); }
 
 /* ---------- empty tab message ---------- */
 .profile__empty {

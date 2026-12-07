@@ -6,7 +6,7 @@ import browseImg from "../assets/images/browse-img.png";
 import createImg from "../assets/images/create-img.png";
 import generateImg from "../assets/images/generate-img.png";
 import curateImg from "../assets/images/curate-img.png";
-import readyImg from "../assets/images/blume.png";
+import readyImg from "../assets/images/blume_onboard.png";
 
 export const slides = [
     {

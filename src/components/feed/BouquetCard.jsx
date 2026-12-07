@@ -26,13 +26,15 @@ function Heart({ filled }) {
 // page decides what these mean
 export default function BouquetCard({ bouquet, liked, onToggleLike, onOpen }) {
     const price = startingPrice(bouquet);
+    // bouquets have no names, so screen readers get a description of the flowers instead
+    const label = bouquet.label ?? bouquet.name ?? "this bouquet";
     const [broken, setBroken] = useState(false);
 
     return (
         <article className="bq-card">
             <button type="button" className="bq-card__media" onClick={() => onOpen?.(bouquet.id)}>
                 {bouquet.image && !broken && (
-                    <img src={bouquet.image} alt={bouquet.name} loading="lazy" onError={() => setBroken(true)} />
+                    <img src={bouquet.image} alt={label} loading="lazy" onError={() => setBroken(true)} />
                 )}
             </button>
 
@@ -42,7 +44,7 @@ export default function BouquetCard({ bouquet, liked, onToggleLike, onOpen }) {
                     type="button"
                     className="bq-card__heart"
                     aria-pressed={liked}
-                    aria-label={liked ? `Remove ${bouquet.name} from favorites` : `Add ${bouquet.name} to favorites`}
+                    aria-label={liked ? `Remove ${label} from favorites` : `Add ${label} to favorites`}
                     onClick={() => onToggleLike?.(bouquet.id)}
                 > 
                     <Heart filled={liked} />

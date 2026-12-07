@@ -25,11 +25,15 @@ const CATEGORIES = [
 ];
 
 const formatItem = (item) => {
-  const color = item.selectedColor || item.color || "";
+  const tierLabel = item.tier || item.selectedOption || "";
+  const rawColor = tierLabel ? "" : item.selectedColor || item.color || "";
+  const color = Array.isArray(rawColor) ? rawColor[0] || "" : rawColor;
   const name = item.name || "Item";
   const hasColor = color && name.toLowerCase().includes(color.toLowerCase());
   const label = !color || hasColor ? name : `${color} ${name}`;
-  return `${item.quantity > 1 ? `${item.quantity}× ` : ""}${label}`;
+  const optionSuffix =
+    tierLabel && !label.toLowerCase().includes(tierLabel.toLowerCase()) ? ` (${tierLabel})` : "";
+  return `${item.quantity > 1 ? `${item.quantity}× ` : ""}${label}${optionSuffix}`;
 };
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -102,6 +106,9 @@ function summarize(bouquet) {
  * imageSrc: pre-generated bouquet image (from Create with Blume or preset catalog).
  *           If omitted (e.g. coming from Manual Customization), Preview generates one via SiliconFlow.
  * bouquet: real customization draft (`{ items: { flowers, fillers, wrapper, addOns } }` or flat).
+ * priceLine: optional one-line price (e.g. "₱799.00"). When given, the summary shows only the
+ *            price, with no dropdown of items. Used for preset bouquets and liked designs, which have
+ *            no itemized breakdown to list.
  */
 export default function Preview({
   imageSrc = null,
@@ -111,6 +118,7 @@ export default function Preview({
   onSaveDesign = () => {},
   onSaveImage,                        // optional override; by default the image is downloaded
   onDownloadWithDetails = () => {},   // opens the details form
+  priceLine = null,
 }) {
   const { profile, loading: profileLoading } = useUserProfile();
   const userUid = profile?.uid;
@@ -123,6 +131,7 @@ export default function Preview({
   const [noticeModal, setNoticeModal] = useState(null);
   const [genError, setGenError] = useState("");
   const [quota, setQuota] = useState(() => ({ used: 0, max: getDailyLimit(isGuest) }));
+  const [quotaReady, setQuotaReady] = useState(false);
 
   const downloadRef = useRef(null);
   const detailsRef = useRef(null);
@@ -133,8 +142,12 @@ export default function Preview({
 
   // Subscribe to the collective daily image quota shared across Manual Customization & Create with Blume
   useEffect(() => {
-    return watchImageQuota(userUid, isGuest, setQuota);
-  }, [userUid, isGuest]);
+    if (profileLoading) return;
+    return watchImageQuota(userUid, isGuest, (nextQuota) => {
+      setQuota(nextQuota);
+      setQuotaReady(true);
+    });
+  }, [userUid, profileLoading, isGuest]);
 
   // Generates a real 3:4 SiliconFlow preview when coming from Manual Customization (no imageSrc yet)
   const runImageGeneration = useCallback(async () => {
@@ -172,10 +185,10 @@ export default function Preview({
 
   // Auto-generate once when entering Preview after confirming in ReviewManual
   useEffect(() => {
-    if (profileLoading || imageSrc || !bouquet || requestedRef.current) return;
+    if (profileLoading || !quotaReady || imageSrc || !bouquet || requestedRef.current) return;
     requestedRef.current = true;
     void runImageGeneration();
-  }, [profileLoading, imageSrc, bouquet, runImageGeneration]);
+  }, [profileLoading, quotaReady, imageSrc, bouquet, runImageGeneration]);
 
   const handleDownload = () => {
     if (!activeImage) return;
@@ -261,6 +274,16 @@ export default function Preview({
         </div>
       </div>
 
+      {priceLine != null ? (
+        <section className="summary">
+          <div className="summary__toggle summary__toggle--static">
+            <span className="summary__text">
+              <span className="summary__title">Price</span>
+              <span className="summary__line">{priceLine}</span>
+            </span>
+          </div>
+        </section>
+      ) : (
       <section className="summary" ref={detailsRef}>
         <button
           type="button"
@@ -317,6 +340,7 @@ export default function Preview({
           </div>
         )}
       </section>
+      )}
 
       <div className="save-actions">
         <div className="download" ref={downloadRef}>

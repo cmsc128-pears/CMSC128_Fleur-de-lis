@@ -89,12 +89,29 @@
       "color": [
         "red",
         "pink",
-        "white"
+        "light-pink",
+        "white",
+        "yellow",
+        "orange",
+        "purple"
       ],
+      "meaning": {
+        "red": "Love, passion",
+        "pink": "Gratitude, Thank you",
+        "light-pink": "Grace, joy",
+        "white": "Innocence, calm, purity",
+        "yellow": "Friendship, joy",
+        "orange": "Enthusiasm, energy",
+        "purple": "Enchantment, love at first sight"
+      },
       "colorStock": {
         "red": 1,
         "pink": 1,
-        "white": 1
+        "light-pink": 1,
+        "white": 1,
+        "yellow": 1,
+        "orange": 1,
+        "purple": 1
       },
       "active": true
     },
@@ -358,12 +375,20 @@
       "color": [
         "red",
         "pink",
-        "yellow"
+        "yellow",
+        "white"
       ],
+      "meaning": {
+        "red": "Eternal love, passion",
+        "pink": "Affection, caring, good wishes, love",
+        "yellow": "Cheerfulness, hope",
+        "white": "Purity, innocence, respect, forgiveness"
+      },
       "colorStock": {
         "red": 1,
         "pink": 1,
-        "yellow": 1
+        "yellow": 1,
+        "white": 1
       },
       "active": true
     },
@@ -398,6 +423,11 @@
         "white",
         "red"
       ],
+      "meaning": {
+        "pink": "Admiration, infatuation",
+        "white": "Sympathy, modesty, purity",
+        "red": "Passion, desire, romantic love"
+      },
       "colorStock": {
         "pink": 1,
         "white": 1,
@@ -439,6 +469,11 @@
         "pink",
         "white"
       ],
+      "meaning": {
+        "red": "Love, affection",
+        "pink": "Gratitude, remembrance",
+        "white": "Good luck, purity" 
+      },
       "colorStock": {
         "red": 1,
         "pink": 1,
@@ -480,6 +515,11 @@
         "pink",
         "yellow"
       ],
+      "meaning": {
+        "orange": "Warmth, energy",
+        "pink": "Grace, gentility, get well soon",
+        "yellow": "Friendship, happiness, appreciation"
+      },
       "colorStock": {
         "orange": 1,
         "pink": 1,
@@ -515,14 +555,10 @@
         "cheerful"
       ],
       "color": [
-        "yellow",
-        "orange",
-        "red"
+        "yellow"
       ],
       "colorStock": {
-        "yellow": 1,
-        "orange": 1,
-        "red": 1
+        "yellow": 1
       },
       "active": true
     },
@@ -632,12 +668,17 @@
       ],
       "color": [
         "white",
-        "yellow",
+        "purple",
         "pink"
       ],
+      "meaning": {
+        "white": "Mourning, grief, purity, innonence",
+        "purple": "Thoughtfulness, care",
+        "pink": "Friendship, affection"
+      },
       "colorStock": {
         "white": 1,
-        "yellow": 1,
+        "purple": 1,
         "pink": 1
       },
       "active": true
@@ -677,7 +718,7 @@
         "purple": 1,
         "blue": 1
       },
-      "active": true
+      "active": false
     },
     {
       "id": "flower-018",
@@ -787,6 +828,11 @@
         "pink",
         "white"
       ],
+      "meaning": {
+        "blue": "Apology, regret, serenity",
+        "pink": "Thoughtfulness, grace, love",
+        "white": "Purity, grace, abundance"
+      },
       "colorStock": {
         "blue": 1,
         "pink": 1,
@@ -908,6 +954,7 @@
       "occasion": [],
       "mood": [],
       "color": [],
+      "meaning": "Confidence, charisma, charm",
       "colorStock": {},
       "active": false
     },
@@ -945,7 +992,12 @@
       "price": null,
       "occasion": [],
       "mood": [],
-      "color": [],
+      "color": [
+        "white"
+      ],
+      "meaning": {
+        "white": "Purity, innocence, honor"
+      },
       "colorStock": {},
       "active": false
     },

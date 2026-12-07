@@ -8,6 +8,7 @@ import designsIcon from "../assets/icons/designs.svg";
 import heartIcon from "../assets/icons/heart.svg";
 import profileIcon from "../assets/icons/profile.svg";
 import { usePageLoading } from "../hooks/usePageLoading.js";
+import { usePersistentState } from "../services/persist.js";
 import "./Profile.css";
 
 // likedBouquetIds: preset bouquets hearted on the Home feed / Bouquet Details (from App, oldest first)
@@ -28,7 +29,9 @@ function Profile({isGuest, onEdit, onLogout, onLogin, onSignup, likedBouquetIds 
   const [designs, setDesigns] = useState([]);
   const [likedDesigns, setLikedDesigns] = useState([]);
 
-  const [activeTab, setActiveTab] = useState("your");
+  const [activeTab, setActiveTab] = usePersistentState("profile:tab", "your", {
+    validate: (v) => v === "your" || v === "liked",
+  });
 
   // "Liked Designs" = liked preset bouquets (newest like first), then liked custom designs.
   // presets are shaped like designs ({ id, name, imageUrl }) so DesignGrid shows them the same way

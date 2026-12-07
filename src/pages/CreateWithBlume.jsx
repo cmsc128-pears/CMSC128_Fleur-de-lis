@@ -28,6 +28,7 @@ import VisualPreview from "../components/aiCustomization/VisualPreview";
 import ConversationSidebar from "../components/aiCustomization/ConversationSidebar";
 import ImageLightbox from "../components/aiCustomization/ImageLightbox";
 import LoginPrompt from "../components/pop-up/LoginPrompt";
+import { usePersistentState, clearPersisted } from "../services/persist";
 import "./CreateWithBlume.css";
 
 // Returns first + last initials (e.g. "Juan Antonio Cruz" -> "JC")
@@ -79,12 +80,16 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
   const { profile, loading: profileLoading } = useUserProfile();
   const userInitials = getUserInitials(profile, isGuest ? "G" : "FN");
 
-  const [activeTab, setActiveTab] = useState("chat");
+  const [activeTab, setActiveTab] = usePersistentState("blume:tab", "chat", {
+    validate: (v) => v === "chat" || v === "preview",
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarOpenedAt, setSidebarOpenedAt] = useState(() => Date.now());
   const [initialSeed] = useState(() => buildInitialConversations(isGuest));
   const [conversations, setConversations] = useState(() => initialSeed.list);
-  const [activeConvoId, setActiveConvoId] = useState(() => initialSeed.fresh.id);
+  const [activeConvoId, setActiveConvoId] = usePersistentState("blume:convo", () => initialSeed.fresh.id);
+  // the conversation that was open before a tab switch or reload (to reopen it once sessions load)
+  const restoreConvoId = useRef(activeConvoId);
   const [sessionsReady, setSessionsReady] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
@@ -124,7 +129,9 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
       const fresh = createEmptyConversation(nextNum, profile?.uid || "guest");
       convoCountRef.current = nextNum;
       setConversations([fresh, ...pastSessions]);
-      setActiveConvoId(fresh.id);
+      // reopen the conversation the user was in; otherwise start a fresh one
+      const restored = pastSessions.find((c) => c.id === restoreConvoId.current);
+      setActiveConvoId(restored ? restored.id : fresh.id);
       setSessionsReady(true);
     });
 
@@ -490,6 +497,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
       setActiveTab("chat");
       return;
     }
+    clearPersisted("blume:");   // leaving Blume on purpose: next visit starts fresh
     onBack?.();
   };
 

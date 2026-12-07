@@ -5,6 +5,7 @@ import LoginPrompt from "../../components/pop-up/LoginPrompt";
 import FilterDrawer from "../../components/feed/FilterDrawer";
 import { priceBoundsOf, matchesPrice } from "../../services/priceFilter";
 import { BOUQUETS, QUICK_TAGS, FILTER_GROUPS, EMPTY_SEARCH, filterBouquets } from "../../data/bouquetCatalog";
+import { usePersistentState, useScrollMemory } from "../../services/persist";
 import "./HomeFeed.css";
 import bouquetsData from "../../data/bouquets.json";
 
@@ -35,23 +36,24 @@ export default function HomeFeed({
     onOpenBouquet, isGuest = true, onRequireLogin, hidden = false, scrollToTop = 0,
     isLiked = () => false, onToggleLike,
 }) {
-    // a hidden element (display: none) loses its scroll position, so remember it ourselves
-    const feedRef   = useRef(null);
-    const scrollTop = useRef(0);
+    // saved scroll spot for the feed (survives tab switches and reloads). a hidden element
+    // (display: none) loses its scroll, so this only runs while the feed is showing
+    const feedRef = useRef(null);
+    useScrollMemory(feedRef, "feed", !hidden);
 
-    // Home tab: forget the saved spot. already on the feed -> glide up; coming back -> the
-    // restore below lands at the top. (this runs before the restore on purpose)
+    // Home tab tapped while already on the feed: glide up. (App forgets the saved spot, so
+    // coming back from another screen lands at the top on its own)
+    const lastSignal = useRef(scrollToTop);
     useLayoutEffect(() => {
-        scrollTop.current = 0;
+        if (lastSignal.current === scrollToTop) return;
+        lastSignal.current = scrollToTop;
         feedRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     }, [scrollToTop]);
 
-    useLayoutEffect(() => {
-        if (!hidden && feedRef.current) feedRef.current.scrollTop = scrollTop.current;
-    }, [hidden]);
-
     // page owns search; hearts come from App. each component just reads them and reports taps
-    const [search, setSearch]           = useState(EMPTY_SEARCH);
+    const [search, setSearch] = usePersistentState("feed:search", EMPTY_SEARCH, {
+        validate: (v) => v && typeof v.query === "string" && v.filters && typeof v.filters === "object",
+    });
     const  [showLogin, setShowLogin]    = useState(false);
     const [showFilter, setShowFilter]   = useState(false);
 
@@ -74,7 +76,6 @@ export default function HomeFeed({
                 className="feed"
                 ref={feedRef}
                 hidden={hidden}
-                onScroll={(e) => { if (!hidden) scrollTop.current = e.currentTarget.scrollTop; }}
             >
                 <section className="feed__hero">
                     <h1 className="feed__hero-text">

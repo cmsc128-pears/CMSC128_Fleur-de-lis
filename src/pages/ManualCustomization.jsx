@@ -11,6 +11,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import { EMPTY_SEARCH } from "../data/Catalog";
 import useCatalogs from "../data/useCatalogs";
 import basketIcon from "../assets/icons/customization-basket.svg";
+import { usePersistentState } from "../services/persist";
 import "./ManualCustomization.css";
 
 const STEPS = [
@@ -36,19 +37,22 @@ const EMPTY_DRAFT = {
     items: { flowers: [], fillers: [], wrapper: [], addOns: [] },
 };
 
+// a saved draft is only restored if it has all four lists
+const isDraft = (d) => d && d.items && ["flowers", "fillers", "wrapper", "addOns"].every((k) => Array.isArray(d.items[k]));
+
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" })
 
 export default function ManualCustomization({ onFinish, onProgressChange, isGuest = false }) {
-    const [step, setStep]             = useState(0);    // 0 to 3
-    const [furthest, setFurthest]     = useState(0);    // highest step reached so far
-    const [draft, setDraft]           = useState(EMPTY_DRAFT);
+    const [step, setStep]             = usePersistentState("manual:step", 0);    // 0 to 3
+    const [furthest, setFurthest]     = usePersistentState("manual:furthest", 0);    // highest step reached so far
+    const [draft, setDraft]           = usePersistentState("manual:draft", EMPTY_DRAFT, { validate: isDraft });
     const [activeItem, setActiveItem] = useState(null); // item whose drawer is open (null = closed)
     const [filterOpen, setFilterOpen] = useState(false);   // the Filter sheet
-    const [basketOpen, setBasketOpen] = useState(false);   // the basket summary, shown in the drawer instead of the grid
+    const [basketOpen, setBasketOpen] = usePersistentState("manual:basketOpen", false);   // the basket summary, shown in the drawer instead of the grid
     const [pendingRemove, setPendingRemove] = useState(null); // { k, item } waiting for "are you sure?"
     const [askFinish, setAskFinish]         = useState(null); // "Create" or "Preview" while "Is your design final?" is open
     const [activeKey, setActiveKey]   = useState("flowers"); // which category the open item drawer belongs to (the basket can open any)
-    const [searches, setSearches]   = useState({}); // search text + selected filters, one per step (a step with none yet uses its catalog's empty search)
+    const [searches, setSearches]   = usePersistentState("manual:searches", {}); // search text + selected filters, one per step (a step with none yet uses its catalog's empty search)
     const { catalogs, loading, error } = useCatalogs(); // flowers, fillers, wrappers and add-ons from Firestore
 
     // drawer rests just below the header so it needs the header's height
@@ -80,14 +84,6 @@ export default function ManualCustomization({ onFinish, onProgressChange, isGues
         onProgressChange?.(hasProgress);
         return () => onProgressChange?.(false);   // leaving or finishing clears it
     }, [hasProgress, onProgressChange]);
-
-    // closing the tab or refreshing: the browser shows its own prompt (its text can't be changed)
-    useEffect(() => {
-        if (!hasProgress) return;
-        const onUnload = (e) => { e.preventDefault(); e.returnValue = ""; };
-        window.addEventListener("beforeunload", onUnload);
-        return () => window.removeEventListener("beforeunload", onUnload);
-    }, [hasProgress]);
 
     // Create / Preview ask "is your design final?" before handing the draft over
     const confirmFinish = () => {

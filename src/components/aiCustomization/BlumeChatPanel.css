@@ -321,6 +321,30 @@
   display: block;
 }
 
+/* 3:4 shimmer placeholder while SiliconFlow generates the bouquet */
+.blume-chat-skeleton-frame {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--COLOR-BG) 22%, transparent) 25%,
+    color-mix(in srgb, var(--COLOR-BG) 44%, transparent) 50%,
+    color-mix(in srgb, var(--COLOR-BG) 22%, transparent) 75%
+  );
+  background-size: 200% 100%;
+  animation: blumeSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes blumeSkeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 .blume-chat-preview-footer {
   flex-shrink: 0;
   padding: var(--SPACE-3) var(--SPACE-4) var(--SPACE-4);

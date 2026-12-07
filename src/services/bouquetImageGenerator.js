@@ -165,16 +165,30 @@ function describeRibbon(ribbon) {
 
 function describeBearScale(label, sizeHint, qty) {
   const text = `${label} ${sizeHint}`.toLowerCase();
+  const explicitSize =
+    sizeHint ||
+    (text.match(/\b(1-2|3|5)\s*ft\b/i)?.[0] ?? "1-2 ft");
   const countWord = qty > 1 ? `strictly ${qty}` : "1";
   const bearNoun = qty > 1 ? "plush teddy bears" : "plush teddy bear";
 
   if (/5\s*ft/.test(text)) {
-    return `${countWord} massive, life-size 5-foot giant ${bearNoun} (${label}) seated on the side right next to the bouquet—towering noticeably taller and wider than a regular bouquet in accurate real-world proportion`;
+    return `${countWord} massive, life-size ${explicitSize} giant ${bearNoun} (${label}, size: ${explicitSize}) seated on the side right next to the bouquet—towering noticeably taller and wider than a regular bouquet in accurate real-world proportion`;
   }
   if (/3\s*ft/.test(text)) {
-    return `${countWord} large 3-foot ${bearNoun} (${label}) seated on the side right next to the bouquet—tall and chunky, standing taller than a standard hand-tied bouquet in accurate real-world proportion`;
+    return `${countWord} large ${explicitSize} ${bearNoun} (${label}, size: ${explicitSize}) seated on the side right next to the bouquet—tall and chunky, standing taller than a standard hand-tied bouquet in accurate real-world proportion`;
   }
-  return `${countWord} cute 1–2 foot ${bearNoun} (${label}) seated on the side right next to the bouquet's base in accurate real-world proportion (about half the bouquet's height)`;
+  return `${countWord} cute ${explicitSize} ${bearNoun} (${label}, size: ${explicitSize}) seated on the side right next to the bouquet's base in accurate real-world proportion (about half the bouquet's height)`;
+}
+
+function describeChocolateBrand(baseName, brandHint) {
+  const lower = `${brandHint || ""} ${baseName}`.toLowerCase();
+  if (/ferrero/.test(lower)) return "Ferrero Rocher (gold-foil wrapped hazelnut chocolates)";
+  if (/dairy\s*milk|cadbury/.test(lower)) return "Cadbury Dairy Milk (purple-wrapped milk chocolate)";
+  if (/toblerone/.test(lower)) return "Toblerone (iconic yellow triangular prism chocolate)";
+  if (brandHint && !baseName.toLowerCase().includes(brandHint.toLowerCase())) {
+    return `${brandHint} ${baseName}`;
+  }
+  return baseName;
 }
 
 function describeAddOn(item) {
@@ -192,13 +206,14 @@ function describeAddOn(item) {
     return describeBearScale(label, item.size || "", qty);
   }
   if (type === "chocolate" || /ferrero|dairy milk|toblerone|chocolate/i.test(label)) {
+    const brandedName = describeChocolateBrand(baseName, item.brand || "");
     const pcsMatch = String(tierText || baseName).match(/(\d+)\s*(?:pc|pcs|piece|pieces)/i);
     const totalPcs = pcsMatch ? Number(pcsMatch[1]) * qty : qty;
     const packNote = pcsMatch && qty > 1 ? ` (${qty} packs of ${pcsMatch[1]} pcs)` : "";
     const countPhrase =
       totalPcs > 1
-        ? `strictly ${totalPcs} clearly visible individual pieces of ${baseName} chocolates${packNote} (count carefully: ${totalPcs} pieces, NOT just 1)`
-        : `strictly 1 clearly visible ${baseName} chocolate`;
+        ? `strictly ${totalPcs} clearly visible individual pieces of ${brandedName}${packNote} (count carefully: ${totalPcs} pieces, NOT just 1)`
+        : `strictly 1 clearly visible piece of ${brandedName}`;
     return `${countPhrase} placed neatly on the side right beside the base of the bouquet (NOT tucked inside the flowers), in realistic retail scale`;
   }
   return `strictly ${qty} ${label} placed neatly on the side right beside the bouquet in accurate real-world scale`;

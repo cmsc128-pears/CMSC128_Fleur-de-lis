@@ -4,12 +4,15 @@ import downloadIcon from "../assets/icons/download.svg";
 import sampleImage from "../assets/images/ai_img_sample.jpg"; //hardcoded image sampple
 import { DEMO_BOUQUET } from "../pages/demoBouquet";
 import Icon from "../components/Icon";
+import Toast from "../components/Toast";
 import { toPng } from "html-to-image";
 import { downloadImage } from "../services/downloadImage";
 import "./DownloadTemplate.css";
 
 
 const SHEET_W = 627;
+// sheet rows: bouquet 506 + customer 191 + notes 114 = 811 when everything is filled in.
+// A row that is left blank is dropped, and the sheet gets shorter to match.
 const ROW_MAIN = 506;
 const ROW_CUSTOMER = 191;
 const ROW_NOTES = 114;
@@ -102,6 +105,8 @@ export default function DownloadTemplate({
 
   return (
     <main className="dl-page">
+      <Toast message={saveError} onClose={() => setSaveError("")} />
+
       <header className="dl-top">
         {onBack && (
           <button type="button" className="dl-back" onClick={onBack}>
@@ -180,7 +185,6 @@ export default function DownloadTemplate({
       </div>
 
       <div className="dl-footer">
-        {saveError && <p role="alert" className="dl-error">{saveError}</p>}
         <button type="button" className="btn dl-download" onClick={handleDownload} disabled={saving}>
           <Icon src={downloadIcon} /> {saving ? "Preparing..." : "Download Image"}
         </button>

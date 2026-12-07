@@ -1,10 +1,5 @@
-/* -------------------------------------------------------------------------
-    DownloadTemplate.css — the page around the sheet, and the sheet itself.
-    The sheet is a fixed 627 x 811 "paper" (it gets scaled to fit), so its
-    sizes are in px on purpose and are NOT meant to follow the app's scale.
----------------------------------------------------------------------------*/
-
 .dl-page {
+  position: relative;               
   height: 100%;
   min-height: 0;
   display: flex;
@@ -106,5 +101,7 @@
 .sheet__notes h3 { margin-bottom: 8px; font-size: 18px; font-weight: var(--FONT-WEIGHT-BOLD); }
 .sheet__notes p { font-size: 14px; white-space: pre-wrap; }
 
-.dl-error { margin: 0 0 var(--SPACE-2); text-align: center; font-size: var(--FONT-SIZE-BODY); font-weight: var(--FONT-WEIGHT-BOLD); color: var(--COLOR-BROWN); }
 .dl-download:disabled { opacity: 0.6; cursor: default; }
+
+/* toast sits just above the Download button */
+.dl-page .toast { bottom: calc(var(--SPACE-10) + var(--SPACE-6) + var(--TAP-TARGET) + var(--SPACE-2) + var(--SPACE-6) + env(safe-area-inset-bottom, 0px)); }

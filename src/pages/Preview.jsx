@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import bookmarkIcon from "../assets/icons/bookmark.svg";
 import chevronIcon from "../assets/icons/down-chevron.svg";
 import downloadIcon from "../assets/icons/download.svg";
-import sampleImage from "../assets/images/ai_img_sample.jpg"; //hardcoded image sample
-import { DEMO_BOUQUET } from "../pages/demoBouquet"; //demo bouquet data
-import { peso, itemsOf, hasPrices, totalOf } from "../data/bouquet";
+import { peso, itemsOf, hasPrices, lineTotalOf, totalOf } from "../data/bouquet";
 import Icon from "../components/Icon";
 import { downloadImage } from "../services/downloadImage";
+import { generateBouquetImage } from "../services/bouquetImageGenerator";
+import { consumeImageCredit, getDailyLimit, watchImageQuota } from "../services/quotaService";
+import useUserProfile from "../services/userUserProfile";
 import "./Preview.css";
-
 
 // the main button already downloads the plain image, so the dropdown only lists the other option
 const DOWNLOAD_OPTIONS = [
@@ -22,8 +22,13 @@ const CATEGORIES = [
   { key: "addOns", label: "Add-ons" },
 ];
 
-const formatItem = (item) =>
-  `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}`;
+const formatItem = (item) => {
+  const color = item.selectedColor || item.color || "";
+  const name = item.name || "Item";
+  const hasColor = color && name.toLowerCase().includes(color.toLowerCase());
+  const label = !color || hasColor ? name : `${color} ${name}`;
+  return `${item.quantity > 1 ? `${item.quantity}× ` : ""}${label}`;
+};
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -45,27 +50,87 @@ function summarize(bouquet) {
 }
 
 /**
- * imageSrc: the finished bouquet image.
- * bouquet: { flowers: [], fillers: [], wrapper: {} | null, addOns: [] }
- *          items can carry a `price` (their line total).
+ * imageSrc: pre-generated bouquet image (from Create with Blume or preset catalog).
+ *           If omitted (e.g. coming from Manual Customization), Preview generates one via SiliconFlow.
+ * bouquet: real customization draft (`{ items: { flowers, fillers, wrapper, addOns } }` or flat).
  */
 export default function Preview({
-  imageSrc = sampleImage,     //hardcoded
-  bouquet = DEMO_BOUQUET,    //hardcoded
+  imageSrc = null,
+  bouquet = null,
+  isGuest = false,
+  onImageReady = () => {},
   onSaveDesign = () => {},
   onSaveImage,                        // optional override; by default the image is downloaded
   onDownloadWithDetails = () => {},   // opens the details form
 }) {
+  const { profile, loading: profileLoading } = useUserProfile();
+  const userUid = profile?.uid;
   const [menuOpen, setMenuOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [generatedUrl, setGeneratedUrl] = useState(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [genError, setGenError] = useState("");
+  const [quota, setQuota] = useState(() => ({ used: 0, max: getDailyLimit(isGuest) }));
+
   const downloadRef = useRef(null);
   const detailsRef = useRef(null);
+  const requestedRef = useRef(false);
 
-  const handleDownload = () =>
-    onSaveImage ? onSaveImage() : downloadImage(imageSrc, "fleur-bouquet");
+  const activeImage = imageSrc || generatedUrl;
+  const showPrices = hasPrices(bouquet);
+
+  // Subscribe to the collective daily image quota shared across Manual Customization & Create with Blume
+  useEffect(() => {
+    return watchImageQuota(userUid, isGuest, setQuota);
+  }, [userUid, isGuest]);
+
+  // Generates a real 3:4 SiliconFlow preview when coming from Manual Customization (no imageSrc yet)
+  const runImageGeneration = useCallback(async () => {
+    if (!bouquet || imageSrc) return;
+    if (quota.used >= quota.max) {
+      setGenError(
+        isGuest
+          ? "You've used your 1 free preview as a guest. Log in for 5 daily previews."
+          : `You've used all ${quota.max} of ${quota.max} daily previews. Credits refresh at midnight.`
+      );
+      return;
+    }
+
+    setIsGenerating(true);
+    setGenError("");
+
+    try {
+      const result = await generateBouquetImage(bouquet);
+      if (!result.ok) {
+        setGenError(result.errorMessage || "Couldn't generate preview. Please try again.");
+        return;
+      }
+
+      setGeneratedUrl(result.imageUrl);
+      onImageReady(result.imageUrl);
+      setQuota((q) => ({ ...q, used: Math.min(q.used + 1, q.max) }));
+      void consumeImageCredit(userUid, isGuest);
+    } catch {
+      setGenError("Something went wrong while generating your preview. Please try again.");
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [bouquet, imageSrc, quota.used, quota.max, isGuest, userUid, onImageReady]);
+
+  // Auto-generate once when entering Preview from Manual Customization without an existing image
+  useEffect(() => {
+    if (profileLoading || imageSrc || !bouquet || requestedRef.current) return;
+    requestedRef.current = true;
+    void runImageGeneration();
+  }, [profileLoading, imageSrc, bouquet, runImageGeneration]);
+
+  const handleDownload = () => {
+    if (!activeImage) return;
+    if (onSaveImage) onSaveImage();
+    else downloadImage(activeImage, "fleur-bouquet");
+  };
 
   const handlers = { image: handleDownload, details: onDownloadWithDetails };
-  const showPrices = hasPrices(bouquet);
 
   // close either popover on outside tap or Escape
   useEffect(() => {
@@ -95,12 +160,27 @@ export default function Preview({
 
   return (
     <main className="preview-page">
-      <h1 className="preview-title">Your design is finished!</h1>
+      <h1 className="preview-title">
+        {isGenerating ? "Designing your bouquet..." : "Your design is finished!"}
+      </h1>
 
       <div className="preview-stage">
         <div className="preview-frame">
-          {imageSrc ? (
-            <img src={imageSrc} alt="Your finished bouquet design" />
+          {isGenerating ? (
+            <div className="preview-frame-loading" role="status" aria-label="Generating bouquet preview">
+              <span>Creating your 3:4 preview... 🌸</span>
+            </div>
+          ) : activeImage ? (
+            <img src={activeImage} alt="Your finished bouquet design" />
+          ) : genError ? (
+            <div className="preview-frame-error">
+              <p>{genError}</p>
+              {quota.used < quota.max && (
+                <button type="button" className="btn" onClick={runImageGeneration}>
+                  ↻ Try again
+                </button>
+              )}
+            </div>
           ) : (
             <div className="preview-frame-empty" />
           )}
@@ -134,14 +214,17 @@ export default function Preview({
                     <h2 className="summary__label">{label}</h2>
                     {items.length ? (
                       <div className="summary__items">
-                        {items.map((item) => (
-                          <p key={item.name} className="summary__item">
-                            <span>{formatItem(item)}</span>
-                            {showPrices && item.price != null && (
-                              <span className="summary__price">{peso.format(item.price)}</span>
-                            )}
-                          </p>
-                        ))}
+                        {items.map((item, idx) => {
+                          const linePrice = lineTotalOf(item, bouquet);
+                          return (
+                            <p key={item.id || `${item.name}_${idx}`} className="summary__item">
+                              <span>{formatItem(item)}</span>
+                              {showPrices && linePrice != null && (
+                                <span className="summary__price">{peso.format(linePrice)}</span>
+                              )}
+                            </p>
+                          );
+                        })}
                       </div>
                     ) : (
                       <p className="summary__items summary__items--none">None</p>
@@ -164,7 +247,12 @@ export default function Preview({
       <div className="save-actions">
         <div className="download" ref={downloadRef}>
           <div className="btn-split">
-            <button type="button" className="btn btn-split__main" onClick={handleDownload}>
+            <button
+              type="button"
+              className="btn btn-split__main"
+              disabled={!activeImage || isGenerating}
+              onClick={handleDownload}
+            >
               <Icon src={downloadIcon} /> Download Design
             </button>
             <button
@@ -173,6 +261,7 @@ export default function Preview({
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               aria-label="More download options"
+              disabled={!activeImage || isGenerating}
               onClick={() => setMenuOpen((o) => !o)}
             >
               <span className={`btn-split__chevron${menuOpen ? " is-open" : ""}`}>
@@ -194,15 +283,10 @@ export default function Preview({
           )}
         </div>
 
-        <button type="button" className="btn btn-save" onClick={onSaveDesign}>
+        <button type="button" className="btn btn-save" disabled={isGenerating} onClick={onSaveDesign}>
           <Icon src={bookmarkIcon} /> Save to Your Designs
         </button>
       </div>
-
-      <p className="preview-disclaimer">
-        <strong>Disclaimer:</strong> This is an AI-generated image for
-        illustration purposes only. Actual product may vary.
-      </p>
     </main>
   );
 }

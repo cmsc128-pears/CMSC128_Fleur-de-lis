@@ -15,7 +15,11 @@ import {
   getDailyLimit,
   watchImageQuota,
 } from "../services/quotaService";
-import { loadAISessions, saveAISession } from "../services/aiSessionService";
+import {
+  deleteAISession,
+  loadAISessions,
+  saveAISession,
+} from "../services/aiSessionService";
 import { peso } from "../data/bouquet";
 import BlumeChatPanel from "../components/aiCustomization/BlumeChatPanel";
 import VisualPreview from "../components/aiCustomization/VisualPreview";
@@ -136,6 +140,28 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     setConversations((prev) => [fresh, ...prev]);
     setActiveConvoId(fresh.id);
     setActiveTab("chat");
+  };
+
+  // Deletes a conversation from state, localStorage, and Firestore
+  const handleDeleteConversation = (targetId) => {
+    void deleteAISession(profile?.uid, isGuest, targetId);
+
+    setConversations((prev) => {
+      const remaining = prev.filter((c) => c.id !== targetId);
+      if (remaining.length === 0) {
+        convoCountRef.current += 1;
+        const fresh = createEmptyConversation(
+          convoCountRef.current,
+          profile?.uid || "guest"
+        );
+        setActiveConvoId(fresh.id);
+        return [fresh];
+      }
+      if (targetId === activeConvoId) {
+        setActiveConvoId(remaining[0].id);
+      }
+      return remaining;
+    });
   };
 
   // Calls SiliconFlow Z-Image-Turbo (with Firestore cache), always persists conversation + gallery on success
@@ -267,27 +293,26 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       }));
     }
 
-    const turn = await getGuidedBlumeTurn({
-      userText: promptText,
-      previousInteractionId: prevInteractionId,
-    });
+    try {
+      const turn = await getGuidedBlumeTurn({
+        userText: promptText,
+        previousInteractionId: prevInteractionId,
+      });
 
-    const botMsg =
-      turn.readyForSummary && turn.summary
-        ? { id: nextMsgId("b"), sender: "blume", type: "summary", summary: turn.summary }
-        : {
-            id: nextMsgId("b"),
-            sender: "blume",
-            type: "text",
-            text: turn.replyText,
-            isError: !turn.ok,
-            retryable: Boolean(turn.retryable),
-            retryPrompt: promptText,
-          };
+      const botMsg =
+        turn.readyForSummary && turn.summary
+          ? { id: nextMsgId("b"), sender: "blume", type: "summary", summary: turn.summary }
+          : {
+              id: nextMsgId("b"),
+              sender: "blume",
+              type: "text",
+              text: turn.replyText,
+              isError: !turn.ok,
+              retryable: Boolean(turn.retryable),
+              retryPrompt: promptText,
+            };
 
-    updateConvo(
-      targetId,
-      (c) => ({
+      updateConvo(targetId, (c) => ({
         ...c,
         title: turn.suggestedTitle || c.title,
         messages: [...c.messages, botMsg],
@@ -295,10 +320,28 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
         interactionId: turn.nextInteractionId,
         pendingSummary: turn.readyForSummary ? turn.summary : c.pendingSummary,
         updatedAt: Date.now(),
-      }),
-      true
-    );
-    setIsTyping(false);
+      }));
+    } catch (err) {
+      console.error("[CreateWithBlume] Consultant turn failed:", err);
+      updateConvo(targetId, (c) => ({
+        ...c,
+        messages: [
+          ...c.messages,
+          {
+            id: nextMsgId("b"),
+            sender: "blume",
+            type: "text",
+            text: "Blume had a quick hiccup 🌸 Tap **Try again** in a moment!",
+            isError: true,
+            retryable: true,
+            retryPrompt: promptText,
+          },
+        ],
+        updatedAt: Date.now(),
+      }));
+    } finally {
+      setIsTyping(false);
+    }
   };
 
   // Sends a message through Gemini, or generates a real SiliconFlow preview when confirming "Yes"
@@ -321,7 +364,11 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       true
     );
 
-    if (activeConvo.pendingSummary && /^yes\b/i.test(trimmed)) {
+    const lastMsg = activeConvo.messages[activeConvo.messages.length - 1];
+    const isAwaitingImageConfirm =
+      Boolean(activeConvo.pendingSummary) && lastMsg?.type === "summary";
+
+    if (isAwaitingImageConfirm && /^yes\b/i.test(trimmed)) {
       await requestBouquetPreview(targetId, activeConvo.pendingSummary);
       return;
     }
@@ -379,9 +426,14 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     link.click();
   };
 
-  // Hands off the selected AI bouquet to the Preview / Details flow
+  // Hands off the selected AI bouquet (items + already-generated image) to Preview / Details
   const handleContinuePreview = (item) => {
-    onFinish?.(item?.summary?.bouquetDraft || item?.summary || item);
+    onFinish?.({
+      ...(item?.summary?.bouquetDraft || {}),
+      imageUrl: item?.imageUrl || null,
+      title: item?.title || item?.summary?.title || activeConvo.title,
+      summary: item?.summary || null,
+    });
   };
 
   // Collects all generated images across every saved conversation for Blume's Gallery
@@ -464,6 +516,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
           setActiveConvoId(id);
           setActiveTab("chat");
         }}
+        onDelete={handleDeleteConversation}
         onNewConversation={handleNewConversation}
         onOpenGallery={() => setActiveTab("preview")}
         onClose={() => setSidebarOpen(false)}

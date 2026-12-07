@@ -2,7 +2,7 @@
   "_documentation": {
     "file": "wrappers.json",
     "purpose": "Wrapping options for a bouquet.",
-    "lastUpdated": "2026-11-15",
+    "lastUpdated": "2026-12-07",
     "conventions": [
       "Top level is an object with two keys: `_documentation` (this block, ignored by the app) and `items` (the array of records the app reads).",
       "Prices are in Philippine pesos (PHP), stored as plain numbers with no currency symbol.",
@@ -16,12 +16,14 @@
       "image": "string. Image path (see conventions).",
       "name": "string. Display name.",
       "type": "string. One of: cloth, paper, mesh.",
-      "color": "string. Wrapper color.",
+      "color": "string. Wrapper color, lowercase.",
+      "description": "string. Short customer-facing description of the wrapper. May be empty. It is also searched by the step's search box.",
       "active": "boolean. `false` hides the item from the app (unfinished entries or placeholders). Inactive items stay in the file."
     },
     "notes": [
-      "PLACEHOLDER DATA: the three entries are samples to show the format. Replace them with the shop's real wrappers.",
-      "All entries are inactive (`active: false`) because they are placeholders. Set `active` to true once the real wrappers are added."
+      "PLACEHOLDER DATA: the three entries are samples to show the format. Replace them with the shop's real wrappers and descriptions.",
+      "The samples are set to `active: true` so the wrappers step is not empty while testing. Set `active` to false on any entry that is not a real, available wrapper.",
+      "Wrappers have no price field, so the wrappers step has no price slider."
     ]
   },
   "items": [
@@ -31,7 +33,8 @@
       "name": "Paper",
       "type": "paper",
       "color": "brown",
-      "active": false
+      "description": "Classic kraft paper wrap with a rustic, natural look that suits any bouquet.",
+      "active": true
     },
     {
       "id": "wrapper-002",
@@ -39,7 +42,8 @@
       "name": "Cloth",
       "type": "cloth",
       "color": "cream",
-      "active": false
+      "description": "Soft cream cloth wrap with a gentle, elegant finish.",
+      "active": true
     },
     {
       "id": "wrapper-003",
@@ -47,7 +51,8 @@
       "name": "Mesh",
       "type": "mesh",
       "color": "pink",
-      "active": false
+      "description": "Light, airy pink mesh wrap that adds a sweet, romantic touch.",
+      "active": true
     }
   ]
 }

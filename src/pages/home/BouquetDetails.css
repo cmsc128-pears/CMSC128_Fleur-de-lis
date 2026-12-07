@@ -40,7 +40,10 @@
     background: var(--COLOR-IMAGE-FILL);
     overflow: hidden;
 }
-.bd__hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bd__hero img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+/* bouquet photos have white backgrounds: multiply blends the white into the app background
+   behind it, so the photo sits on the page instead of in a white box */
+.bd__hero:has(img) { background: var(--COLOR-BG); }
 
 /* extra bottom space so the floating button never hides the last items */
 .bd__body { padding: var(--SPACE-3) var(--SPACE-4) calc(var(--TAP-TARGET) + var(--SPACE-10) + var(--SPACE-4)); }

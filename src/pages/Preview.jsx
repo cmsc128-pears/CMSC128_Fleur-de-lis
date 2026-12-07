@@ -106,6 +106,9 @@ function summarize(bouquet) {
  * imageSrc: pre-generated bouquet image (from Create with Blume or preset catalog).
  *           If omitted (e.g. coming from Manual Customization), Preview generates one via SiliconFlow.
  * bouquet: real customization draft (`{ items: { flowers, fillers, wrapper, addOns } }` or flat).
+ * priceLine: optional one-line price (e.g. "₱799.00"). When given, the summary shows only the
+ *            price, with no dropdown of items. Used for preset bouquets and liked designs, which have
+ *            no itemized breakdown to list.
  */
 export default function Preview({
   imageSrc = null,
@@ -115,6 +118,7 @@ export default function Preview({
   onSaveDesign = () => {},
   onSaveImage,                        // optional override; by default the image is downloaded
   onDownloadWithDetails = () => {},   // opens the details form
+  priceLine = null,
 }) {
   const { profile, loading: profileLoading } = useUserProfile();
   const userUid = profile?.uid;
@@ -270,6 +274,16 @@ export default function Preview({
         </div>
       </div>
 
+      {priceLine != null ? (
+        <section className="summary">
+          <div className="summary__toggle summary__toggle--static">
+            <span className="summary__text">
+              <span className="summary__title">Price</span>
+              <span className="summary__line">{priceLine}</span>
+            </span>
+          </div>
+        </section>
+      ) : (
       <section className="summary" ref={detailsRef}>
         <button
           type="button"
@@ -326,6 +340,7 @@ export default function Preview({
           </div>
         )}
       </section>
+      )}
 
       <div className="save-actions">
         <div className="download" ref={downloadRef}>

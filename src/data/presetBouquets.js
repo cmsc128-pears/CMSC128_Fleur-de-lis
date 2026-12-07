@@ -20,6 +20,7 @@ import bouquetsData from "./bouquets.json";
 import flowersData from "./flowers.json";
 import fillersData from "./fillers.json";
 import { titleCase } from "./Catalog";
+import { peso } from "./bouquet.js";
 
 // "/images/flowers/china-rose.png" -> "china-rose"
 const slugOf = (image = "") => image.split("/").pop().replace(/\.[^.]+$/, "");
@@ -94,4 +95,12 @@ export function relatedTo(bouquet, count = 4) {
         .sort((x, y) => y.score - x.score || x.i - y.i)
         .slice(0, count)
         .map(({ b }) => b);
+}
+// one-line price for places that show only the price (Preview opened from Liked Designs or
+// "Get Design"), e.g. "₱799.00". with tiers it is the lowest tier's price.
+// null when no price is known yet (bouquets.json uses null for "not known", never 0)
+export function priceLineOf(bouquet) {
+    const prices = (bouquet?.tiers ?? []).map((t) => t.price).filter((p) => typeof p === "number");
+    if (prices.length === 0) return null;
+    return peso.format(Math.min(...prices));
 }

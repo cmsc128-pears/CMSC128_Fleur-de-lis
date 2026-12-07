@@ -25,6 +25,7 @@ import BlumeChatPanel from "../components/aiCustomization/BlumeChatPanel";
 import VisualPreview from "../components/aiCustomization/VisualPreview";
 import ConversationSidebar from "../components/aiCustomization/ConversationSidebar";
 import ImageLightbox from "../components/aiCustomization/ImageLightbox";
+import LoginPrompt from "../components/pop-up/LoginPrompt";
 import "./CreateWithBlume.css";
 
 // Returns first + last initials (e.g. "Juan Antonio Cruz" -> "JC")
@@ -69,6 +70,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   const [quota, setQuota] = useState(() => ({ used: 0, max: getDailyLimit(isGuest) }));
   const [expandedImage, setExpandedImage] = useState(null);
+  const [tokenModalOpen, setTokenModalOpen] = useState(false);
 
   const convoCountRef = useRef(1);
   const msgCounterRef = useRef(0);
@@ -167,23 +169,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   // Calls SiliconFlow Z-Image-Turbo (with Firestore cache), always persists conversation + gallery on success
   const requestBouquetPreview = async (targetId, summary, replaceErrorId = null) => {
     if (quota.used >= quota.max) {
-      const limitText = isGuest
-        ? "You've used your **1 free preview** as a guest 🌸 Sign up or log in to get **5 daily bouquet previews**—and you can still keep chatting with me for free! ✨"
-        : `You've used all **${quota.max} of ${quota.max}** daily bouquet previews 🌸 Your credits refresh at midnight! You can still keep chatting with me for free anytime ✨`;
-
-      updateConvo(
-        targetId,
-        (c) => ({
-          ...c,
-          messages: [
-            ...c.messages,
-            { id: nextMsgId("b"), sender: "blume", type: "text", text: limitText },
-          ],
-          quickChips: ["I have some changes"],
-          updatedAt: Date.now(),
-        }),
-        true
-      );
+      setTokenModalOpen(true);
       return;
     }
 
@@ -284,7 +270,13 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   };
 
   // Calls Gemini guided consultant for text turns and bouquet summaries, saving each turn
-  const requestConsultantReply = async (targetId, promptText, prevInteractionId, replaceErrorId) => {
+  const requestConsultantReply = async (
+    targetId,
+    promptText,
+    prevInteractionId,
+    replaceErrorId,
+    existingSummary = null
+  ) => {
     setIsTyping(true);
     if (replaceErrorId) {
       updateConvo(targetId, (c) => ({
@@ -293,11 +285,27 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       }));
     }
 
+    let summaryToGenerate = null;
+
     try {
       const turn = await getGuidedBlumeTurn({
         userText: promptText,
         previousInteractionId: prevInteractionId,
       });
+
+      const resolvedSummary = turn.summary || existingSummary;
+      if (turn.ok && turn.confirmGenerateImage && resolvedSummary) {
+        updateConvo(targetId, (c) => ({
+          ...c,
+          title: turn.suggestedTitle || c.title,
+          interactionId: turn.nextInteractionId,
+          pendingSummary: resolvedSummary,
+          quickChips: [],
+          updatedAt: Date.now(),
+        }));
+        summaryToGenerate = resolvedSummary;
+        return;
+      }
 
       const botMsg =
         turn.readyForSummary && turn.summary
@@ -342,9 +350,13 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     } finally {
       setIsTyping(false);
     }
+
+    if (summaryToGenerate) {
+      await requestBouquetPreview(targetId, summaryToGenerate);
+    }
   };
 
-  // Sends a message through Gemini, or generates a real SiliconFlow preview when confirming "Yes"
+  // Sends a message through Gemini, or generates a real SiliconFlow preview when confirming
   const handleSendMessage = async (trimmed) => {
     const targetId = activeConvo.id;
     const initialEntries =
@@ -365,15 +377,30 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     );
 
     const lastMsg = activeConvo.messages[activeConvo.messages.length - 1];
-    const isAwaitingImageConfirm =
-      Boolean(activeConvo.pendingSummary) && lastMsg?.type === "summary";
+    const hasSummary = Boolean(activeConvo.pendingSummary);
+    const isExplicitGenerateCmd =
+      /\b(generate|create|make|render|show)\s+(the\s+)?(image|preview|picture|photo|pic|bouquet\s+image)\b/i.test(
+        trimmed
+      );
+    const isDirectConfirmOnSummary =
+      lastMsg?.type === "summary" &&
+      /^(yes|yep|yeah|yup|sure|ok|okay|sige|go ahead|go for it|proceed|looks good|sounds good)\b/i.test(
+        trimmed
+      ) &&
+      !/\b(no|wait|change|instead|don't|dont|not yet|as long as|if|but)\b/i.test(trimmed);
 
-    if (isAwaitingImageConfirm && /^yes\b/i.test(trimmed)) {
+    if (hasSummary && (isExplicitGenerateCmd || isDirectConfirmOnSummary)) {
       await requestBouquetPreview(targetId, activeConvo.pendingSummary);
       return;
     }
 
-    await requestConsultantReply(targetId, trimmed, activeConvo.interactionId, null);
+    await requestConsultantReply(
+      targetId,
+      trimmed,
+      activeConvo.interactionId,
+      null,
+      activeConvo.pendingSummary
+    );
   };
 
   // Retries a failed Gemini text turn without retyping
@@ -383,7 +410,8 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       activeConvo.id,
       failedMsg.retryPrompt,
       activeConvo.interactionId,
-      failedMsg.id
+      failedMsg.id,
+      activeConvo.pendingSummary
     );
   };
 
@@ -528,6 +556,28 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
         onClose={() => setExpandedImage(null)}
         onDownload={handleDownloadPreview}
       />
+
+      {/* out-of-tokens popup */}
+      {tokenModalOpen && (
+        <LoginPrompt
+          title={isGuest ? "You've used your free token" : "You've used up all your tokens today"}
+          lead={
+            isGuest ? (
+              <>
+                Log in or sign up to get <strong>5 daily tokens</strong> and start another round of
+                creativity.
+              </>
+            ) : (
+              <>
+                Take a little break and come back <strong>tomorrow</strong> at{" "}
+                <strong>12:00 AM</strong> to start another round of creativity.
+              </>
+            )
+          }
+          buttonLabel="OK"
+          onClose={() => setTokenModalOpen(false)}
+        />
+      )}
     </main>
   );
 }

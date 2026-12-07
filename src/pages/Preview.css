@@ -234,3 +234,11 @@
   font-size: var(--FONT-SIZE-BODY);
   font-weight: var(--FONT-WEIGHT-BOLD);
 }
+
+.preview-disclaimer {
+  margin: var(--SPACE-4) 0 0;
+  font-size: var(--FONT-SIZE-CAPTION);
+  line-height: 1.4;
+  color: var(--COLOR-TEXT-MUTED);
+  text-align: center;
+}

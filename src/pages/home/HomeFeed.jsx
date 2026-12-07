@@ -4,26 +4,10 @@ import FlowerSearch from "../../components/customization/FlowerSearch";
 import LoginPrompt from "../../components/pop-up/LoginPrompt";
 import FilterDrawer from "../../components/feed/FilterDrawer";
 import { priceBoundsOf, matchesPrice } from "../../services/priceFilter";
+import { BOUQUETS, QUICK_TAGS, FILTER_GROUPS, EMPTY_SEARCH, filterBouquets } from "../../data/bouquetCatalog";
 import "./HomeFeed.css";
 import bouquetsData from "../../data/bouquets.json";
 
-
-
-// TEMP (delete block when Sam's bouquetCatalog.js is finished)
-// swap in BOUQUETS, QUICK_TAGS, and filterBouquets from there
-// group keys in EMPTY_SEARCH.filters must match keys in their filter groups 
-const OCC = ["just-because", "romance", "birthdays"];
-const FLOWER_TYPES = ["rose", "tulip", "sunflower", "carnation"];
-
-const BOUQUETS = bouquetsData.items;
-
-const QUICK_TAGS = [
-    { group: "occasion", value: "just-because", label: "Just Because" },
-    { group: "occasion", value: "romance", label: "Romance" },
-    { group: "occasion", value: "birthdays", label: "Birthdays" },
-];
-
-const EMPTY_SEARCH = { query: "", filters: { occasion: [], mood: [], flowers: [] }, price: null };
 
 const LIKE_PROMPT = {
     title: "Love this one?",
@@ -35,31 +19,6 @@ const LIKE_PROMPT = {
         "Enjoy a personalized experience!",
     ],
 };
-
-function filterBouquets(list, { query, filters }) {
-    const q = query.trim().toLowerCase();
-    return list.filter((b) => {
-        if (!b.active) return false;
-        if (q && !`${b.name} ${b.description ?? ""} ${(b.type ?? []).join(" ")}`.toLowerCase().includes(q)) return false;
-        // inside one group: any picked value matches
-        // across groups: all groups must match
-        return Object.entries(filters).every(
-            ([group, picked]) => picked.length === 0 || picked.some((v) => (b[group] ?? []).includes(v))
-        );
-    });
-}
-const optionsOf = (key) =>
-    [...new Set(BOUQUETS.flatMap((b) => b[key] ?? []))].map((v) => ({
-        value: v,
-        label: v.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" "),
-    }));
-
-const FILTER_GROUPS = [
-    { key: "occasion", title: "Occasion",          options: optionsOf("occasion") },
-    { key: "mood",     title: "Mood",              options: optionsOf("mood") },
-    { key: "flowers",  title: "Flower Variations", options: optionsOf("flowers") },
-];
-// END TEMP
 
 const PRICE_BOUNDS = priceBoundsOf(BOUQUETS.filter((b) => b.active));
 const searchBouquets = (search) => filterBouquets(BOUQUETS, search).filter((b) => matchesPrice(b, search.price));

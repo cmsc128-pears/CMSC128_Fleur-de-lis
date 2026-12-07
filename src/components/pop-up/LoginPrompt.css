@@ -11,7 +11,7 @@
 }
 
 .lp::backdrop {
-    background: color-mix(in sgrb, var(COLOR-GREEN) 75%, transparent);
+    background: color-mix(in srgb, var(--COLOR-TEXT) 48%, transparent);
 }
 
 .lp__card {
@@ -95,4 +95,26 @@
     margin: 0;
     min-height: calc(var(--TAP-TARGET) - var(--SPACE-2));
     font-size: var(--FONT-SIZE-BODY);
+}
+
+.lp__lead.is-notice {
+    margin: 0 0 var(--SPACE-3);
+    max-width: 26ch;
+    font-style: italic;
+    line-height: 1.5;
+}
+
+.lp__ok {
+    min-width: 144px;
+    height: 46px;
+    margin-bottom: var(--SPACE-2);
+    padding: 0 var(--SPACE-6);
+    border: 0;
+    border-radius: 14px;
+    background: var(--COLOR-BROWN);
+    color: var(--COLOR-TEXT-ON-DARK);
+    font-family: var(--FONT-BODY);
+    font-size: var(--FONT-SIZE-BUTTON);
+    font-weight: var(--FONT-WEIGHT-BOLD);
+    cursor: pointer;
 }

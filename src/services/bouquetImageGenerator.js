@@ -101,12 +101,25 @@ function sortByName(items) {
   return [...items].sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
 }
 
-function describeFlower(flower) {
+function describeFlowerWithRatio(flower, totalStems, typeCount) {
+  const qty = Number(flower.quantity) || 1;
   const color = flower.selectedColor || flower.color || "";
   const name = flower.name || "flower";
   const alreadyHasColor = color && name.toLowerCase().includes(color.toLowerCase());
   const label = !color || alreadyHasColor ? name : `${color} ${name}`;
-  return `${flower.quantity || 1} ${label}`;
+
+  if (typeCount > 1 && totalStems > 0) {
+    const share = Math.round((qty / totalStems) * 100);
+    return `exactly ${qty} ${label} (${share}% of the focal blooms)`;
+  }
+  return `exactly ${qty} ${label}`;
+}
+
+function describeScale(totalStems) {
+  if (totalStems <= 3) return "petite, intimate";
+  if (totalStems <= 7) return "medium, balanced";
+  if (totalStems <= 14) return "full, lush";
+  return "grand, abundant";
 }
 
 function describeRibbon(ribbon) {
@@ -122,19 +135,26 @@ function describeAddOn(item) {
   const type = String(item.type || "").toLowerCase();
 
   if (type === "stuffed toy" || /bear|plush|toy/i.test(label)) {
-    return `${qty > 1 ? `${qty} ` : "a "}cute plush teddy bear (${label}) placed neatly beside the bouquet`;
+    return `${qty > 1 ? `${qty} ` : "a "}clearly visible cute plush teddy bear (${label}) seated right beside the bouquet inside the frame`;
   }
   if (type === "chocolate" || /ferrero|dairy milk|toblerone|chocolate/i.test(label)) {
-    return `${qty > 1 ? `${qty} ` : ""}${label} chocolates tucked visibly among the blooms`;
+    return `${qty > 1 ? `${qty} ` : ""}prominently visible ${label} chocolates nestled right in the front of the bouquet among the blooms`;
   }
-  return `${qty > 1 ? `${qty} ` : ""}${label} styled neatly with the bouquet`;
+  return `${qty > 1 ? `${qty} ` : ""}clearly visible ${label} styled prominently with the bouquet`;
 }
 
 // Matches the shop's signature Korean fan-folded bouquet style on a plain white background
 export function buildBouquetImagePrompt(draftBouquet = {}) {
   const { flowers, fillers, wrappers, ribbons, addOns } = getBouquetSteps(draftBouquet);
 
-  const flowerList = sortByName(flowers).map(describeFlower).join(", ");
+  const sortedFlowers = sortByName(flowers);
+  const totalStems = sortedFlowers.reduce((sum, f) => sum + (Number(f.quantity) || 1), 0);
+  const scaleWord = describeScale(totalStems || 6);
+
+  const flowerList = sortedFlowers
+    .map((f) => describeFlowerWithRatio(f, totalStems, sortedFlowers.length))
+    .join(", and ");
+
   const fillerList = sortByName(fillers)
     .map((filler) => `${filler.quantity || 1} ${filler.name}`)
     .join(", ");
@@ -148,25 +168,25 @@ export function buildBouquetImagePrompt(draftBouquet = {}) {
     .join(" and ");
 
   const ribbonList = sortByName(ribbons).map(describeRibbon).join(" and ");
-  const addOnList = sortByName(addOns).map(describeAddOn).join(", and ");
+  const addOnList = sortByName(addOns).map(describeAddOn).join(", plus ");
 
   const bloomsText = flowerList
-    ? `featuring ${flowerList}`
+    ? `with ${totalStems} main focal stems in exact proportion: ${flowerList}`
     : "featuring fresh pastel roses and mixed seasonal blooms";
   const fillersText = fillerList
-    ? `, softly accented with ${fillerList} tucked between and slightly above the flowers`
-    : ", accented with airy greenery and delicate filler sprigs";
+    ? `, generously filled and richly framed with ample, abundant layers of ${fillerList} tucked densely between and arching softly above every bloom for lush boutique volume`
+    : ", generously filled with ample, airy baby's breath and lush eucalyptus greenery tucked abundantly between and above every bloom for full boutique volume";
   const wrapperText = wrapperList || "pastel matte waterproof Korean wrapping paper";
   const ribbonText = ribbonList || "a matching satin ribbon";
   const addOnsSentence = addOnList
-    ? `Gift add-ons clearly included: ${addOnList}.`
+    ? `IMPORTANT — clearly include these gift add-ons in full view: ${addOnList}.`
     : "";
 
   return [
-    `Professional 3:4 vertical product photograph of a lush, front-facing Korean-style hand-tied flower bouquet ${bloomsText}${fillersText}.`,
+    `Professional 3:4 vertical product photograph of a ${scaleWord}, front-facing Korean-style hand-tied flower bouquet ${bloomsText}${fillersText}.`,
     `Wrapped in layered, sculptural fan-folded ${wrapperText} flaring upward behind the blooms, lined at the front center with soft pleated translucent white tissue paper, and tied at the gathered stem base with ${ribbonText} in a neat bow with flowing tails.`,
     addOnsSentence,
-    "Centered upright bouquet as the main focus, slight front-facing elevated angle, bright soft natural studio daylight, crisp realistic petal and paper textures, isolated on a clean plain solid white background.",
+    "Centered upright bouquet as the main focus (with any gift add-ons fully visible inside the frame), slight front-facing elevated angle, bright soft natural studio daylight, crisp realistic petal and paper textures, isolated on a clean plain solid white background.",
     "No hands, no people, no table props, no text overlays, no logos, no signs, no borders, no watermarks.",
   ]
     .filter(Boolean)

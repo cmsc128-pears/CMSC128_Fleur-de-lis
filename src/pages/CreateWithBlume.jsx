@@ -15,7 +15,11 @@ import {
   getDailyLimit,
   watchImageQuota,
 } from "../services/quotaService";
-import { loadAISessions, saveAISession } from "../services/aiSessionService";
+import {
+  deleteAISession,
+  loadAISessions,
+  saveAISession,
+} from "../services/aiSessionService";
 import { peso } from "../data/bouquet";
 import BlumeChatPanel from "../components/aiCustomization/BlumeChatPanel";
 import VisualPreview from "../components/aiCustomization/VisualPreview";
@@ -136,6 +140,28 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     setConversations((prev) => [fresh, ...prev]);
     setActiveConvoId(fresh.id);
     setActiveTab("chat");
+  };
+
+  // Deletes a conversation from state, localStorage, and Firestore
+  const handleDeleteConversation = (targetId) => {
+    void deleteAISession(profile?.uid, isGuest, targetId);
+
+    setConversations((prev) => {
+      const remaining = prev.filter((c) => c.id !== targetId);
+      if (remaining.length === 0) {
+        convoCountRef.current += 1;
+        const fresh = createEmptyConversation(
+          convoCountRef.current,
+          profile?.uid || "guest"
+        );
+        setActiveConvoId(fresh.id);
+        return [fresh];
+      }
+      if (targetId === activeConvoId) {
+        setActiveConvoId(remaining[0].id);
+      }
+      return remaining;
+    });
   };
 
   // Calls SiliconFlow Z-Image-Turbo (with Firestore cache), always persists conversation + gallery on success
@@ -379,9 +405,14 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     link.click();
   };
 
-  // Hands off the selected AI bouquet to the Preview / Details flow
+  // Hands off the selected AI bouquet (items + already-generated image) to Preview / Details
   const handleContinuePreview = (item) => {
-    onFinish?.(item?.summary?.bouquetDraft || item?.summary || item);
+    onFinish?.({
+      ...(item?.summary?.bouquetDraft || {}),
+      imageUrl: item?.imageUrl || null,
+      title: item?.title || item?.summary?.title || activeConvo.title,
+      summary: item?.summary || null,
+    });
   };
 
   // Collects all generated images across every saved conversation for Blume's Gallery
@@ -464,6 +495,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
           setActiveConvoId(id);
           setActiveTab("chat");
         }}
+        onDelete={handleDeleteConversation}
         onNewConversation={handleNewConversation}
         onOpenGallery={() => setActiveTab("preview")}
         onClose={() => setSidebarOpen(false)}

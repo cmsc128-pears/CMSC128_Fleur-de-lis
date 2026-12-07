@@ -55,6 +55,41 @@
 }
 .preview-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .preview-frame-empty { width: 100%; height: 100%; background: var(--COLOR-IMAGE-FILL); }
+.preview-frame-loading {
+  width: 100%;
+  height: 100%;
+  padding: var(--SPACE-4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--FONT-SIZE-BODY);
+  color: var(--COLOR-BROWN);
+  background: linear-gradient(
+    110deg,
+    var(--COLOR-IMAGE-FILL) 25%,
+    color-mix(in srgb, var(--COLOR-BG) 70%, var(--COLOR-IMAGE-FILL)) 50%,
+    var(--COLOR-IMAGE-FILL) 75%
+  );
+  background-size: 200% 100%;
+  animation: previewShimmer 1.4s ease-in-out infinite;
+}
+.preview-frame-error {
+  width: 100%;
+  height: 100%;
+  padding: var(--SPACE-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--SPACE-3);
+  background: var(--COLOR-BG);
+  font-size: var(--FONT-SIZE-BODY);
+  color: var(--COLOR-TEXT-MUTED);
+}
+@keyframes previewShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
 
 /* Bouquet details */
 .summary {

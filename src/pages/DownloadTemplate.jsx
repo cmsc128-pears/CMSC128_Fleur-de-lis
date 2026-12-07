@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import backIcon from "../assets/icons/back.svg";
 import downloadIcon from "../assets/icons/download.svg";
-import sampleImage from "../assets/images/ai_img_sample.jpg"; //hardcoded image sampple
-import { DEMO_BOUQUET } from "../pages/demoBouquet";
+import { peso, itemsOf, lineTotalOf, totalOf } from "../data/bouquet";
 import Icon from "../components/Icon";
 import Toast from "../components/Toast";
 import { toPng } from "html-to-image";
@@ -17,8 +16,6 @@ const ROW_MAIN = 506;
 const ROW_CUSTOMER = 191;
 const ROW_NOTES = 114;
 
-const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
-
 const GROUPS = [
   { key: "flowers", label: "Flowers" },
   { key: "fillers", label: "Fillers" },
@@ -26,28 +23,15 @@ const GROUPS = [
   { key: "addOns", label: "Add-ons" },
 ];
 
-// wrapper is a single object (or null); the rest are arrays
-const itemsOf = (bouquet, key) => {
-  const value = bouquet?.[key];
-  if (!value) return [];
-  return Array.isArray(value) ? value : [value];
-};
-
 const labelOf = (item) => (item.quantity ? `${item.name} (${item.quantity})` : item.name);
-
-const totalOf = (bouquet) =>
-  GROUPS.reduce(
-    (sum, { key }) => sum + itemsOf(bouquet, key).reduce((s, i) => s + (i.price ?? 0), 0),
-    0
-  );
 
 /**
  * details: { fullName, email, contact, address, notes } from DetailsForm.
  * onDownload: optional, called after the image has been saved.
  */
 export default function DownloadTemplate({
-  imageSrc = sampleImage,
-  bouquet = DEMO_BOUQUET,
+  imageSrc = null,
+  bouquet = null,
   details = {},
   onBack,
   onDownload = () => {},
@@ -140,7 +124,7 @@ export default function DownloadTemplate({
                           <div key={item.name} className="sheet__item">
                             <p className="sheet__row">
                               <span>{labelOf(item)}</span>
-                              <span>{peso.format(item.price ?? 0)}</span>
+                              <span>{peso.format(lineTotalOf(item, bouquet) ?? 0)}</span>
                             </p>
                             {item.variants?.length > 0 && (
                               <ul>

@@ -2,6 +2,7 @@
 
 import {
   collection,
+  deleteDoc,
   doc,
   getDocs,
   query,
@@ -144,5 +145,21 @@ export async function saveAISession(uid, isGuest, conversation) {
     );
   } catch (err) {
     console.warn("[aiSessionService] Firestore save skipped (kept locally):", err?.message);
+  }
+}
+
+// Deletes a conversation from localStorage AND Firestore (for logged-in users)
+export async function deleteAISession(uid, isGuest, sessionId) {
+  if (!sessionId) return;
+
+  const remaining = readLocalAISessions(uid, isGuest).filter((s) => s.id !== sessionId);
+  writeLocalAISessions(uid, isGuest, remaining);
+
+  if (isGuest || !uid) return;
+
+  try {
+    await deleteDoc(doc(db, "ai_sessions", sessionId));
+  } catch (err) {
+    console.warn("[aiSessionService] Firestore delete skipped:", err?.message);
   }
 }

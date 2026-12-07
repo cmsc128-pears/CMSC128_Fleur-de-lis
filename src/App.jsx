@@ -64,8 +64,9 @@ export default function App() {
         setView("feed");        
     };
 
-    // the finished bouquet; undefined means Preview/Template fall back to the demo data
+    // the finished bouquet & generated preview image shared across Preview and DownloadTemplate
     const [bouquet, setBouquet] = useState(undefined);
+    const [previewImage, setPreviewImage] = useState(null);
 
     return (
         <div className="shell">
@@ -131,7 +132,11 @@ export default function App() {
                         isGuest={isGuest}
                         onBack={closeBouquet}
                         onOpenBouquet={openBouquet}
-                        onGetDesign={(b) => { setBouquet(b); setView("preview"); }}
+                        onGetDesign={(b) => {
+                            setBouquet(b);
+                            setPreviewImage(b?.image || null);
+                            setView("preview");
+                        }}
                         onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
                     />
                 )}
@@ -146,7 +151,11 @@ export default function App() {
                 {view === "manualCreate" && (
                     <ManualCustomization
                         isGuest={isGuest}
-                        onFinish={(items) => { setBouquet(items); setView("preview"); }}
+                        onFinish={(items) => {
+                            setBouquet(items);
+                            setPreviewImage(null);
+                            setView("preview");
+                        }}
                     />
                 )}
 
@@ -154,14 +163,22 @@ export default function App() {
                 {view === "aiCreate" && (
                     <CreateWithBlume
                         isGuest={isGuest}
-                        onFinish={(items) => { setBouquet(items); setView("preview"); }}
+                        onFinish={(payload) => {
+                            setBouquet(payload);
+                            setPreviewImage(payload?.imageUrl || null);
+                            setView("preview");
+                        }}
                     />
                 )}
                 
                 {view === "preview" && (
-                    <Preview 
-                    //bouquet={bouquet} ignore this, use hardcode data instead 
-                    onDownloadWithDetails={() => setView("details")} />
+                    <Preview
+                        bouquet={bouquet}
+                        imageSrc={previewImage}
+                        isGuest={isGuest}
+                        onImageReady={setPreviewImage}
+                        onDownloadWithDetails={() => setView("details")}
+                    />
                 )}
 
                 {view === "details" && (
@@ -173,9 +190,12 @@ export default function App() {
                 )}
                 
                 {view === "template" && (
-                    <DownloadTemplate 
-                    //bouquet={bouquet} ignore this, use hardcode data instead
-                    details={orderDetails} onBack={() => setView("details")} />
+                    <DownloadTemplate
+                        bouquet={bouquet}
+                        imageSrc={previewImage}
+                        details={orderDetails}
+                        onBack={() => setView("details")}
+                    />
                 )}
             </div>
 

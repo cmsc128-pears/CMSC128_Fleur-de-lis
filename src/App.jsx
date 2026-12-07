@@ -10,7 +10,8 @@ import BottomNav, { hasNav } from "./components/BottomNav";
 import { logIn, signUp, logInAsGuest, logOut, resetPassword } from "./services/Auth";
 import HomeFeed from "./pages/home/HomeFeed";
 import BouquetDetails from "./pages/home/BouquetDetails";
-import { getBouquet, meaningsFor, relatedTo } from "./data/presetBouquets";
+import { getBouquet, meaningsFor, relatedTo, priceLineOf } from "./data/presetBouquets";
+import { peso } from "./data/bouquet.js";
 import useLikedBouquets from "./services/useLikedBouquets";
 import CreatePicker from "./pages/CreatePicker";
 import CreateWithBlume from "./pages/CreateWithBlume";
@@ -77,6 +78,25 @@ export default function App() {
     // the finished bouquet & generated preview image shared across Preview and DownloadTemplate
     const [bouquet, setBouquet] = useState(undefined);
     const [previewImage, setPreviewImage] = useState(null);
+    // price-only summary on Preview (preset bouquets and liked designs have no item breakdown).
+    // null = show the full "Bouquet details" dropdown (Manual Customization, Create with Blume)
+    const [previewPriceLine, setPreviewPriceLine] = useState(null);
+
+    // tapping a tile in Profile > Liked Designs: open it in Preview
+    const openLikedDesign = (design) => {
+        const preset = getBouquet(design.id);
+        if (preset) {
+            setBouquet(preset);
+            setPreviewImage(preset.image || null);
+            setPreviewPriceLine(priceLineOf(preset) ?? "Price not available yet");
+        } else {
+            // a liked custom design from the `designs` collection
+            setBouquet(design);
+            setPreviewImage(design.imageUrl || null);
+            setPreviewPriceLine(design.totalPrice != null ? peso.format(design.totalPrice) : "Price not available yet");
+        }
+        setView("preview");
+    };
 
     // manual customization: is there a design to lose, and where was the user trying to go?
     const [hasDraft, setHasDraft] = useState(false);
@@ -126,6 +146,7 @@ export default function App() {
                     <Profile
                         isGuest={isGuest}
                         likedBouquetIds={likedIds}
+                        onOpenLiked={openLikedDesign}
                         onEdit={() => setView("editProfile")}
                         onLogout={handleLogout}
                         onLogin={() => { setAuthMode("login"); setView("auth"); }}
@@ -171,6 +192,7 @@ export default function App() {
                         onGetDesign={(b) => {
                             setBouquet(b);
                             setPreviewImage(b?.image || null);
+                            setPreviewPriceLine(priceLineOf(b) ?? "Price not available yet");
                             setView("preview");
                         }}
                         onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
@@ -191,6 +213,7 @@ export default function App() {
                         onFinish={(items) => {
                             setBouquet(items);
                             setPreviewImage(null);
+                            setPreviewPriceLine(null);
                             setView("preview");
                         }}
                     />
@@ -203,6 +226,7 @@ export default function App() {
                         onFinish={(payload) => {
                             setBouquet(payload);
                             setPreviewImage(payload?.imageUrl || null);
+                            setPreviewPriceLine(null);
                             setView("preview");
                         }}
                     />
@@ -212,6 +236,7 @@ export default function App() {
                     <Preview
                         bouquet={bouquet}
                         imageSrc={previewImage}
+                        priceLine={previewPriceLine}
                         isGuest={isGuest}
                         onImageReady={setPreviewImage}
                         onDownloadWithDetails={() => setView("details")}

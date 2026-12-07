@@ -170,6 +170,15 @@
   background: var(--COLOR-IMAGE-FILL);
   overflow: hidden;
 }
+/* tappable tiles (Liked Designs): a button that looks like the plain tile */
+.design-grid__item--button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.design-grid__item--button:focus-visible { outline: 2px solid var(--COLOR-TEXT); outline-offset: -2px; }
 .design-grid__item img {
   display: block;
   width: 100%;

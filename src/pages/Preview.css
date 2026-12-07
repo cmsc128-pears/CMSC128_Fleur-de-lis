@@ -110,6 +110,8 @@
   border-radius: var(--RADIUS-CARD);
   text-align: left;
 }
+/* price-only summary (preset bouquets / liked designs): same look, nothing to open */
+.summary__toggle--static { cursor: default; }
 .summary__text { display: flex; flex-direction: column; min-width: 0; }
 .summary__title { font-size: var(--FONT-SIZE-BUTTON); line-height: var(--LINE-HEIGHT-SNUG); }
 .summary__line {

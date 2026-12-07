@@ -4,7 +4,8 @@ const EMPTY_MESSAGES = {
 };
 const DEFAULT_EMPTY_MESSAGE = "No designs yet.";
 
-function DesignGrid({ designs, type }) {
+// onOpen(design): optional. when given, each tile is a button that opens that design
+function DesignGrid({ designs, type, onOpen }) {
   // covers undefined, null and an empty array
   if (!designs || designs.length === 0) {
     return (
@@ -16,13 +17,26 @@ function DesignGrid({ designs, type }) {
 
   return (
     <section className="design-grid">
-      {designs.map((design) => (
-        <div key={design.id} className="design-grid__item">
-          {design.imageUrl && (
-            <img src={design.imageUrl} alt={design.name ?? ""} loading="lazy" />
-          )}
-        </div>
-      ))}
+      {designs.map((design) => {
+        const image = design.imageUrl && (
+          <img src={design.imageUrl} alt={onOpen ? "" : design.name ?? ""} loading="lazy" />
+        );
+        return onOpen ? (
+          <button
+            key={design.id}
+            type="button"
+            className="design-grid__item design-grid__item--button"
+            aria-label={`Open ${design.name ?? "design"}`}
+            onClick={() => onOpen(design)}
+          >
+            {image}
+          </button>
+        ) : (
+          <div key={design.id} className="design-grid__item">
+            {image}
+          </div>
+        );
+      })}
     </section>
   );
 }

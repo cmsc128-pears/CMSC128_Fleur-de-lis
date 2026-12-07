@@ -10,7 +10,8 @@ import profileIcon from "../assets/icons/profile.svg";
 import "./Profile.css";
 
 // likedBouquetIds: preset bouquets hearted on the Home feed / Bouquet Details (from App, oldest first)
-function Profile({isGuest, onEdit, onLogout, onLogin, onSignup, likedBouquetIds = [] }) {
+// onOpenLiked(design): tapping a Liked Designs tile (App opens it in Preview)
+function Profile({isGuest, onEdit, onLogout, onLogin, onSignup, likedBouquetIds = [], onOpenLiked }) {
   const { profile, loading, error } = useUserProfile();
 
   // Replace these with real data (API / props) 
@@ -132,6 +133,7 @@ function Profile({isGuest, onEdit, onLogout, onLogin, onSignup, likedBouquetIds 
         <DesignGrid
           designs={activeTab === "your" ? designs : allLiked}
           type={activeTab}
+          onOpen={activeTab === "liked" ? onOpenLiked : undefined}
         />
       </div>
     </main>

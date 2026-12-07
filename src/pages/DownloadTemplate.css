@@ -38,7 +38,7 @@
 }
 .dl-fit { position: relative; flex-shrink: 0; }
 
-.dl-footer { flex: 0 0 auto; padding: var(--SPACE-3) var(--SPACE-8) var(--SPACE-6); }
+.dl-footer { flex: 0 0 auto; padding: var(--SPACE-3) var(--SPACE-8) calc(var(--SPACE-10) + var(--SPACE-6) + env(safe-area-inset-bottom, 0px)); }
 .dl-download { width: 100%; min-height: calc(var(--TAP-TARGET) + var(--SPACE-2)); }
 
 /* ---------- the sheet ---------- */

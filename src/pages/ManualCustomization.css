@@ -124,13 +124,21 @@
 
 /* --------------- step prompt above the grid --------------- */
 .mc__prompt {
-    margin: 0 0 var(--SPACE-3);
+    margin: 0 0 var(--SPACE-1);
     font-family: var(--FONT-HEADING);
     font-size: var(--FONT-SIZE-BODY);
     font-weight: var(--FONT-WEIGHT-BOLD);
     line-height: var(--LINE-HEIGHT-SNUG);
     text-align: center;
     color: var(--COLOR-SUBHEADING);
+}
+
+/* small hint under the prompt, same as the basket's */
+.mc__hint {
+    margin: 0 0 var(--SPACE-3);
+    font-size: var(--FONT-SIZE-CAPTION);
+    text-align: center;
+    color: var(--COLOR-TEXT-MUTED);
 }
 
 /* --------------- price total & next --------------- */

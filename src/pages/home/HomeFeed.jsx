@@ -2,10 +2,12 @@
     HomeFeed.jsx - entire browsing page with hero banner, search bar,
     quick chips, filter button, and the 2-column bouquet grid
 ------------------------------------------------------------------- */
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import BouquetCard from "../../components/feed/BouquetCard";
 import FlowerSearch from "../../components/customization/FlowerSearch";
 import LoginPrompt from "../../components/pop-up/LoginPrompt";
+import FilterDrawer from "../../components/feed/FilterDrawer";
+import { priceBoundsOf, matchesPrice } from "../../services/priceFilter";
 import "./HomeFeed.css";
 
 
@@ -13,6 +15,7 @@ import "./HomeFeed.css";
 // swap in BOUQUETS, QUICK_TAGS, and filterBouquets from there
 // group keys in EMPTY_SEARCH.filters must match keys in their filter groups 
 const OCC = ["just-because", "romance", "birthdays"];
+const FLOWER_TYPES = ["rose", "tulip", "sunflower", "carnation"];
 
 const BOUQUETS = Array.from({ length: 10 }, (_, i) => ({
     id: `bouquet-${String(i + 1).padStart(3, "0")}`,
@@ -21,6 +24,7 @@ const BOUQUETS = Array.from({ length: 10 }, (_, i) => ({
     tiers: [{ pcs: 3, price: 1200 + 1 * 350 }, { pcs: 6, price: 2400 + 1 * 350 }],
     occasion: [OCC[i % 3]],
     mood: [i % 2 ? "romantic" : "cheerful"],
+    flowers: [FLOWER_TYPES[i % FLOWER_TYPES.length]],
     active: true,
 }));
 
@@ -30,7 +34,7 @@ const QUICK_TAGS = [
     { group: "occasion", value: "birthdays", label: "Birthdays" },
 ];
 
-const EMPTY_SEARCH = { query: "", filters: { occasion: [], mood: [] } };
+const EMPTY_SEARCH = { query: "", filters: { occasion: [], mood: [], flowers: [] }, price: null };
 
 const LIKE_PROMPT = {
     title: "Love this one?",
@@ -55,7 +59,21 @@ function filterBouquets(list, { query, filters }) {
         );
     });
 }
+const optionsOf = (key) =>
+    [...new Set(BOUQUETS.flatMap((b) => b[key] ?? []))].map((v) => ({
+        value: v,
+        label: v.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" "),
+    }));
+
+const FILTER_GROUPS = [
+    { key: "occasion", title: "Occasion",          options: optionsOf("occasion") },
+    { key: "mood",     title: "Mood",              options: optionsOf("mood") },
+    { key: "flowers",  title: "Flower Variations", options: optionsOf("flowers") },
+];
 // END TEMP
+
+const PRICE_BOUNDS = priceBoundsOf(BOUQUETS.filter((b) => b.active));
+const searchBouquets = (search) => filterBouquets(BOUQUETS, search).filter((b) => matchesPrice(b, search.price));
 
 //TO-DO (ERINE): onOpenBouquet(id) for details page
 // isGuest: true until someone is logged in
@@ -65,9 +83,12 @@ export default function HomeFeed({ onOpenBouquet, isGuest = true, onRequireLogin
     const [search, setSearch]           = useState(EMPTY_SEARCH);
     const [liked, setLiked]             = useState(() => new Set());
     const  [showLogin, setShowLogin]    = useState(false);
+    const [showFilter, setShowFilter]   = useState(false);
 
-    const results   = useMemo(() => filterBouquets(BOUQUETS, search), [search]);
-    const hasSearch = search.query !== "" || Object.values(search.filters).some((list) => list.length > 0);
+    const results   = useMemo(() => searchBouquets(search), [search]);
+    const hasSearch = search.query !== "" || search.price !== null || Object.values(search.filters).some((list) => list.length > 0);
+    const countFor  = useCallback((s) => searchBouquets(s).length, []);
+    const closeFilter = useCallback(() => setShowFilter(false), []);
 
     const toggleLike = (id) => {
         if (isGuest) {
@@ -101,7 +122,7 @@ export default function HomeFeed({ onOpenBouquet, isGuest = true, onRequireLogin
                         tags={QUICK_TAGS}
                         nounOne="bouquet"
                         nounMany="bouquets"
-                        onFilterClick={() => console.log("TO-DO: open Eyd's FilterDrawer")}
+                        onFilterClick={() => setShowFilter(true)}
                     />
                 </div>
 
@@ -135,6 +156,17 @@ export default function HomeFeed({ onOpenBouquet, isGuest = true, onRequireLogin
                 )}
             </main>
 
+            {showFilter && (
+                <FilterDrawer
+                    groups={FILTER_GROUPS}
+                    search={search}
+                    bounds={PRICE_BOUNDS}
+                    countFor={countFor}
+                    onApply={setSearch}
+                    onClose={closeFilter}
+                />
+            )}
+
             {showLogin && (
                 <LoginPrompt
                 {...LIKE_PROMPT}
@@ -146,5 +178,3 @@ export default function HomeFeed({ onOpenBouquet, isGuest = true, onRequireLogin
         </>
     );
 }
-
-

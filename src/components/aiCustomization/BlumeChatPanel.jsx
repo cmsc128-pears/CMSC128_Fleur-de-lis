@@ -19,6 +19,7 @@ export default function BlumeChatPanel({
   userInitials,
   onSendMessage,
   onRetryMessage,
+  onExpandImage,
   onBackFromPreview,
   onContinuePreview,
 }) {
@@ -133,13 +134,23 @@ export default function BlumeChatPanel({
                   /* generated 3:4 bouquet preview card inside chat */
                   <div className="blume-chat-preview-group">
                     <div className="blume-chat-bubble is-bot is-full">{msg.text}</div>
-                    <div className="blume-chat-preview-frame">
+                    <button
+                      type="button"
+                      className="blume-chat-preview-frame"
+                      onClick={() =>
+                        onExpandImage?.({
+                          imageUrl: msg.imageUrl,
+                          title: msg.summary?.title || "Generated bouquet preview",
+                        })
+                      }
+                      aria-label="View full-size bouquet preview"
+                    >
                       <img
                         src={msg.imageUrl}
                         alt={msg.summary?.title || "Generated bouquet preview"}
                         className="blume-chat-preview-img"
                       />
-                    </div>
+                    </button>
                   </div>
                 ) : (
                   <div className="blume-chat-bubble is-bot">

@@ -11,6 +11,7 @@ import { peso } from "../data/bouquet";
 import BlumeChatPanel from "../components/aiCustomization/BlumeChatPanel";
 import VisualPreview from "../components/aiCustomization/VisualPreview";
 import ConversationSidebar from "../components/aiCustomization/ConversationSidebar";
+import ImageLightbox from "../components/aiCustomization/ImageLightbox";
 import "./CreateWithBlume.css";
 
 // Returns first + last initials (e.g. "Juan Antonio Cruz" -> "JC")
@@ -51,6 +52,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   const [isTyping, setIsTyping] = useState(false);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   const [usedCredits, setUsedCredits] = useState(0);
+  const [expandedImage, setExpandedImage] = useState(null);
 
   const convoCountRef = useRef(1);
   const msgCounterRef = useRef(0);
@@ -288,6 +290,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
             userInitials={userInitials}
             onSendMessage={handleSendMessage}
             onRetryMessage={handleRetryMessage}
+            onExpandImage={setExpandedImage}
             onBackFromPreview={handleBackFromPreview}
             onContinuePreview={handleContinuePreview}
           />
@@ -295,6 +298,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
           <VisualPreview
             key={activeConvo.id}
             galleryItems={activeConvo.galleryItems}
+            onExpandImage={setExpandedImage}
             onDownload={handleDownloadPreview}
             onContinue={handleContinuePreview}
           />
@@ -310,6 +314,13 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
         onSelect={setActiveConvoId}
         onNewConversation={handleNewConversation}
         onClose={() => setSidebarOpen(false)}
+      />
+
+      {/* full-screen bouquet preview lightbox */}
+      <ImageLightbox
+        item={expandedImage}
+        onClose={() => setExpandedImage(null)}
+        onDownload={handleDownloadPreview}
       />
     </main>
   );

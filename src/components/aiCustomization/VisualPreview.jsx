@@ -8,6 +8,7 @@ import "./VisualPreview.css";
 
 export default function VisualPreview({
   galleryItems = [],
+  onExpandImage,
   onDownload,
   onContinue,
 }) {
@@ -59,13 +60,18 @@ export default function VisualPreview({
               <img src={chevronLeftIcon} alt="" className="blume-gallery-nav-icon" aria-hidden="true" />
             </button>
 
-            <div className="blume-gallery-frame">
+            <button
+              type="button"
+              className="blume-gallery-frame"
+              onClick={() => onExpandImage?.(current)}
+              aria-label="View full-size bouquet preview"
+            >
               <img
                 src={current.imageUrl}
                 alt={current.title || "Generated bouquet preview"}
                 className="blume-gallery-img"
               />
-            </div>
+            </button>
 
             <button
               type="button"

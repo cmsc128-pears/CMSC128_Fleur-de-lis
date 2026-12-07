@@ -180,15 +180,32 @@ function describeBearScale(label, sizeHint, qty) {
   return `${countWord} cute ${explicitSize} ${bearNoun} (${label}, size: ${explicitSize}) seated on the side right next to the bouquet's base in accurate real-world proportion (about half the bouquet's height)`;
 }
 
-function describeChocolateBrand(baseName, brandHint) {
+function describeChocolateAddOn(baseName, brandHint, tierText, qty) {
   const lower = `${brandHint || ""} ${baseName}`.toLowerCase();
-  if (/ferrero/.test(lower)) return "Ferrero Rocher (gold-foil wrapped hazelnut chocolates)";
-  if (/dairy\s*milk|cadbury/.test(lower)) return "Cadbury Dairy Milk (purple-wrapped milk chocolate)";
-  if (/toblerone/.test(lower)) return "Toblerone (iconic yellow triangular prism chocolate)";
-  if (brandHint && !baseName.toLowerCase().includes(brandHint.toLowerCase())) {
-    return `${brandHint} ${baseName}`;
+  const pcsMatch = String(tierText || baseName).match(/(\d+)\s*(?:pc|pcs|piece|pieces|bar|bars|pack|packs)/i);
+  const perTier = pcsMatch ? Number(pcsMatch[1]) : 1;
+  const totalCount = perTier * qty;
+
+  if (/ferrero/.test(lower)) {
+    const boxWord = qty > 1 ? `${qty} clear retail Ferrero Rocher gift boxes` : "a clear retail Ferrero Rocher gift box";
+    return perTier > 1
+      ? `${boxWord} containing strictly ${perTier} gold-foil wrapped Ferrero Rocher hazelnut chocolates${qty > 1 ? ` (${totalCount} chocolates total)` : ""} in its signature clear plastic pack with gold label, placed neatly on the side right beside the base of the bouquet`
+      : `strictly ${totalCount} gold-foil wrapped Ferrero Rocher hazelnut chocolate${totalCount > 1 ? "s" : ""} in clear retail packaging, placed neatly on the side right beside the base of the bouquet`;
   }
-  return baseName;
+
+  if (/dairy\s*milk|cadbury/.test(lower)) {
+    return `strictly ${totalCount} full sealed purple Cadbury Dairy Milk chocolate ${totalCount === 1 ? "bar" : "bars"} (count carefully: ${totalCount} sealed retail bars, NOT just 1) stacked/arranged neatly on the side right beside the base of the bouquet`;
+  }
+
+  if (/toblerone/.test(lower)) {
+    return `strictly ${totalCount} full sealed iconic yellow-and-red triangular prism Toblerone chocolate ${totalCount === 1 ? "bar" : "bars"} (count carefully: ${totalCount} sealed triangular bars, NOT just 1) stacked/arranged neatly on the side right beside the base of the bouquet`;
+  }
+
+  const branded =
+    brandHint && !baseName.toLowerCase().includes(brandHint.toLowerCase())
+      ? `${brandHint} ${baseName}`
+      : baseName;
+  return `strictly ${totalCount} sealed retail ${branded} chocolate ${totalCount === 1 ? "bar/pack" : "bars/packs"} placed neatly on the side right beside the base of the bouquet`;
 }
 
 function describeAddOn(item) {
@@ -206,15 +223,7 @@ function describeAddOn(item) {
     return describeBearScale(label, item.size || "", qty);
   }
   if (type === "chocolate" || /ferrero|dairy milk|toblerone|chocolate/i.test(label)) {
-    const brandedName = describeChocolateBrand(baseName, item.brand || "");
-    const pcsMatch = String(tierText || baseName).match(/(\d+)\s*(?:pc|pcs|piece|pieces)/i);
-    const totalPcs = pcsMatch ? Number(pcsMatch[1]) * qty : qty;
-    const packNote = pcsMatch && qty > 1 ? ` (${qty} packs of ${pcsMatch[1]} pcs)` : "";
-    const countPhrase =
-      totalPcs > 1
-        ? `strictly ${totalPcs} clearly visible individual pieces of ${brandedName}${packNote} (count carefully: ${totalPcs} pieces, NOT just 1)`
-        : `strictly 1 clearly visible piece of ${brandedName}`;
-    return `${countPhrase} placed neatly on the side right beside the base of the bouquet (NOT tucked inside the flowers), in realistic retail scale`;
+    return describeChocolateAddOn(baseName, item.brand || "", tierText, qty);
   }
   return `strictly ${qty} ${label} placed neatly on the side right beside the bouquet in accurate real-world scale`;
 }

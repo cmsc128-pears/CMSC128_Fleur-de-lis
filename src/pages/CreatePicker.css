@@ -17,10 +17,10 @@
 .create-picker-title {
   margin: 0 0 var(--SPACE-2);
   font-family: var(--FONT-DISPLAY);
-  font-size: var(--FONT-SIZE-TITLE);
-  font-style: italic;
-  font-weight: var(--FONT-WEIGHT-REGULAR);
+  font-size: calc(var(--FONT-SIZE-SUBHEADING) * 1.2);
+  font-weight: var(--FONT-WEIGHT-BOLD);
   line-height: var(--LINE-HEIGHT-TIGHT);
+  font-style: italic;
   color: var(--COLOR-PINK);
 }
 

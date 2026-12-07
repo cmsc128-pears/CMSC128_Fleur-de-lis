@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import backIcon from "../assets/icons/back.svg";
 import downloadIcon from "../assets/icons/download.svg";
 import { peso, itemsOf, hasPrices, lineTotalOf, totalOf } from "../data/bouquet";
+import { priceLineOf } from "../data/presetBouquets";
 import Icon from "../components/Icon";
 import Toast from "../components/Toast";
 import { toPng } from "html-to-image";
@@ -46,9 +47,15 @@ export default function DownloadTemplate({
   // sections with nothing filled in are left off the sheet
   const hasCustomer = Boolean(details.fullName || contactLine || details.address);
   const hasNotes = Boolean(details.notes);
-  // preset bouquets and liked designs have no item list or item prices, only a price line
-  const noBreakdown =
-    !hasPrices(bouquet) && GROUPS.every(({ key }) => itemsOf(bouquet, key).length === 0);
+  // preset bouquets and liked designs come with a price line (App sets it only for those),
+  // and have no real item list, so the sheet shows just the price for them
+  // (a preset is recognised by its own shape, so this works even if App does not pass priceLine)
+  const isPreset = Boolean(bouquet?.tierType) || Array.isArray(bouquet?.tiers);
+  const priceOnly =
+    isPreset ||
+    Boolean(priceLine) ||
+    (!hasPrices(bouquet) && GROUPS.every(({ key }) => itemsOf(bouquet, key).length === 0));
+  const shownPrice = priceLine ?? priceLineOf(bouquet) ?? "Price not available yet";
   const rows = `minmax(${ROW_MAIN}px, auto)${hasCustomer ? ` ${ROW_CUSTOMER}px` : ""}${
     hasNotes ? ` minmax(${ROW_NOTES}px, auto)` : ""
   }`;
@@ -129,12 +136,11 @@ export default function DownloadTemplate({
               </div>
 
               <div className="sheet__details">
-                <h2 className="sheet__heading">Bouquet Details</h2>
+                <h2 className="sheet__heading">{priceOnly ? "Bouquet Price" : "Bouquet Details"}</h2>
 
-                {noBreakdown ? (
+                {priceOnly ? (
                   <section className="sheet__group">
-                    <h3>Price</h3>
-                    <p className="sheet__total">{priceLine ?? "Price not available yet"}</p>
+                    <p className="sheet__total">{shownPrice}</p>
                   </section>
                 ) : (
                   <>

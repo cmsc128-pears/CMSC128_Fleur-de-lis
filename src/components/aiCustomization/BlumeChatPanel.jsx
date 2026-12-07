@@ -11,6 +11,20 @@ const STARTER_ROWS = [
   ["Congratulations", "Just Because"],
 ];
 
+// Converts **bold** and *italic* markers into <strong> and <em>
+function renderInlineText(text = "") {
+  const parts = String(text).split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={i}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith("*") && part.endsWith("*")) {
+      return <em key={i}>{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
+}
+
 export default function BlumeChatPanel({
   messages,
   quickChips,
@@ -154,7 +168,7 @@ export default function BlumeChatPanel({
                   </div>
                 ) : (
                   <div className="blume-chat-bubble is-bot">
-                    <span>{msg.text}</span>
+                    <span>{renderInlineText(msg.text)}</span>
                     {msg.isError && msg.retryable && (
                       <div className="blume-chat-retry-row">
                         <button

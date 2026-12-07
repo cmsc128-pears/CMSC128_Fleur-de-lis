@@ -197,7 +197,11 @@ export default function Preview({
   };
 
   const handleSaveDesign = async () => {
-    if (isSaving || isSaved || !activeImage) return;
+    if (isSaving || !activeImage) return;
+    if (isSaved) {                       // tapped again on the same screen
+      setNoticeModal("alreadySaved");
+      return;
+    }
     if (isGuest || !userUid) {
       setNoticeModal("guestSave");
       return;
@@ -207,8 +211,12 @@ export default function Preview({
     try {
       const saved = await saveDesign(userUid, buildDesignPayload(bouquet, activeImage));
       setIsSaved(true);
-      setNoticeModal("saved");
-      onSaveDesign(saved);
+      if (saved.alreadySaved) {          // this exact design is already in Your Designs
+        setNoticeModal("alreadySaved");
+      } else {
+        setNoticeModal("saved");
+        onSaveDesign(saved);
+      }
     } catch (err) {
       console.error("[Preview] Failed to save design:", err);
       setNoticeModal("saveError");
@@ -384,7 +392,7 @@ export default function Preview({
         <button
           type="button"
           className="btn btn-save"
-          disabled={isGenerating || isSaving || isSaved || !activeImage}
+          disabled={isGenerating || isSaving || !activeImage}
           onClick={handleSaveDesign}
         >
           <Icon src={bookmarkIcon} />{" "}
@@ -404,6 +412,19 @@ export default function Preview({
             <>
               Your bouquet has been saved to <strong>Your Designs</strong> in your profile so you
               can revisit it anytime.
+            </>
+          }
+          buttonLabel="OK"
+          onClose={() => setNoticeModal(null)}
+        />
+      )}
+
+      {noticeModal === "alreadySaved" && (
+        <LoginPrompt
+          title="Already saved"
+          lead={
+            <>
+              This design has already been saved to <strong>Your Designs</strong>.
             </>
           }
           buttonLabel="OK"

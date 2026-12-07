@@ -1,0 +1,91 @@
+/* -------------------------------------------------------------------------
+    CreateWithBlume.css — shell layout (header & green stage with top bar)
+---------------------------------------------------------------------------*/
+
+/* Hide global bottom nav while the mobile virtual keyboard is open on this page */
+.shell:has(.ai-create-page.is-keyboard-open) .bottom-nav {
+  display: none;
+}
+
+.ai-create-page {
+  height: 100%;
+  min-height: 0;
+  padding: var(--SPACE-4) var(--SPACE-4) var(--SPACE-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--SPACE-3);
+  background: var(--COLOR-BG);
+  color: var(--COLOR-TEXT);
+  font-family: var(--FONT-BODY);
+}
+
+/* --------------- page title --------------- */
+.ai-create-title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--FONT-DISPLAY);
+  font-size: var(--FONT-SIZE-TITLE);
+  font-style: italic;
+  font-weight: var(--FONT-WEIGHT-REGULAR);
+  line-height: var(--LINE-HEIGHT-TIGHT);
+  color: var(--COLOR-PINK);
+}
+
+/* --------------- green rounded stage --------------- */
+.ai-create-stage {
+  flex: 1;
+  min-height: 0;
+  border: 1.5px solid color-mix(in srgb, var(--COLOR-GREEN) 70%, var(--COLOR-TEXT));
+  border-radius: 16px;
+  background: var(--COLOR-GREEN);
+  color: var(--COLOR-TEXT-ON-DARK);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* --------------- inside-stage header (convo title + credit pill) --------------- */
+.ai-create-stage-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--SPACE-2);
+  padding: var(--SPACE-3) var(--SPACE-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--COLOR-TEXT) 28%, transparent);
+}
+
+.ai-create-convo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--SPACE-2);
+  min-width: 0;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--COLOR-TEXT-ON-DARK);
+  font-family: var(--FONT-BODY);
+  font-size: var(--FONT-SIZE-BODY);
+  cursor: pointer;
+}
+
+.ai-create-convo-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-create-credit-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border: 1px solid color-mix(in srgb, var(--COLOR-TEXT-ON-DARK) 80%, transparent);
+  border-radius: var(--RADIUS-FULL);
+  background: transparent;
+  color: var(--COLOR-TEXT-ON-DARK);
+  font-size: var(--FONT-SIZE-BODY);
+  font-weight: 500;
+  line-height: 1.2;
+}

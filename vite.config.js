@@ -12,6 +12,14 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/siliconflow/, ''),
       },
+      // generated images come from S3 without CORS headers; fetch them through here
+      "/img-proxy": {
+        target: "https://s3.us-east-1.amazonaws.com",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/img-proxy/, ""),
     },
-  },
+  }
+}
 })
+
+

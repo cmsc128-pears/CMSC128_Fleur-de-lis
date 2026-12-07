@@ -1,5 +1,5 @@
 /* -------------------------------------------------------------------------
-    CreateWithBlume.css — shell layout (header, tabs, toolbar & green stage)
+    CreateWithBlume.css — shell layout (header & green stage with top bar)
 ---------------------------------------------------------------------------*/
 
 /* Hide global bottom nav while the mobile virtual keyboard is open on this page */
@@ -31,41 +31,28 @@
   color: var(--COLOR-PINK);
 }
 
-/* --------------- segmented tabs --------------- */
-.ai-create-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--COLOR-GREEN-SOFT);
-  border-radius: var(--RADIUS-BUTTON);
-  background: var(--COLOR-BG);
+/* --------------- green rounded stage --------------- */
+.ai-create-stage {
+  flex: 1;
+  min-height: 0;
+  border: 1.5px solid color-mix(in srgb, var(--COLOR-GREEN) 70%, var(--COLOR-TEXT));
+  border-radius: 16px;
+  background: var(--COLOR-GREEN);
+  color: var(--COLOR-TEXT-ON-DARK);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+}
+
+/* --------------- inside-stage header (convo title + credit pill) --------------- */
+.ai-create-stage-header {
   flex-shrink: 0;
-}
-
-.ai-create-tab {
-  padding: var(--SPACE-2) var(--SPACE-3);
-  border: 0;
-  background: transparent;
-  color: var(--COLOR-TEXT);
-  font-family: var(--FONT-BODY);
-  font-size: var(--FONT-SIZE-BODY);
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 150ms ease;
-}
-
-.ai-create-tab.is-active {
-  background: var(--COLOR-GREEN-SOFT);
-  border-radius: var(--RADIUS-SM);
-}
-
-/* --------------- sub-toolbar (convo title + credit counter) --------------- */
-.ai-create-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--SPACE-2);
-  flex-shrink: 0;
+  padding: var(--SPACE-3) var(--SPACE-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--COLOR-TEXT) 28%, transparent);
 }
 
 .ai-create-convo-btn {
@@ -76,24 +63,10 @@
   padding: 2px 4px;
   border: 0;
   background: transparent;
-  color: var(--COLOR-BROWN);
+  color: var(--COLOR-TEXT-ON-DARK);
   font-family: var(--FONT-BODY);
   font-size: var(--FONT-SIZE-BODY);
   cursor: pointer;
-}
-
-.ai-create-toolbar-icon {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.ai-create-credit-icon {
-  width: 16px;
-  height: 16px;
-  object-fit: contain;
-  flex-shrink: 0;
 }
 
 .ai-create-convo-title {
@@ -108,24 +81,11 @@
   align-items: center;
   gap: 6px;
   padding: 3px 12px;
-  border: 1.5px solid var(--COLOR-BROWN);
+  border: 1px solid color-mix(in srgb, var(--COLOR-TEXT-ON-DARK) 80%, transparent);
   border-radius: var(--RADIUS-FULL);
-  background: var(--COLOR-BG);
-  color: var(--COLOR-BROWN);
-  font-size: var(--FONT-SIZE-BODY);
-  font-weight: var(--FONT-WEIGHT-BOLD);
-  line-height: 1.2;
-}
-
-/* --------------- green rounded stage --------------- */
-.ai-create-stage {
-  flex: 1;
-  min-height: 0;
-  border: 1.5px solid color-mix(in srgb, var(--COLOR-GREEN) 70%, var(--COLOR-TEXT));
-  border-radius: 16px;
-  background: var(--COLOR-GREEN);
+  background: transparent;
   color: var(--COLOR-TEXT-ON-DARK);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  font-size: var(--FONT-SIZE-BODY);
+  font-weight: 500;
+  line-height: 1.2;
 }

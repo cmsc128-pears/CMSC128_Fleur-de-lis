@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import sidebarIcon from "../assets/icons/sidebar.svg";
 import imageGenIcon from "../assets/icons/image-gen-icon.svg";
 import sampleBouquetImg from "../assets/images/ai_img_sample.jpg";
+import Icon from "../components/Icon";
 import useUserProfile from "../services/userUserProfile";
 import { getGuidedBlumeTurn } from "../services/aiCustomizationService";
 import { INITIAL_BLUME_PROMPT } from "../data/blumeMockFlow";
@@ -229,58 +230,36 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       {/* page title */}
       <h1 className="ai-create-title">Create with Blume</h1>
 
-      {/* segmented tab switcher */}
-      <div className="ai-create-tabs" role="tablist" aria-label="Blume views">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "chat"}
-          className={`ai-create-tab${activeTab === "chat" ? " is-active" : ""}`}
-          onClick={() => setActiveTab("chat")}
-        >
-          Chat Assistant
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "preview"}
-          className={`ai-create-tab${activeTab === "preview" ? " is-active" : ""}`}
-          onClick={() => setActiveTab("preview")}
-        >
-          Visual Preview
-        </button>
-      </div>
-
-      {/* conversation bar & image credit pill */}
-      <div className="ai-create-toolbar">
-        <button
-          type="button"
-          className="ai-create-convo-btn"
-          onClick={() => {
-            setSidebarOpenedAt(Date.now());
-            setSidebarOpen(true);
-          }}
-          aria-label="Open conversations"
-        >
-          <img src={sidebarIcon} alt="" className="ai-create-toolbar-icon" aria-hidden="true" />
-          <span className="ai-create-convo-title">{activeConvo.title}</span>
-        </button>
-
-        {activeTab === "chat" && (
-          <div className="ai-create-credit-pill" title="Daily AI bouquet image credits">
-            <img src={imageGenIcon} alt="" className="ai-create-credit-icon" aria-hidden="true" />
-            <span>
-              {usedCredits} of {maxCredits}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* green rounded stage hosting BlumeChatPanel or VisualPreview */}
+      {/* green rounded stage hosting the top toolbar + BlumeChatPanel or VisualPreview */}
       <section
         className="ai-create-stage"
         aria-label={activeTab === "chat" ? "Blume chat" : "Blume gallery"}
       >
+        {/* inside-stage toolbar: sidebar toggle + title on left, credit pill on right */}
+        <header className="ai-create-stage-header">
+          <button
+            type="button"
+            className="ai-create-convo-btn"
+            onClick={() => {
+              setSidebarOpenedAt(Date.now());
+              setSidebarOpen(true);
+            }}
+            aria-label="Open conversations and gallery"
+          >
+            <Icon src={sidebarIcon} size={20} />
+            <span className="ai-create-convo-title">{activeConvo.title}</span>
+          </button>
+
+          {activeTab === "chat" && (
+            <div className="ai-create-credit-pill" title="Daily AI bouquet image credits">
+              <Icon src={imageGenIcon} size={15} />
+              <span>
+                {usedCredits} of {maxCredits}
+              </span>
+            </div>
+          )}
+        </header>
+
         {activeTab === "chat" ? (
           <BlumeChatPanel
             messages={activeConvo.messages}
@@ -305,14 +284,19 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
         )}
       </section>
 
-      {/* slide-over conversation history sidebar */}
+      {/* slide-over conversation history & gallery sidebar */}
       <ConversationSidebar
         isOpen={sidebarOpen}
         conversations={conversations}
         activeId={activeConvo.id}
+        isGalleryActive={activeTab === "preview"}
         nowMs={sidebarOpenedAt}
-        onSelect={setActiveConvoId}
+        onSelect={(id) => {
+          setActiveConvoId(id);
+          setActiveTab("chat");
+        }}
         onNewConversation={handleNewConversation}
+        onOpenGallery={() => setActiveTab("preview")}
         onClose={() => setSidebarOpen(false)}
       />
 

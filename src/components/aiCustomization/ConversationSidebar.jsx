@@ -20,9 +20,11 @@ export default function ConversationSidebar({
   isOpen,
   conversations,
   activeId,
+  isGalleryActive = false,
   nowMs,
   onSelect,
   onNewConversation,
+  onOpenGallery,
   onClose,
 }) {
   // Close on Escape key
@@ -70,17 +72,30 @@ export default function ConversationSidebar({
           </button>
         </header>
 
-        {/* new chat CTA */}
-        <button
-          type="button"
-          className="convo-sidebar-new-btn"
-          onClick={() => {
-            onNewConversation();
-            onClose();
-          }}
-        >
-          + New Conversation
-        </button>
+        {/* primary sidebar actions */}
+        <div className="convo-sidebar-actions">
+          <button
+            type="button"
+            className="convo-sidebar-new-btn"
+            onClick={() => {
+              onNewConversation();
+              onClose();
+            }}
+          >
+            + New Conversation
+          </button>
+
+          <button
+            type="button"
+            className={`convo-sidebar-gallery-btn${isGalleryActive ? " is-active" : ""}`}
+            onClick={() => {
+              onOpenGallery?.();
+              onClose();
+            }}
+          >
+            Gallery
+          </button>
+        </div>
 
         {/* recents section */}
         <p className="convo-sidebar-section-label">Recents</p>

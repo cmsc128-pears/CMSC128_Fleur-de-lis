@@ -88,8 +88,15 @@
   cursor: pointer;
 }
 
-/* --------------- new conversation button --------------- */
-.convo-sidebar-new-btn {
+/* --------------- primary sidebar actions --------------- */
+.convo-sidebar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--SPACE-2);
+}
+
+.convo-sidebar-new-btn,
+.convo-sidebar-gallery-btn {
   width: 100%;
   height: 42px;
   border: 1.5px solid var(--COLOR-GREEN);
@@ -99,11 +106,21 @@
   font-family: var(--FONT-BODY);
   font-size: var(--FONT-SIZE-BODY);
   font-weight: var(--FONT-WEIGHT-BOLD);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--SPACE-2);
   cursor: pointer;
   transition: background 150ms ease, color 150ms ease;
 }
 
-.convo-sidebar-new-btn:hover {
+.convo-sidebar-gallery-btn {
+  background: var(--COLOR-BG);
+}
+
+.convo-sidebar-new-btn:hover,
+.convo-sidebar-gallery-btn:hover,
+.convo-sidebar-gallery-btn.is-active {
   background: var(--COLOR-GREEN);
   color: var(--COLOR-TEXT-ON-DARK);
 }

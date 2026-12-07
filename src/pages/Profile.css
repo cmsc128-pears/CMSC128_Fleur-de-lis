@@ -184,7 +184,11 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  mix-blend-mode: multiply;
 }
+/* bouquet photos have white backgrounds: multiply blends the white into the app background
+   behind it, so the photo sits on the page instead of in a white box */
+.design-grid__item:has(img) { background: var(--COLOR-BG); }
 
 /* ---------- empty tab message ---------- */
 .profile__empty {

@@ -22,7 +22,10 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    mix-blend-mode: multiply;
 }
+
+.bq-card__media:has(img) { background: var(--COLOR-BG); }
 
 .bq-card__row {
     display: flex;

@@ -10,6 +10,7 @@ import BottomNav, { hasNav } from "./components/BottomNav";
 import { logIn, signUp, logInAsGuest, logOut, resetPassword } from "./services/Auth";
 import HomeFeed from "./pages/home/HomeFeed";
 import BouquetDetails from "./pages/home/BouquetDetails";
+import { getBouquet, meaningsFor, relatedTo } from "./data/presetBouquets";
 import CreatePicker from "./pages/CreatePicker";
 import CreateWithBlume from "./pages/CreateWithBlume";
 import ManualCustomization from "./pages/ManualCustomization";
@@ -29,6 +30,7 @@ export default function App() {
     const [detailsReturn, setDetailsReturn] = useState("feed");
     const [bouquetTrail, setBouquetTrail] = useState([]);
     const openBouquetId = bouquetTrail[bouquetTrail.length - 1];
+    const openBouquetData = getBouquet(openBouquetId);
 
     const openBouquet = (id) => {
         if (view !== "bouquetDetails") {
@@ -140,9 +142,11 @@ export default function App() {
 
                 {view === "bouquetDetails" && (
                     <BouquetDetails
-                        // TODO (Member 1's catalog): look the bouquet up by openBouquetId and pass
-                        // bouquet / meanings / related, e.g. BOUQUETS.find(b => b.id === openBouquetId)
+                        // real bouquet from bouquets.json (see data/presetBouquets.js)
                         key={openBouquetId}
+                        bouquet={openBouquetData}
+                        meanings={meaningsFor(openBouquetData)}
+                        related={relatedTo(openBouquetData)}
                         isGuest={isGuest}
                         onBack={closeBouquet}
                         onOpenBouquet={openBouquet}

@@ -208,6 +208,40 @@
   max-width: 100%;
 }
 
+/* --------------- retry button inside error bubble --------------- */
+.blume-chat-retry-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--SPACE-2);
+}
+
+.blume-chat-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border: 1px solid color-mix(in srgb, var(--COLOR-TEXT) 65%, transparent);
+  border-radius: var(--RADIUS-FULL);
+  background: var(--COLOR-TEXT-ON-DARK);
+  color: var(--COLOR-TEXT);
+  font-family: var(--FONT-BODY);
+  font-size: var(--FONT-SIZE-CAPTION);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.blume-chat-retry-btn:hover:not(:disabled) {
+  background: var(--COLOR-GREEN);
+  border-color: var(--COLOR-GREEN);
+  color: var(--COLOR-TEXT-ON-DARK);
+}
+
+.blume-chat-retry-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* --------------- bouquet summary card & confirmation bubble --------------- */
 .blume-chat-summary-group {
   flex: 1;

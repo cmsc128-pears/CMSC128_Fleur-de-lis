@@ -18,6 +18,7 @@ export default function BlumeChatPanel({
   isKeyboardOpen,
   userInitials,
   onSendMessage,
+  onRetryMessage,
   onBackFromPreview,
   onContinuePreview,
 }) {
@@ -141,7 +142,21 @@ export default function BlumeChatPanel({
                     </div>
                   </div>
                 ) : (
-                  <div className="blume-chat-bubble is-bot">{msg.text}</div>
+                  <div className="blume-chat-bubble is-bot">
+                    <span>{msg.text}</span>
+                    {msg.isError && msg.retryable && (
+                      <div className="blume-chat-retry-row">
+                        <button
+                          type="button"
+                          className="blume-chat-retry-btn"
+                          disabled={isTyping}
+                          onClick={() => onRetryMessage?.(msg)}
+                        >
+                          ↻ Try again
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             ) : (

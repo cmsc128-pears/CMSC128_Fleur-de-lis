@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import sidebarIcon from "../assets/icons/sidebar.svg";
 import imageGenIcon from "../assets/icons/image-gen-icon.svg";
+import sampleBouquetImg from "../assets/images/ai_img_sample.jpg";
 import useUserProfile from "../services/userUserProfile";
-import { INITIAL_BLUME_PROMPT, getNextMockTurn } from "../data/blumeMockFlow";
+import { getGuidedBlumeTurn } from "../services/aiCustomizationService";
+import { INITIAL_BLUME_PROMPT } from "../data/blumeMockFlow";
+import { peso } from "../data/bouquet";
 import BlumeChatPanel from "../components/aiCustomization/BlumeChatPanel";
 import VisualPreview from "../components/aiCustomization/VisualPreview";
 import ConversationSidebar from "../components/aiCustomization/ConversationSidebar";
@@ -29,7 +32,8 @@ function createEmptyConversation(number, timestamp = Date.now()) {
     title: `Conversation #${number}`,
     messages: [],
     quickChips: [],
-    flowStep: 0,
+    interactionId: undefined,
+    pendingSummary: null,
     galleryItems: [],
     updatedAt: timestamp,
   };
@@ -59,10 +63,10 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   const activeConvo =
     conversations.find((c) => c.id === activeConvoId) || conversations[0];
 
-  // Helper to update only the currently active conversation
-  const updateActiveConvo = (updater) => {
+  // Helper to update only a specific conversation by ID
+  const updateConvo = (targetId, updater) => {
     setConversations((prev) =>
-      prev.map((c) => (c.id === activeConvo.id ? updater(c) : c))
+      prev.map((c) => (c.id === targetId ? updater(c) : c))
     );
   };
 
@@ -86,69 +90,109 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     setActiveTab("chat");
   };
 
-  // Sends a message through the guided flow and records generated previews in the gallery
-  const handleSendMessage = (trimmed) => {
+  // Calls real Gemini guided consultant (or triggers preview when confirming a ready summary)
+  const requestConsultantReply = async (targetId, promptText, prevInteractionId, replaceErrorId) => {
+    setIsTyping(true);
+    if (replaceErrorId) {
+      updateConvo(targetId, (c) => ({
+        ...c,
+        messages: c.messages.filter((m) => m.id !== replaceErrorId),
+      }));
+    }
+
+    const turn = await getGuidedBlumeTurn({
+      userText: promptText,
+      previousInteractionId: prevInteractionId,
+    });
+
+    const botMsg = turn.readyForSummary && turn.summary
+      ? { id: nextMsgId("b"), sender: "blume", type: "summary", summary: turn.summary }
+      : {
+          id: nextMsgId("b"),
+          sender: "blume",
+          type: "text",
+          text: turn.replyText,
+          isError: !turn.ok,
+          retryable: Boolean(turn.retryable),
+          retryPrompt: promptText,
+        };
+
+    updateConvo(targetId, (c) => ({
+      ...c,
+      title: turn.suggestedTitle || c.title,
+      messages: [...c.messages, botMsg],
+      quickChips: turn.quickChips,
+      interactionId: turn.nextInteractionId,
+      pendingSummary: turn.readyForSummary ? turn.summary : c.pendingSummary,
+      updatedAt: Date.now(),
+    }));
+    setIsTyping(false);
+  };
+
+  // Sends a message through Gemini, or triggers preview generation when confirming "Yes"
+  const handleSendMessage = async (trimmed) => {
     const targetId = activeConvo.id;
-    const currentStep = activeConvo.flowStep;
     const initialEntries =
       activeConvo.messages.length === 0
         ? [{ id: nextMsgId("b"), sender: "blume", type: "text", text: INITIAL_BLUME_PROMPT }]
         : [];
     const userMsg = { id: nextMsgId("u"), sender: "user", type: "text", text: trimmed };
 
-    setConversations((prev) =>
-      prev.map((c) =>
-        c.id === targetId
-          ? { ...c, messages: [...c.messages, ...initialEntries, userMsg], quickChips: [] }
-          : c
-      )
+    updateConvo(targetId, (c) => ({
+      ...c,
+      messages: [...c.messages, ...initialEntries, userMsg],
+      quickChips: [],
+      updatedAt: Date.now(),
+    }));
+
+    // Confirming "Yes" on a ready bouquet summary (real SiliconFlow + quotas wired in Commit 6)
+    if (activeConvo.pendingSummary && /^yes\b/i.test(trimmed)) {
+      const summary = activeConvo.pendingSummary;
+      const previewMsg = {
+        id: nextMsgId("b"),
+        sender: "blume",
+        type: "preview",
+        text: `Tada! Your heartfelt bouquet is complete and looking absolute perfection. Here's a peek at your custom creation and total: ${peso.format(summary.total || 0)}. Shall we lock in this design for your special occasion? 🌷💗`,
+        imageUrl: sampleBouquetImg,
+        summary,
+      };
+
+      updateConvo(targetId, (c) => ({
+        ...c,
+        messages: [...c.messages, previewMsg],
+        pendingSummary: null,
+        galleryItems: [
+          ...c.galleryItems,
+          {
+            id: previewMsg.id,
+            title: summary.title || c.title,
+            imageUrl: previewMsg.imageUrl,
+            summary,
+          },
+        ],
+        updatedAt: Date.now(),
+      }));
+      setUsedCredits((c) => Math.min(c + 1, maxCredits));
+      return;
+    }
+
+    await requestConsultantReply(targetId, trimmed, activeConvo.interactionId, null);
+  };
+
+  // Retries a failed Gemini turn without retyping
+  const handleRetryMessage = async (failedMsg) => {
+    if (isTyping || !failedMsg.retryPrompt) return;
+    await requestConsultantReply(
+      activeConvo.id,
+      failedMsg.retryPrompt,
+      activeConvo.interactionId,
+      failedMsg.id
     );
-    setIsTyping(true);
-
-    const turn = getNextMockTurn(currentStep, trimmed);
-
-    setTimeout(() => {
-      const botMsg = { id: nextMsgId("b"), sender: "blume", ...turn.reply };
-
-      setConversations((prev) =>
-        prev.map((c) => {
-          if (c.id !== targetId) return c;
-          const nextTitle = turn.suggestedTitle || c.title;
-          const nextGallery =
-            turn.consumesCredit && turn.reply.type === "preview"
-              ? [
-                  ...c.galleryItems,
-                  {
-                    id: botMsg.id,
-                    title: turn.reply.summary?.title || nextTitle,
-                    imageUrl: turn.reply.imageUrl,
-                    summary: turn.reply.summary,
-                  },
-                ]
-              : c.galleryItems;
-
-          return {
-            ...c,
-            title: nextTitle,
-            messages: [...c.messages, botMsg],
-            quickChips: turn.quickChips,
-            flowStep: turn.nextStep,
-            galleryItems: nextGallery,
-            updatedAt: Date.now(),
-          };
-        })
-      );
-
-      if (turn.consumesCredit && turn.reply.type === "preview") {
-        setUsedCredits((c) => Math.min(c + 1, maxCredits));
-      }
-      setIsTyping(false);
-    }, 450);
   };
 
   // Returns from the preview action bar back to tweaking the bouquet in chat
   const handleBackFromPreview = () => {
-    updateActiveConvo((c) => ({
+    updateConvo(activeConvo.id, (c) => ({
       ...c,
       messages: [
         ...c.messages,
@@ -159,8 +203,8 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
           text: "Sure! What would you like to adjust in your bouquet? 🌷",
         },
       ],
-      flowStep: 2,
       quickChips: ["Change flowers", "Change wrapper", "Add chocolates"],
+      updatedAt: Date.now(),
     }));
   };
 
@@ -243,6 +287,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
             isKeyboardOpen={isKeyboardOpen}
             userInitials={userInitials}
             onSendMessage={handleSendMessage}
+            onRetryMessage={handleRetryMessage}
             onBackFromPreview={handleBackFromPreview}
             onContinuePreview={handleContinuePreview}
           />

@@ -121,6 +121,7 @@
 .ai-create-stage {
   flex: 1;
   min-height: 0;
+  border: 1.5px solid color-mix(in srgb, var(--COLOR-GREEN) 70%, var(--COLOR-TEXT));
   border-radius: 16px;
   background: var(--COLOR-GREEN);
   color: var(--COLOR-TEXT-ON-DARK);

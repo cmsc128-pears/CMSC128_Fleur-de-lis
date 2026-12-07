@@ -117,7 +117,7 @@ export default function Preview({
     }
   }, [bouquet, imageSrc, quota.used, quota.max, isGuest, userUid, onImageReady]);
 
-  // Auto-generate once when entering Preview from Manual Customization without an existing image
+  // Auto-generate once when entering Preview after confirming in ReviewManual
   useEffect(() => {
     if (profileLoading || imageSrc || !bouquet || requestedRef.current) return;
     requestedRef.current = true;
@@ -167,8 +167,8 @@ export default function Preview({
       <div className="preview-stage">
         <div className="preview-frame">
           {isGenerating ? (
-            <div className="preview-frame-loading" role="status" aria-label="Generating bouquet preview">
-              <span>Creating your 3:4 preview... 🌸</span>
+            <div className="preview-frame-loading" role="status" aria-label="Designing your bouquet">
+              <span>Designing your bouquet preview... 🌸</span>
             </div>
           ) : activeImage ? (
             <img src={activeImage} alt="Your finished bouquet design" />
@@ -287,6 +287,11 @@ export default function Preview({
           <Icon src={bookmarkIcon} /> Save to Your Designs
         </button>
       </div>
+
+      <p className="preview-disclaimer">
+        <strong>Disclaimer:</strong> This is an AI-generated image for illustration purposes only.
+        Actual product may vary.
+      </p>
     </main>
   );
 }

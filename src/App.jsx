@@ -77,6 +77,7 @@ export default function App() {
     const handleLogout = async () => {
         await logOut();
         setResumeBlume(false);
+        setProfileResume(null);
         clearPersisted();          // wipe saved screens, drafts and scroll spots
         setIsGuest(false);
         setView("landing");
@@ -97,6 +98,10 @@ export default function App() {
 
     // true while a Blume chat is open: the Create tab reopens it instead of the picker
     const [resumeBlume, setResumeBlume] = usePersistentState("resumeBlume", false);
+
+    // Edit Profile / Change Password left open: the Profile tab reopens it instead of the profile page
+    const [profileResume, setProfileResume] = usePersistentState("profileResume", null,
+        { validate: (v) => v === "editProfile" || v === "changePassword" });
 
     // after a reload, never land on a screen whose data is gone
     useEffect(() => {
@@ -131,6 +136,7 @@ export default function App() {
 
     // every nav tap goes through here
     const navigate = (target) => {
+        if (target === "profile" && profileResume) target = profileResume;   // back into Edit Profile
         if (target === "create" && resumeBlume) target = "aiCreate";   // back into the open Blume chat
         if (view === "manualCreate" && hasDraft && target !== "manualCreate") {
             setPendingNav(target);   // ask first
@@ -176,7 +182,7 @@ export default function App() {
                         isGuest={isGuest}
                         likedBouquetIds={likedIds}
                         onOpenLiked={openLikedDesign}
-                        onEdit={() => setView("editProfile")}
+                        onEdit={() => { setProfileResume("editProfile"); setView("editProfile"); }}
                         onLogout={handleLogout}
                         onLogin={() => { setAuthMode("login"); setView("auth"); }}
                         onSignup={() => { setAuthMode("signup"); setView("auth"); }}
@@ -184,12 +190,12 @@ export default function App() {
                 )}
                 {view === "editProfile" && (
                     <EditProfile
-                        onBack={() => setView("profile")}
-                        onChangePassword={() => setView("changePassword")}
+                        onBack={() => { setProfileResume(null); setView("profile"); }}
+                        onChangePassword={() => { setProfileResume("changePassword"); setView("changePassword"); }}
                     />
                 )}
                 {view === "changePassword" && (
-                    <ChangePassword onBack={() => setView("editProfile")} />
+                    <ChangePassword onBack={() => { setProfileResume("editProfile"); setView("editProfile"); }} />
                 )}
 
                 {/* the feed stays mounted (just hidden) while a bouquet opened from it is showing,

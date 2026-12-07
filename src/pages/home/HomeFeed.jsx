@@ -29,7 +29,12 @@ const searchBouquets = (search) => filterBouquets(BOUQUETS, search).filter((b) =
 // hidden: true while a bouquet opened from here is showing. the feed stays mounted so
 // search, filters and hearts survive, and the scroll spot is put back on return
 // scrollToTop: a number App bumps when the Home tab is tapped; each change sends the feed to the top
-export default function HomeFeed({ onOpenBouquet, isGuest = true, onRequireLogin, hidden = false, scrollToTop = 0 }) {
+// isLiked(id) / onToggleLike(id): hearts shared across the app (App's useLikedBouquets), so a like
+// here shows on Bouquet Details and in Profile > Liked Designs
+export default function HomeFeed({
+    onOpenBouquet, isGuest = true, onRequireLogin, hidden = false, scrollToTop = 0,
+    isLiked = () => false, onToggleLike,
+}) {
     // a hidden element (display: none) loses its scroll position, so remember it ourselves
     const feedRef   = useRef(null);
     const scrollTop = useRef(0);
@@ -45,9 +50,8 @@ export default function HomeFeed({ onOpenBouquet, isGuest = true, onRequireLogin
         if (!hidden && feedRef.current) feedRef.current.scrollTop = scrollTop.current;
     }, [hidden]);
 
-    // page owns search and hearts, each component just reads them and reports taps
+    // page owns search; hearts come from App. each component just reads them and reports taps
     const [search, setSearch]           = useState(EMPTY_SEARCH);
-    const [liked, setLiked]             = useState(() => new Set());
     const  [showLogin, setShowLogin]    = useState(false);
     const [showFilter, setShowFilter]   = useState(false);
 
@@ -61,11 +65,7 @@ export default function HomeFeed({ onOpenBouquet, isGuest = true, onRequireLogin
             setShowLogin(true);
             return;
         }
-        setLiked((prev) => {
-            const next = new Set(prev);
-            next.has(id) ? next.delete(id) : next.add(id);
-            return next;
-        });
+        onToggleLike?.(id);
     }
 
     return (
@@ -103,7 +103,7 @@ export default function HomeFeed({ onOpenBouquet, isGuest = true, onRequireLogin
                         <li key={b.id}>
                             <BouquetCard
                                 bouquet={b}
-                                liked={liked.has(b.id)}
+                                liked={isLiked(b.id)}
                                 onToggleLike={toggleLike}
                                 onOpen={onOpenBouquet}
                             />

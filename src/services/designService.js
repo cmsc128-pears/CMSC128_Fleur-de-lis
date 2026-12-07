@@ -9,6 +9,7 @@ import {
   increment,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   where,
 } from "firebase/firestore";
@@ -102,4 +103,33 @@ export async function toggleLikeDesign(uid, designId) {
     }).catch(() => {});
     return true;
   }
+}
+
+// ---------- preset bouquets (bouquets.json) ----------
+// Preset bouquets are not documents in `designs`, so toggleLikeDesign can't like them.
+// Their likes live on the user instead: `users/{uid}.likedBouquets`, an array of ids like "bouquet-004",
+// oldest first. Profile's "Liked Designs" tab shows these alongside liked custom designs.
+
+// Gets the preset bouquet ids this user has liked.
+export async function getLikedBouquetIds(uid) {
+  if (!uid) return [];
+  const snap = await getDoc(doc(db, "users", uid));
+  const ids = snap.exists() ? snap.data().likedBouquets : null;
+  return Array.isArray(ids) ? ids : [];
+}
+
+// Likes (`liked: true`) or unlikes a preset bouquet. Merges, so it works even if the user doc is missing.
+// Needs `likedBouquets` in the allowed fields of isValidUserDoc in firestore.rules.
+export async function setBouquetLiked(uid, bouquetId, liked) {
+  if (!uid || !bouquetId) {
+    throw new Error("Must be logged in to like designs.");
+  }
+  await setDoc(
+    doc(db, "users", uid),
+    {
+      likedBouquets: liked ? arrayUnion(bouquetId) : arrayRemove(bouquetId),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
 }

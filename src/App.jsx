@@ -17,6 +17,7 @@ import "/src/appshared.css";
 import Preview from "./pages/Preview";
 import DetailsForm from "./pages/DetailsForm";
 import DownloadTemplate from "./pages/DownloadTemplate";
+import ConfirmDialog from "./components/ConfirmDialog";
 
 export default function App() {
     // tells which screen we are on
@@ -64,8 +65,22 @@ export default function App() {
         setView("feed");        
     };
 
-    // the finished bouquet; undefined means Preview/Template fall back to the demo data
+    // the finished bouquet & generated preview image shared across Preview and DownloadTemplate
     const [bouquet, setBouquet] = useState(undefined);
+    const [previewImage, setPreviewImage] = useState(null);
+
+    // manual customization: is there a design to lose, and where was the user trying to go?
+    const [hasDraft, setHasDraft] = useState(false);
+    const [pendingNav, setPendingNav] = useState(null);
+
+    // every nav tap goes through here
+    const navigate = (target) => {
+        if (view === "manualCreate" && hasDraft && target !== "manualCreate") {
+            setPendingNav(target);   // ask first
+        } else {
+            setView(target);
+        }
+    };
 
     return (
         <div className="shell">
@@ -131,7 +146,11 @@ export default function App() {
                         isGuest={isGuest}
                         onBack={closeBouquet}
                         onOpenBouquet={openBouquet}
-                        onGetDesign={(b) => { setBouquet(b); setView("preview"); }}
+                        onGetDesign={(b) => {
+                            setBouquet(b);
+                            setPreviewImage(b?.image || null);
+                            setView("preview");
+                        }}
                         onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
                     />
                 )}
@@ -146,7 +165,12 @@ export default function App() {
                 {view === "manualCreate" && (
                     <ManualCustomization
                         isGuest={isGuest}
-                        onFinish={(items) => { setBouquet(items); setView("preview"); }}
+                        onProgressChange={setHasDraft}
+                        onFinish={(items) => {
+                            setBouquet(items);
+                            setPreviewImage(null);
+                            setView("preview");
+                        }}
                     />
                 )}
 
@@ -154,14 +178,22 @@ export default function App() {
                 {view === "aiCreate" && (
                     <CreateWithBlume
                         isGuest={isGuest}
-                        onFinish={(items) => { setBouquet(items); setView("preview"); }}
+                        onFinish={(payload) => {
+                            setBouquet(payload);
+                            setPreviewImage(payload?.imageUrl || null);
+                            setView("preview");
+                        }}
                     />
                 )}
                 
                 {view === "preview" && (
-                    <Preview 
-                    //bouquet={bouquet} ignore this, use hardcode data instead 
-                    onDownloadWithDetails={() => setView("details")} />
+                    <Preview
+                        bouquet={bouquet}
+                        imageSrc={previewImage}
+                        isGuest={isGuest}
+                        onImageReady={setPreviewImage}
+                        onDownloadWithDetails={() => setView("details")}
+                    />
                 )}
 
                 {view === "details" && (
@@ -173,13 +205,27 @@ export default function App() {
                 )}
                 
                 {view === "template" && (
-                    <DownloadTemplate 
-                    //bouquet={bouquet} ignore this, use hardcode data instead
-                    details={orderDetails} onBack={() => setView("details")} />
+                    <DownloadTemplate
+                        bouquet={bouquet}
+                        imageSrc={previewImage}
+                        details={orderDetails}
+                        onBack={() => setView("details")}
+                    />
                 )}
             </div>
 
-            <BottomNav view={navView} onNavigate={setView} />
+            {pendingNav && (
+                <ConfirmDialog
+                    title="Leave without finishing?"
+                    message="Your bouquet design will be lost if you leave now."
+                    confirmLabel="Discard bouquet"
+                    cancelLabel="Keep designing"
+                    onConfirm={() => { setView(pendingNav); setPendingNav(null); }}
+                    onCancel={() => setPendingNav(null)}
+                />
+            )}
+
+            <BottomNav view={navView} onNavigate={navigate} />
         </div>
     );
 }

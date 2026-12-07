@@ -2,7 +2,7 @@
   "_documentation": {
     "file": "fillers.json",
     "purpose": "Filler flowers and foliage used to complete a bouquet (gypso, eucalyptus, and so on).",
-    "lastUpdated": "2026-11-20",
+    "lastUpdated": "2026-12-07",
     "conventions": [
       "Top level is an object with two keys: `_documentation` (this block, ignored by the app) and `items` (the array of records the app reads).",
       "Prices are in Philippine pesos (PHP), stored as plain numbers with no currency symbol.",
@@ -20,6 +20,7 @@
       "type": "string or null. `fresh` or `dried`. Not filled in yet.",
       "origin": "string or null. `imported` or `local`.",
       "color": "array of strings. Colors the shop stocks, lowercase (for example, red, pink, white). Three common colors per item were added as a starting point, not confirmed stock. Replace them with the shop's actual stocked colors. Used by the designer's color search.",
+      "colorStock": "object. Color mapped to its stock flag for that color: 1 = in stock, 0 = out of stock. Every color in `color` has an entry. Used with the color pickers so a single color can be sold out without hiding the whole item. Starts at 1 for every color (except items already out of stock) until the shop confirms real stock.",
       "occasion": "array of up to 4 strings: up to 3 main occasions, plus `just-because` where the flower suits casual, everyday affection. Allowed values: anniversary, birthday, graduation, valentines, mothers-day, wedding, undas, funeral, get-well, congratulations, housewarming, just-because.",
       "mood": "array of up to 3 strings. Allowed values: romantic, loving, sweet, passionate, elegant, graceful, cheerful, happy, playful, hopeful, grateful, peaceful, solemn, respectful, welcoming, joyful, fresh, warm, sentimental.",
       "bundleSize": "integer or null. Stems per bundle. Unknown for all fillers so far.",
@@ -58,6 +59,11 @@
         "yellow",
         "white"
       ],
+      "colorStock": {
+        "green": 1,
+        "yellow": 1,
+        "white": 1
+      },
       "occasion": [
         "birthday",
         "anniversary",
@@ -87,6 +93,11 @@
         "pink",
         "blue"
       ],
+      "colorStock": {
+        "white": 1,
+        "pink": 1,
+        "blue": 1
+      },
       "occasion": [
         "wedding",
         "anniversary",
@@ -120,6 +131,11 @@
         "pink",
         "purple"
       ],
+      "colorStock": {
+        "white": 0,
+        "pink": 0,
+        "purple": 0
+      },
       "occasion": [
         "birthday",
         "graduation",
@@ -153,6 +169,11 @@
         "purple",
         "pink"
       ],
+      "colorStock": {
+        "white": 1,
+        "purple": 1,
+        "pink": 1
+      },
       "occasion": [
         "undas",
         "funeral",
@@ -187,6 +208,11 @@
         "orange",
         "green"
       ],
+      "colorStock": {
+        "yellow": 1,
+        "orange": 1,
+        "green": 1
+      },
       "occasion": [
         "undas",
         "graduation",
@@ -221,6 +247,11 @@
         "white",
         "pink"
       ],
+      "colorStock": {
+        "purple": 1,
+        "white": 1,
+        "pink": 1
+      },
       "occasion": [
         "valentines",
         "anniversary",
@@ -253,6 +284,11 @@
         "yellow",
         "green"
       ],
+      "colorStock": {
+        "white": 1,
+        "yellow": 1,
+        "green": 1
+      },
       "occasion": [
         "birthday",
         "get-well",
@@ -286,6 +322,11 @@
         "pink",
         "green"
       ],
+      "colorStock": {
+        "white": 1,
+        "pink": 1,
+        "green": 1
+      },
       "occasion": [
         "wedding",
         "birthday",
@@ -318,6 +359,11 @@
         "silver",
         "blue"
       ],
+      "colorStock": {
+        "green": 1,
+        "silver": 1,
+        "blue": 1
+      },
       "occasion": [
         "wedding",
         "housewarming",

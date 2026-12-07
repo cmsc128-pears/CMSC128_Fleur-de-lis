@@ -2,7 +2,7 @@
   "_documentation": {
     "file": "bouquets.json",
     "purpose": "Preset bouquet prices by number of pieces, by size, or as a single fixed price.",
-    "lastUpdated": "2026-11-16",
+    "lastUpdated": "2026-12-07",
     "conventions": [
       "Top level is an object with two keys: `_documentation` (this block, ignored by the app) and `items` (the array of records the app reads).",
       "Prices are in Philippine pesos (PHP), stored as plain numbers with no currency symbol.",
@@ -14,26 +14,32 @@
     "fields": {
       "id": "string. Unique id, format `bouquet-###`.",
       "image": "string. Image path (see conventions).",
-      "name": "string. Display name.",
       "tierType": "string. `pcs` if tiers are by piece count, `size` if tiers are by size label, `fixed` if the bouquet has one price only.",
       "tiers": "array. Each tier is {pcs, price} when tierType is `pcs` (1, 3, 6, 12, 24, 36 pieces; a bouquet may offer only some of these), {size, price} when tierType is `size` (extra small, small, medium, large), or a single {price} when tierType is `fixed`.",
       "active": "boolean. `false` hides the item from the app (unfinished entries or placeholders). Inactive items stay in the file.",
       "description": "string. Free text, may be empty. Use it to say what is included (for example, a stuffed toy).",
-      "type": "array of strings or null. Only set for bouquets made of non-fresh flowers. Allowed values: preserved, artificial, dried. Null for all other bouquets. Bouquet-012 is one product that can be made with any of the three, so it lists all three."
+      "type": "array of strings or null. Only set for bouquets made of non-fresh flowers. Allowed values: preserved, artificial, dried. Null for all other bouquets.",
+      "occasion": "array of up to 4 strings: up to 3 main occasions, plus `just-because` where the bouquet suits casual, everyday affection. Same allowed values as flowers.json: anniversary, birthday, graduation, valentines, mothers-day, wedding, undas, funeral, get-well, congratulations, housewarming, just-because.",
+      "mood": "array of up to 3 strings. Same allowed values as flowers.json: romantic, loving, sweet, passionate, elegant, graceful, cheerful, happy, playful, hopeful, grateful, peaceful, solemn, respectful, welcoming, joyful, fresh, warm, sentimental.",
+      "color": "array of strings. Colors the shop offers for this bouquet, lowercase (for example, red, pink, white). Three common colors per item were added as a starting point, not confirmed stock. Replace them with the shop's actual colors.",
+      "flowers": "array of strings. The focal flowers in the bouquet, as lowercase hyphenated names. Names match the entries in flowers.json (for example, `local-rose` for Local Rose, `stargazer` for Stargazer, `colored-mum` for Colored Mum), so the home feed's Flower Variations filter lists them. A flower with no flowers.json entry (for example, `lisianthus`) uses its plain name.",
+      "fillers": "array of strings or omitted. Fillers, accents and greenery in the bouquet, lowercase with hyphens, with colors and Latin names dropped (for example, `eucalyptus`). Bouquets with no fillers recorded leave this field out."
     },
     "notes": [
       "Tier prices are for the finished preset bouquet. They are separate from the per-stem prices in flowers.json, which are used when a customer designs their own bouquet.",
       "African and Indian are assumed to be rose varieties.",
       "Fixed-price bouquets have exactly one tier, {price}. The number of pieces is not recorded for them.",
-      "Single Rose (Fresh) and Single Rose (Wooden) are assumed to be two separate products at the same price, 150 each, in a simple wrap.",
-      "The preserved/artificial/dried bouquet is one product at 3000 that includes a stuffed toy. The toy size is not recorded and is not linked to addons.json."
+      "Occasion, mood, and color for rose and carnation bouquets are copied from the matching entry in flowers.json. African Rose and Indian Rose have no flowers.json entry, so they use the general rose values.",
+      "Occasion, mood, and color for bouquet-007 to bouquet-010 are PLACEHOLDERS for testing. Replace them with the shop's real data.",
+      "Flowers and fillers for bouquet-001 to bouquet-005, bouquet-007, bouquet-009, and bouquet-010 come from the shop's 8 flower lists, in that order: Focal Flowers go in `flowers`, Fillers & Greenery go in `fillers`, both in the order the list gives them.",
+      "The lists name roses by color and style, not by variety, so they were matched to flowers.json entries by guess: `cagayan-rose` (Roses), `local-rose` (Hot-Pink), `china-rose` (Cream, Cream-White, and Pale Lavender), and `ecuadorian-rose` (Garden, Mauve-Pink, and Lavender). Replace the guesses with the real varieties.",
+      "Bouquet-006 and bouquet-008 have no flower list, so their `flowers` are placeholders (`indian-rose`, `wooden-flower`) and they have no `fillers`."
     ]
   },
   "items": [
     {
       "id": "bouquet-001",
-      "image": "/images/bouquets/local-rose.png",
-      "name": "Local Rose Bouquet",
+      "image": "/images/bouquets/bouquet-001.png",
       "description": "",
       "type": null,
       "tierType": "pcs",
@@ -59,12 +65,33 @@
           "price": 5499
         }
       ],
+      "occasion": [
+        "valentines",
+        "anniversary",
+        "birthday",
+        "just-because"
+      ],
+      "mood": [
+        "romantic",
+        "loving",
+        "sweet"
+      ],
+      "color": [
+        "red",
+        "pink",
+        "white"
+      ],
+      "flowers": [
+        "china-rose", "ecuadorian-rose", "lisianthus"
+      ],
+      "fillers": [
+        "chamomile", "aster", "gypsophila", "eucalyptus"
+      ],
       "active": true
     },
     {
       "id": "bouquet-002",
-      "image": "/images/bouquets/china-rose.png",
-      "name": "China Rose Bouquet",
+      "image": "/images/bouquets/bouquet-002.png",
       "description": "",
       "type": null,
       "tierType": "pcs",
@@ -90,12 +117,32 @@
           "price": 7500
         }
       ],
+      "occasion": [
+        "valentines",
+        "anniversary",
+        "birthday"
+      ],
+      "mood": [
+        "romantic",
+        "passionate",
+        "elegant"
+      ],
+      "color": [
+        "red",
+        "pink",
+        "white"
+      ],
+      "flowers": [
+        "cagayan-rose", "carnation", "lisianthus", "rosebud"
+      ],
+      "fillers": [
+        "matthiola", "red-hypericum-berries", "eucalyptus"
+      ],
       "active": true
     },
     {
       "id": "bouquet-003",
-      "image": "/images/bouquets/ecuadorian-rose.png",
-      "name": "Ecuadorian Rose Bouquet",
+      "image": "/images/bouquets/bouquet-003.png",
       "description": "",
       "type": null,
       "tierType": "pcs",
@@ -121,12 +168,32 @@
           "price": 14199
         }
       ],
+      "occasion": [
+        "anniversary",
+        "valentines",
+        "wedding"
+      ],
+      "mood": [
+        "romantic",
+        "passionate",
+        "elegant"
+      ],
+      "color": [
+        "red",
+        "pink",
+        "white"
+      ],
+      "flowers": [
+        "ecuadorian-rose", "phalaenopsis-orchid", "lisianthus", "carnation", "tulip"
+      ],
+      "fillers": [
+        "matthiola", "ming-fern"
+      ],
       "active": true
     },
     {
       "id": "bouquet-004",
-      "image": "/images/bouquets/carnation.png",
-      "name": "Carnation Bouquet",
+      "image": "/images/bouquets/bouquet-004.png",
       "description": "",
       "type": null,
       "tierType": "pcs",
@@ -152,12 +219,33 @@
           "price": 3599
         }
       ],
+      "occasion": [
+        "mothers-day",
+        "undas",
+        "birthday",
+        "just-because"
+      ],
+      "mood": [
+        "grateful",
+        "loving",
+        "solemn"
+      ],
+      "color": [
+        "red",
+        "pink",
+        "white"
+      ],
+      "flowers": [
+        "local-rose", "stargazer", "lisianthus", "carnation"
+      ],
+      "fillers": [
+        "gladiolus", "matthiola", "eucalyptus"
+      ],
       "active": true
     },
     {
       "id": "bouquet-005",
-      "image": "/images/bouquets/african-rose.png",
-      "name": "African Rose Bouquet",
+      "image": "/images/bouquets/bouquet-005.png",
       "description": "",
       "type": null,
       "tierType": "pcs",
@@ -183,12 +271,33 @@
           "price": 6999
         }
       ],
+      "occasion": [
+        "valentines",
+        "anniversary",
+        "birthday",
+        "just-because"
+      ],
+      "mood": [
+        "romantic",
+        "loving",
+        "sweet"
+      ],
+      "color": [
+        "red",
+        "pink",
+        "white"
+      ],
+      "flowers": [
+        "ecuadorian-rose", "phalaenopsis-orchid", "lisianthus", "tulip"
+      ],
+      "fillers": [
+        "snapdragon", "ming-fern"
+      ],
       "active": true
     },
     {
       "id": "bouquet-006",
-      "image": "/images/bouquets/indian-rose.png",
-      "name": "Indian Rose Bouquet",
+      "image": "/images/bouquets/bouquet-006.png",
       "description": "",
       "type": null,
       "tierType": "pcs",
@@ -214,12 +323,30 @@
           "price": 3999
         }
       ],
+      "occasion": [
+        "valentines",
+        "anniversary",
+        "birthday",
+        "just-because"
+      ],
+      "mood": [
+        "romantic",
+        "loving",
+        "sweet"
+      ],
+      "color": [
+        "red",
+        "pink",
+        "white"
+      ],
+      "flowers": [
+        "indian-rose"
+      ],
       "active": true
     },
     {
       "id": "bouquet-007",
-      "image": "/images/bouquets/mix-flowers.png",
-      "name": "Mix Flowers Bouquet",
+      "image": "/images/bouquets/bouquet-007.png",
       "description": "",
       "type": null,
       "tierType": "size",
@@ -241,12 +368,33 @@
           "price": 4999
         }
       ],
+      "occasion": [
+        "birthday",
+        "anniversary",
+        "mothers-day",
+        "just-because"
+      ],
+      "mood": [
+        "cheerful",
+        "sweet",
+        "joyful"
+      ],
+      "color": [
+        "pink",
+        "white",
+        "yellow"
+      ],
+      "flowers": [
+        "china-rose", "chrysanthemum", "colored-mum"
+      ],
+      "fillers": [
+        "aster", "anahaw"
+      ],
       "active": true
     },
     {
       "id": "bouquet-008",
-      "image": "/images/bouquets/wooden-flowers.png",
-      "name": "Wooden Flowers Bouquet",
+      "image": "/images/bouquets/bouquet-008.png",
       "description": "",
       "type": null,
       "tierType": "pcs",
@@ -260,12 +408,30 @@
           "price": 1500
         }
       ],
+      "occasion": [
+        "valentines",
+        "anniversary",
+        "birthday",
+        "just-because"
+      ],
+      "mood": [
+        "romantic",
+        "sentimental",
+        "sweet"
+      ],
+      "color": [
+        "red",
+        "pink",
+        "white"
+      ],
+      "flowers": [
+        "wooden-flower"
+      ],
       "active": true
     },
     {
       "id": "bouquet-009",
-      "image": "/images/bouquets/fuzzy-wire.png",
-      "name": "Fuzzy Wire Bouquet",
+      "image": "/images/bouquets/bouquet-009.png",
       "description": "",
       "type": null,
       "tierType": "fixed",
@@ -274,12 +440,33 @@
           "price": 2000
         }
       ],
+      "occasion": [
+        "birthday",
+        "graduation",
+        "valentines",
+        "just-because"
+      ],
+      "mood": [
+        "playful",
+        "sweet",
+        "cheerful"
+      ],
+      "color": [
+        "red",
+        "pink",
+        "white"
+      ],
+      "flowers": [
+        "ecuadorian-rose", "hydrangea", "clematis", "lisianthus"
+      ],
+      "fillers": [
+        "matthiola", "queen-annes-lace", "bupleurum"
+      ],
       "active": true
     },
     {
       "id": "bouquet-010",
-      "image": "/images/bouquets/single-rose-fresh.png",
-      "name": "Single Rose (Fresh)",
+      "image": "/images/bouquets/bouquet-010.png",
       "description": "A single fresh rose in a simple wrap.",
       "type": null,
       "tierType": "pcs",
@@ -289,38 +476,26 @@
           "price": 150
         }
       ],
-      "active": true
-    },
-    {
-      "id": "bouquet-011",
-      "image": "/images/bouquets/single-rose-wooden.png",
-      "name": "Single Rose (Wooden)",
-      "description": "A single wooden rose in a simple wrap.",
-      "type": null,
-      "tierType": "pcs",
-      "tiers": [
-        {
-          "pcs": 1,
-          "price": 150
-        }
+      "occasion": [
+        "valentines",
+        "anniversary",
+        "just-because"
       ],
-      "active": true
-    },
-    {
-      "id": "bouquet-012",
-      "image": "/images/bouquets/preserved-with-toy.png",
-      "name": "Preserved/Artificial/Dried Flowers with Stuffed Toy",
-      "description": "Comes with a stuffed toy.",
-      "type": [
-        "preserved",
-        "artificial",
-        "dried"
+      "mood": [
+        "romantic",
+        "loving",
+        "sweet"
       ],
-      "tierType": "fixed",
-      "tiers": [
-        {
-          "price": 3000
-        }
+      "color": [
+        "red",
+        "pink",
+        "white"
+      ],
+      "flowers": [
+        "chrysanthemum", "china-rose", "gerbera", "carnation", "lisianthus"
+      ],
+      "fillers": [
+        "gypsophila", "eucalyptus"
       ],
       "active": true
     }

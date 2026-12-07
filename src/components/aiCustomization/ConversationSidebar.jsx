@@ -1,6 +1,6 @@
 // ConversationSidebar.jsx — slide-over drawer to start or switch between Blume conversations
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import blumeAvatar from "../../assets/images/blume.png";
 import "./ConversationSidebar.css";
@@ -23,15 +23,26 @@ export default function ConversationSidebar({
   isGalleryActive = false,
   nowMs,
   onSelect,
+  onDelete,
   onNewConversation,
   onOpenGallery,
   onClose,
 }) {
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
+  const handleClose = () => {
+    setConfirmDeleteId(null);
+    onClose();
+  };
+
   // Close on Escape key
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        setConfirmDeleteId(null);
+        onClose();
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -52,7 +63,7 @@ export default function ConversationSidebar({
         type="button"
         className="convo-sidebar-backdrop"
         aria-label="Close conversations"
-        onClick={onClose}
+        onClick={handleClose}
       />
 
       {/* slide-in panel */}
@@ -65,7 +76,7 @@ export default function ConversationSidebar({
           <button
             type="button"
             className="convo-sidebar-close"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close sidebar"
           >
             ✕
@@ -79,7 +90,7 @@ export default function ConversationSidebar({
             className="convo-sidebar-new-btn"
             onClick={() => {
               onNewConversation();
-              onClose();
+              handleClose();
             }}
           >
             + New Conversation
@@ -90,7 +101,7 @@ export default function ConversationSidebar({
             className={`convo-sidebar-gallery-btn${isGalleryActive ? " is-active" : ""}`}
             onClick={() => {
               onOpenGallery?.();
-              onClose();
+              handleClose();
             }}
           >
             Gallery
@@ -103,23 +114,84 @@ export default function ConversationSidebar({
         <ul className="convo-sidebar-list">
           {conversations.map((convo) => {
             const isActive = convo.id === activeId;
+            const isConfirming = confirmDeleteId === convo.id;
 
             return (
-              <li key={convo.id}>
-                <button
-                  type="button"
-                  className={`convo-sidebar-item${isActive ? " is-active" : ""}`}
-                  aria-current={isActive ? "true" : undefined}
-                  onClick={() => {
-                    onSelect(convo.id);
-                    onClose();
-                  }}
-                >
-                  <span className="convo-sidebar-item-title">{convo.title}</span>
-                  <span className="convo-sidebar-item-age">
-                    {formatShortAge(convo.updatedAt, nowMs)}
-                  </span>
-                </button>
+              <li
+                key={convo.id}
+                className={`convo-sidebar-row${isActive ? " is-active" : ""}${
+                  isConfirming ? " is-confirming" : ""
+                }`}
+              >
+                {isConfirming ? (
+                  <div className="convo-sidebar-confirm">
+                    <span className="convo-sidebar-confirm-text">Delete chat?</span>
+                    <div className="convo-sidebar-confirm-actions">
+                      <button
+                        type="button"
+                        className="convo-sidebar-confirm-cancel"
+                        onClick={() => setConfirmDeleteId(null)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="convo-sidebar-confirm-delete"
+                        onClick={() => {
+                          setConfirmDeleteId(null);
+                          onDelete?.(convo.id);
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="convo-sidebar-item"
+                      aria-current={isActive ? "true" : undefined}
+                      onClick={() => {
+                        onSelect(convo.id);
+                        handleClose();
+                      }}
+                    >
+                      <span className="convo-sidebar-item-title">{convo.title}</span>
+                      <span className="convo-sidebar-item-age">
+                        {formatShortAge(convo.updatedAt, nowMs)}
+                      </span>
+                    </button>
+
+                    {onDelete && (
+                      <button
+                        type="button"
+                        className="convo-sidebar-delete-btn"
+                        aria-label={`Delete ${convo.title}`}
+                        title="Delete conversation"
+                        onClick={() => setConfirmDeleteId(convo.id)}
+                      >
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <polyline points="3 6 5 6 21 6" />
+                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                          <path d="M10 11v6" />
+                          <path d="M14 11v6" />
+                          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                        </svg>
+                      </button>
+                    )}
+                  </>
+                )}
               </li>
             );
           })}

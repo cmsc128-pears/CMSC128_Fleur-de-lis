@@ -63,6 +63,51 @@ function ColorPill({ item, onChange }) {
     );
 }
 
+// tiers (add-on chocolates): [{ pcs | size, price }]. same key/label rules as the item drawer
+const tierKey = (t) => String(t.pcs ?? t.size ?? "");
+const tierLabel = (t) => (t.pcs != null ? `${t.pcs} pcs` : capitalize(String(t.size ?? "")));
+
+// the item's chosen tier, in the same pill as the color. a dropdown when there is more than one tier.
+// picking one hands back everything that changes with it: the tier key (stored in selectedColor), its price and its label
+function TierPill({ item, onChange }) {
+    const tiers = item.tiers ?? [];
+    const current = tiers.find((t) => tierKey(t) === item.selectedColor) ?? tiers[0];
+    if (!current) return null;
+
+    const pick = (t) => onChange({ selectedColor: tierKey(t), price: t.price, tier: tierLabel(t) });
+
+    if (tiers.length < 2) {
+        return (
+            <span className="basket-color">
+                <span className="basket-color__name">{tierLabel(current)}</span>
+            </span>
+        );
+    }
+
+    return (
+        <label className="basket-color">
+            <span className="basket-color__name">{tierLabel(current)}</span>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+            </svg>
+            <select
+                className="basket-color__select"
+                aria-label={`Tier for ${item.name}`}
+                value={tierKey(current)}
+                onChange={(e) => {
+                    const next = tiers.find((t) => tierKey(t) === e.target.value);
+                    if (next) pick(next);
+                }}
+            >
+                {tiers.map((t) => (
+                    <option key={tierKey(t)} value={tierKey(t)}>{tierLabel(t)}</option>
+                ))}
+            </select>
+        </label>
+    );
+}
+
 // minus at 1 removes the item
 function QtyStepper({ item, qty, onChange, onRemove }) {
     return (
@@ -92,8 +137,9 @@ function QtyStepper({ item, qty, onChange, onRemove }) {
 // items: the draft's items, { flowers: [], fillers: [], wrapper: [], addOns: [] }
 // onOpenItem(key, item): tapping an image opens that item's drawer
 // onChangeQty(key, item, qty) / onChangeColor(key, item, color)
+// onChangeTier(key, item, patch): for tiered add-ons (chocolates). patch = { selectedColor, price, tier } to merge into the item
 // onRemove(key, item): the parent decides whether to ask "are you sure?" first
-export default function BouquetBasket({ items, onOpenItem, onChangeQty, onChangeColor, onRemove }) {
+export default function BouquetBasket({ items, onOpenItem, onChangeQty, onChangeColor, onChangeTier, onRemove }) {
     return (
         <section className="basket" aria-label="My Bouquet Basket">
             <header className="basket__head">
@@ -127,10 +173,17 @@ export default function BouquetBasket({ items, onOpenItem, onChangeQty, onChange
 
                                                 <div className="basket-item__info">
                                                     <p className="basket-item__name">{item.name}</p>
-                                                    <ColorPill
-                                                        item={item}
-                                                        onChange={(color) => onChangeColor(key, item, color)}
-                                                    />
+                                                    {item.tiers?.length > 0 ? (
+                                                        <TierPill
+                                                            item={item}
+                                                            onChange={(patch) => onChangeTier(key, item, patch)}
+                                                        />
+                                                    ) : (
+                                                        <ColorPill
+                                                            item={item}
+                                                            onChange={(color) => onChangeColor(key, item, color)}
+                                                        />
+                                                    )}
                                                 </div>
 
                                                 <div className="basket-item__side">

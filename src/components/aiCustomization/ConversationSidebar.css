@@ -151,11 +151,35 @@
   display: none;
 }
 
-.convo-sidebar-item {
-  width: 100%;
-  padding: 9px var(--SPACE-2);
-  border: 0;
+.convo-sidebar-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   border-radius: var(--RADIUS-SM);
+  transition: background 140ms ease;
+}
+
+.convo-sidebar-row:hover {
+  background: color-mix(in srgb, var(--COLOR-GREEN-SOFT) 32%, transparent);
+}
+
+.convo-sidebar-row.is-active {
+  background: color-mix(in srgb, var(--COLOR-GREEN-SOFT) 60%, transparent);
+}
+
+.convo-sidebar-row.is-active .convo-sidebar-item {
+  font-weight: 500;
+}
+
+.convo-sidebar-row.is-confirming {
+  background: color-mix(in srgb, var(--COLOR-PINK-SOFT) 35%, transparent);
+}
+
+.convo-sidebar-item {
+  flex: 1;
+  min-width: 0;
+  padding: 9px var(--SPACE-1) 9px var(--SPACE-2);
+  border: 0;
   background: transparent;
   color: var(--COLOR-TEXT);
   font-family: var(--FONT-BODY);
@@ -165,16 +189,6 @@
   justify-content: space-between;
   gap: var(--SPACE-2);
   cursor: pointer;
-  transition: background 140ms ease;
-}
-
-.convo-sidebar-item:hover {
-  background: color-mix(in srgb, var(--COLOR-GREEN-SOFT) 32%, transparent);
-}
-
-.convo-sidebar-item.is-active {
-  background: color-mix(in srgb, var(--COLOR-GREEN-SOFT) 60%, transparent);
-  font-weight: 500;
 }
 
 .convo-sidebar-item-title {
@@ -191,4 +205,70 @@
   flex-shrink: 0;
   font-size: var(--FONT-SIZE-CAPTION);
   color: var(--COLOR-TEXT-MUTED);
+}
+
+.convo-sidebar-delete-btn {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: var(--RADIUS-FULL);
+  background: transparent;
+  color: var(--COLOR-TEXT-MUTED);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: color 140ms ease, background 140ms ease, opacity 140ms ease;
+}
+
+.convo-sidebar-delete-btn:hover {
+  opacity: 1;
+  color: #b42318;
+  background: color-mix(in srgb, #b42318 12%, transparent);
+}
+
+.convo-sidebar-confirm {
+  width: 100%;
+  padding: 7px var(--SPACE-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--SPACE-2);
+}
+
+.convo-sidebar-confirm-text {
+  font-size: var(--FONT-SIZE-CAPTION);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  color: var(--COLOR-BROWN);
+}
+
+.convo-sidebar-confirm-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.convo-sidebar-confirm-cancel,
+.convo-sidebar-confirm-delete {
+  padding: 4px 10px;
+  border-radius: var(--RADIUS-FULL);
+  font-family: var(--FONT-BODY);
+  font-size: var(--FONT-SIZE-CAPTION);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  cursor: pointer;
+}
+
+.convo-sidebar-confirm-cancel {
+  border: 1px solid var(--COLOR-BORDER);
+  background: var(--COLOR-BG);
+  color: var(--COLOR-TEXT);
+}
+
+.convo-sidebar-confirm-delete {
+  border: 0;
+  background: #b42318;
+  color: #ffffff;
 }

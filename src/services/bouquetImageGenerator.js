@@ -171,7 +171,7 @@ export function buildBouquetImagePrompt(draftBouquet = {}) {
   const addOnList = sortByName(addOns).map(describeAddOn).join(", plus ");
 
   const bloomsText = flowerList
-    ? `with ${totalStems} main focal stems in exact proportion: ${flowerList}`
+    ? `containing strictly ${totalStems} main focal flower stems total — count them carefully: ${flowerList}, with no extra unrequested focal blooms beyond those exact stem counts`
     : "featuring fresh pastel roses and mixed seasonal blooms";
   const fillersText = fillerList
     ? `, generously filled and richly framed with ample, abundant layers of ${fillerList} tucked densely between and arching softly above every bloom for lush boutique volume`

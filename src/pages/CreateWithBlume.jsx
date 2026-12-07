@@ -293,27 +293,26 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       }));
     }
 
-    const turn = await getGuidedBlumeTurn({
-      userText: promptText,
-      previousInteractionId: prevInteractionId,
-    });
+    try {
+      const turn = await getGuidedBlumeTurn({
+        userText: promptText,
+        previousInteractionId: prevInteractionId,
+      });
 
-    const botMsg =
-      turn.readyForSummary && turn.summary
-        ? { id: nextMsgId("b"), sender: "blume", type: "summary", summary: turn.summary }
-        : {
-            id: nextMsgId("b"),
-            sender: "blume",
-            type: "text",
-            text: turn.replyText,
-            isError: !turn.ok,
-            retryable: Boolean(turn.retryable),
-            retryPrompt: promptText,
-          };
+      const botMsg =
+        turn.readyForSummary && turn.summary
+          ? { id: nextMsgId("b"), sender: "blume", type: "summary", summary: turn.summary }
+          : {
+              id: nextMsgId("b"),
+              sender: "blume",
+              type: "text",
+              text: turn.replyText,
+              isError: !turn.ok,
+              retryable: Boolean(turn.retryable),
+              retryPrompt: promptText,
+            };
 
-    updateConvo(
-      targetId,
-      (c) => ({
+      updateConvo(targetId, (c) => ({
         ...c,
         title: turn.suggestedTitle || c.title,
         messages: [...c.messages, botMsg],
@@ -321,10 +320,28 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
         interactionId: turn.nextInteractionId,
         pendingSummary: turn.readyForSummary ? turn.summary : c.pendingSummary,
         updatedAt: Date.now(),
-      }),
-      true
-    );
-    setIsTyping(false);
+      }));
+    } catch (err) {
+      console.error("[CreateWithBlume] Consultant turn failed:", err);
+      updateConvo(targetId, (c) => ({
+        ...c,
+        messages: [
+          ...c.messages,
+          {
+            id: nextMsgId("b"),
+            sender: "blume",
+            type: "text",
+            text: "Blume had a quick hiccup 🌸 Tap **Try again** in a moment!",
+            isError: true,
+            retryable: true,
+            retryPrompt: promptText,
+          },
+        ],
+        updatedAt: Date.now(),
+      }));
+    } finally {
+      setIsTyping(false);
+    }
   };
 
   // Sends a message through Gemini, or generates a real SiliconFlow preview when confirming "Yes"
@@ -347,7 +364,11 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       true
     );
 
-    if (activeConvo.pendingSummary && /^yes\b/i.test(trimmed)) {
+    const lastMsg = activeConvo.messages[activeConvo.messages.length - 1];
+    const isAwaitingImageConfirm =
+      Boolean(activeConvo.pendingSummary) && lastMsg?.type === "summary";
+
+    if (isAwaitingImageConfirm && /^yes\b/i.test(trimmed)) {
       await requestBouquetPreview(targetId, activeConvo.pendingSummary);
       return;
     }

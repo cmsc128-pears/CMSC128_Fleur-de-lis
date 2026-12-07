@@ -20,12 +20,28 @@ const GEMINI_MODELS = [
 const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
 const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
+// Safely loads the live Firestore catalog once per request (cached in inventoryService)
+async function loadInventorySafe() {
+  try {
+    const inv = await getAllInventory();
+    return {
+      flowers: inv?.flowers || [],
+      fillers: inv?.fillers || [],
+      wrappers: inv?.wrappers || [],
+      addons: inv?.addons || [],
+    };
+  } catch (err) {
+    console.warn("[blumeService] Inventory load failed:", err?.message);
+    return { flowers: [], fillers: [], wrappers: [], addons: [] };
+  }
+}
+
 // ---------- user picks formatter ----------
 
 // Summarizes current bouquet items and estimated total for Blume's context
-export function formatUserPicks(draftBouquet = {}, currentStep = 1) {
+export function formatUserPicks(draftBouquet = {}, currentStep = 1, inventory = null) {
   const items = draftBouquet?.items || {};
-  const catalogFlowers = getAllInventory().flowers;
+  const catalogFlowers = inventory?.flowers || [];
 
   const flowers = (items.flowers || [])
     .map((f) => {
@@ -91,15 +107,18 @@ export function formatUserPicks(draftBouquet = {}, currentStep = 1) {
 // ---------- system prompt builder ----------
 
 // Combines Blume's compact florist personality, restraints, user picks, and shop catalog
-function buildSystemPrompt(draftBouquet, currentStep) {
-  const picks = formatUserPicks(draftBouquet, currentStep);
-  const { flowers, fillers, wrappers, addons } = getAllInventory();
+function buildSystemPrompt(draftBouquet, currentStep, inventory) {
+  const picks = formatUserPicks(draftBouquet, currentStep, inventory);
+  const { flowers, fillers, wrappers, addons } = inventory;
 
   const flowerList = flowers
-    .map((f) => `${f.name} (₱${f.price ?? "bundle"}, colors: ${f.color?.join("/")}, meaning: ${f.description})`)
+    .map((f) => {
+      const colors = Array.isArray(f.color) ? f.color.join("/") : f.color || "";
+      return `${f.name} (₱${f.price ?? "bundle"}, colors: ${colors}, meaning: ${f.description})`;
+    })
     .join("; ");
   const fillerList = fillers.map((f) => `${f.name} (${f.description})`).join("; ");
-  const wrapperList = wrappers.map((w) => `${w.color} ${w.name}`).join(", ");
+  const wrapperList = wrappers.map((w) => `${w.color || ""} ${w.name}`.trim()).join(", ");
   const addonList = addons.map((a) => `${a.name} (₱${a.price ?? "TBD"})`).join(", ");
 
   return [
@@ -144,8 +163,8 @@ function classifyError(error) {
 }
 
 // Finds a quick catalog match so offline/busy replies can still be helpful
-function findCatalogTip(userText) {
-  const { flowers, fillers } = getAllInventory();
+function findCatalogTip(userText, inventory) {
+  const { flowers = [], fillers = [] } = inventory || {};
   const match = [...flowers, ...fillers].find((item) =>
     userText.toLowerCase().includes(item.name.toLowerCase())
   );
@@ -153,8 +172,8 @@ function findCatalogTip(userText) {
 }
 
 // Builds a clear, in-character error response so the user always knows Blume's status
-function buildErrorResponse(errorCode, userText, picks, previousInteractionId) {
-  const catalogTip = findCatalogTip(userText);
+function buildErrorResponse(errorCode, userText, picks, previousInteractionId, inventory) {
+  const catalogTip = findCatalogTip(userText, inventory);
 
   const replies = {
     no_key: {
@@ -204,17 +223,18 @@ export async function getBlumeResponse({
   currentStep,
   previousInteractionId,
 }) {
-  const picks = formatUserPicks(draftBouquet, currentStep);
+  const inventory = await loadInventorySafe();
+  const picks = formatUserPicks(draftBouquet, currentStep, inventory);
 
   if (!ai) {
-    return buildErrorResponse("no_key", userText, picks, previousInteractionId);
+    return buildErrorResponse("no_key", userText, picks, previousInteractionId, inventory);
   }
 
   if (typeof navigator !== "undefined" && !navigator.onLine) {
-    return buildErrorResponse("network_error", userText, picks, previousInteractionId);
+    return buildErrorResponse("network_error", userText, picks, previousInteractionId, inventory);
   }
 
-  const systemInstruction = buildSystemPrompt(draftBouquet, currentStep);
+  const systemInstruction = buildSystemPrompt(draftBouquet, currentStep, inventory);
   let lastErrorCode = "unavailable";
 
   for (const model of GEMINI_MODELS) {
@@ -236,6 +256,7 @@ export async function getBlumeResponse({
         };
       }
     } catch (error) {
+      console.warn(`[blumeService] ${model} failed:`, error?.message);
       lastErrorCode = classifyError(error);
       // Stop cascading on definitive auth or offline errors
       if (lastErrorCode === "auth_error" || lastErrorCode === "network_error") {
@@ -244,5 +265,5 @@ export async function getBlumeResponse({
     }
   }
 
-  return buildErrorResponse(lastErrorCode, userText, picks, previousInteractionId);
+  return buildErrorResponse(lastErrorCode, userText, picks, previousInteractionId, inventory);
 }

@@ -17,15 +17,35 @@ const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
 // ---------- system prompt builder ----------
 
+// Safely loads the live Firestore catalog once per turn (cached in inventoryService)
+async function loadInventorySafe() {
+  try {
+    const inv = await getAllInventory();
+    return {
+      flowers: inv?.flowers || [],
+      fillers: inv?.fillers || [],
+      wrappers: inv?.wrappers || [],
+      ribbons: inv?.ribbons || [],
+      addons: inv?.addons || [],
+    };
+  } catch (err) {
+    console.warn("[aiCustomizationService] Inventory load failed:", err?.message);
+    return { flowers: [], fillers: [], wrappers: [], ribbons: [], addons: [] };
+  }
+}
+
 // Builds compact catalog-grounded instructions with strict JSON output for the guided flow
-function buildConsultantPrompt() {
-  const { flowers, fillers, wrappers, addons } = getAllInventory();
+function buildConsultantPrompt(inventory) {
+  const { flowers, fillers, wrappers, addons } = inventory;
 
   const flowerList = flowers
-    .map((f) => `${f.id}|${f.name}|₱${f.price ?? 100}|colors:${f.color?.join("/")}`)
+    .map((f) => {
+      const colors = Array.isArray(f.color) ? f.color.join("/") : f.color || "";
+      return `${f.id}|${f.name}|₱${f.price ?? 100}|colors:${colors}`;
+    })
     .join("; ");
   const fillerList = fillers.map((f) => `${f.id}|${f.name}|₱${f.price ?? 150}`).join("; ");
-  const wrapperList = wrappers.map((w) => `${w.id}|${w.color} ${w.name}`).join("; ");
+  const wrapperList = wrappers.map((w) => `${w.id}|${w.color || ""} ${w.name}`.trim()).join("; ");
   const addonList = addons.map((a) => `${a.id}|${a.name}|₱${a.price ?? 350}`).join("; ");
 
   return [
@@ -40,6 +60,7 @@ function buildConsultantPrompt() {
     "  5. Wrapper & ribbon preference (paper, cloth, or mesh wrapper + color/ribbon vibe)",
     "  6. Gift add-ons (ask if they want chocolates like Ferrero/Dairy Milk/Toblerone, a plush teddy bear, or flowers only)",
     "Only set readyForSummary=true after covering all 6 areas (unless the user asks to skip or surprise them). Always include ample fillers in the summary & bouquetDraft using ONLY items from the Fleur catalog below with accurate ₱ prices and sum total.",
+    "STRICT SUMMARY CHECKLIST & STEM COUNTS: Before setting readyForSummary=true, verify EVERY detail the user gave or you recommended is accounted for in BOTH `summary` AND `bouquetDraft` (1-to-1 match): (a) recap occasion, recipient/vibe, color palette, and budget in `summary.intro`; (b) strictly obey the exact number of flower stems requested or recommended—every flower in `summary.items` MUST show its exact stem count like '6x Pink Rose' and match `bouquetDraft.items.flowers[].quantity` identically; (c) list every filler, wrapper/ribbon, and every chosen add-on in BOTH `summary.items` and `bouquetDraft.items` so nothing is dropped before image generation.",
     "REPLY STRICTLY AS VALID JSON (no markdown fences, no extra text) matching this exact shape:",
     '{"replyText":"string","suggestedTitle":"short 2-5 word chat title or null","quickChips":["chip1","chip2","chip3"],"readyForSummary":false,"summary":null}',
     "When readyForSummary is true, set quickChips to [\"Yes\", \"No\", \"I have some changes\"] and set summary to:",
@@ -55,11 +76,11 @@ function buildConsultantPrompt() {
 // ---------- JSON parser & error classifier ----------
 
 // Looks up a unit price from the live shop catalog if Gemini omitted `price` on a draft item
-function attachCatalogPrices(draft) {
+function attachCatalogPrices(draft, inventory) {
   const src = draft?.items;
   if (!src) return draft;
 
-  const inv = getAllInventory();
+  const inv = inventory || { flowers: [], fillers: [], wrappers: [], addons: [] };
   const findPrice = (list, item) => {
     if (item?.price != null) return Number(item.price);
     const byId = list.find((c) => c.id && c.id === item?.id);
@@ -87,7 +108,7 @@ function attachCatalogPrices(draft) {
 }
 
 // Strips accidental internal IDs like "(flower-003)" and guarantees prices exist on bouquetDraft
-function sanitizeSummary(summary) {
+function sanitizeSummary(summary, inventory) {
   if (!summary || !Array.isArray(summary.items)) return null;
   return {
     ...summary,
@@ -99,12 +120,12 @@ function sanitizeSummary(summary) {
       price: Number(item.price) || 0,
     })),
     total: Number(summary.total) || 0,
-    bouquetDraft: attachCatalogPrices(summary.bouquetDraft),
+    bouquetDraft: attachCatalogPrices(summary.bouquetDraft, inventory),
   };
 }
 
 // Safely extracts and parses JSON from Gemini even if surrounded by extra text or fences
-function parseConsultantJson(rawText = "") {
+function parseConsultantJson(rawText = "", inventory) {
   const cleaned = rawText
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
@@ -124,7 +145,7 @@ function parseConsultantJson(rawText = "") {
     if (parsed && typeof parsed === "object") {
       return {
         ...parsed,
-        summary: sanitizeSummary(parsed.summary),
+        summary: sanitizeSummary(parsed.summary, inventory),
       };
     }
   } catch {
@@ -216,7 +237,8 @@ export async function getGuidedBlumeTurn({ userText, previousInteractionId }) {
     return buildErrorTurn("network_error", previousInteractionId);
   }
 
-  const systemInstruction = buildConsultantPrompt();
+  const inventory = await loadInventorySafe();
+  const systemInstruction = buildConsultantPrompt(inventory);
   let lastErrorCode = "unavailable";
 
   for (const model of GEMINI_MODELS) {
@@ -229,7 +251,7 @@ export async function getGuidedBlumeTurn({ userText, previousInteractionId }) {
       });
 
       if (interaction.output_text) {
-        const data = parseConsultantJson(interaction.output_text);
+        const data = parseConsultantJson(interaction.output_text, inventory);
         const hasValidSummary =
           Boolean(data.readyForSummary) &&
           data.summary &&
@@ -249,6 +271,7 @@ export async function getGuidedBlumeTurn({ userText, previousInteractionId }) {
         };
       }
     } catch (error) {
+      console.warn(`[aiCustomizationService] ${model} failed:`, error?.message);
       lastErrorCode = classifyError(error);
       if (lastErrorCode === "auth_error" || lastErrorCode === "network_error") break;
     }

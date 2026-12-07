@@ -1,0 +1,146 @@
+/* ------------------------------------------------------------------
+    BouquetDetails.css - the page scrolls inside itself (the frame never does)
+------------------------------------------------------------------- */
+/* holds the scrolling page plus the floating Back and Get Design buttons */
+.bd-wrap {
+    position: relative;
+    height: 100%;
+    background: var(--COLOR-BG);
+}
+
+.bd {
+    height: 100%;
+    overflow-y: auto;
+    background: var(--COLOR-BG);
+    color: var(--COLOR-TEXT);
+    font-family: var(--FONT-BODY);
+}
+
+/* Back floats over the top-left of the photo (no separate header) */
+.bd__back {
+    position: absolute;
+    top: var(--SPACE-3);
+    left: var(--SPACE-3);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--SPACE-2);
+    min-height: 36px;
+    padding: 0 var(--SPACE-4) 0 var(--SPACE-3);
+    border: 0;
+    border-radius: var(--RADIUS-FULL);
+    background: color-mix(in srgb, var(--COLOR-BG) 88%, transparent);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+    font-size: var(--FONT-SIZE-BODY);
+}
+
+/* bouquet photo: square-ish, grey box until there is an image */
+.bd__hero {
+    aspect-ratio: 4 / 3;
+    background: var(--COLOR-IMAGE-FILL);
+    overflow: hidden;
+}
+.bd__hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* extra bottom space so the floating button never hides the last items */
+.bd__body { padding: var(--SPACE-3) var(--SPACE-4) calc(var(--TAP-TARGET) + var(--SPACE-10) + var(--SPACE-4)); }
+
+.bd__title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--SPACE-2); }
+.bd__price {
+    margin: 0 0 var(--SPACE-3);
+    font-size: calc(var(--FONT-SIZE-SUBHEADING) * 0.8);
+    font-weight: var(--FONT-WEIGHT-BOLD);
+    color: var(--COLOR-PINK);
+}
+.bd-heart {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--TAP-TARGET);
+    height: var(--TAP-TARGET);
+    background: none;
+    border: 0;
+    color: var(--COLOR-PINK);
+}
+
+/* ".bd .bd__title" beats ".brand" (appshared.css sets weight 400), which was cancelling the bold */
+.bd .bd__title {
+    margin: 0;
+    font-weight: var(--FONT-WEIGHT-BOLD);   /* Instrument Serif has one weight, so the browser fakes the bold */
+    font-synthesis: weight style;
+    font-size: var(--FONT-SIZE-SUBHEADING);
+    line-height: var(--LINE-HEIGHT-SNUG);
+    color: var(--COLOR-SUBHEADING);
+}
+
+/* ---------- metadata rows ---------- */
+.bd__meta { display: flex; flex-direction: column; gap: var(--SPACE-3); }
+.bd-meta { display: grid; grid-template-columns: 96px 1fr; align-items: start; gap: var(--SPACE-2); }
+.bd-meta__label {
+    display: flex;
+    align-items: center;
+    gap: var(--SPACE-2);
+    font-size: var(--FONT-SIZE-BODY);
+    color: var(--COLOR-TEXT-MUTED);
+}
+.bd-meta__pills { display: flex; flex-wrap: wrap; gap: var(--SPACE-1) var(--SPACE-2); margin: 0; padding: 0; list-style: none; }
+/* plain labels, not buttons: they are not tappable filters here */
+.bd-pill {
+    padding: 2px var(--SPACE-3);
+    border-radius: var(--RADIUS-FULL);
+    background: color-mix(in srgb, var(--COLOR-LINE) 70%, var(--COLOR-BG));
+    font-size: var(--FONT-SIZE-CAPTION);
+    line-height: 1.6;
+}
+
+/* ---------- sections ---------- */
+.bd__section { margin-top: var(--SPACE-5); }
+.bd__h2 {
+    margin: 0 0 var(--SPACE-2);
+    font-size: var(--FONT-SIZE-BUTTON);
+    font-weight: var(--FONT-WEIGHT-BOLD);
+}
+.bd__h2-row { display: flex; align-items: baseline; justify-content: space-between; }
+.bd__viewall {
+    min-height: var(--TAP-TARGET);
+    padding: 0 var(--SPACE-1);
+    background: none;
+    border: 0;
+    color: var(--COLOR-BROWN);
+    font-size: var(--FONT-SIZE-BODY);
+    font-weight: var(--FONT-WEIGHT-BOLD);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.bd__text { margin: 0; font-size: var(--FONT-SIZE-BODY); line-height: var(--LINE-HEIGHT-BASE); }
+
+/* floating Get Design button: pinned to the bottom of the page area, over everything */
+.bd__cta {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--SPACE-3);
+    z-index: 2;
+    padding: 0 var(--SPACE-4);
+    pointer-events: none;          /* only the button itself is tappable */
+}
+.bd__cta-btn { width: 100%; pointer-events: auto; box-shadow: 0 4px 12px rgb(0 0 0 / 0.25); }
+
+/* ---------- Language of Flowers ---------- */
+.bd-lang { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--SPACE-2); margin: 0; padding: 0; list-style: none; }
+.bd-lang__card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--SPACE-2);
+    border: 1px solid var(--COLOR-BORDER);
+    border-radius: var(--RADIUS-SM);
+    text-align: left;
+}
+.bd-lang__img { display: block; aspect-ratio: 1; margin-bottom: var(--SPACE-1); background: var(--COLOR-IMAGE-FILL); border-radius: var(--RADIUS-SM); overflow: hidden; }
+.bd-lang__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bd-lang__name { font-size: var(--FONT-SIZE-BODY);   /* same size as the description text */ font-weight: 900; }   /* needs Poppins 900 loaded, see variables.css */
+.bd-lang__meaning { font-size: var(--FONT-SIZE-CAPTION); color: var(--COLOR-TEXT-MUTED); line-height: 1.3; }
+
+/* ---------- You may also like ---------- */
+.bd-related { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--SPACE-3); margin: 0; padding: 0; list-style: none; }

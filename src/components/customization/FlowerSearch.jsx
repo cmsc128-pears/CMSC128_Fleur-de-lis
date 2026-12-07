@@ -119,6 +119,7 @@ export default function FlowerSearch({ search, onChange, resultCount, groups, ta
     const submit = (e) => {
         e.preventDefault();
         onChange({ ...search, query: draft.trim() });
+        document.activeElement?.blur();
     };
 
     // emptying the box (typing or the browser's clear button) resets the results right away
@@ -157,10 +158,10 @@ export default function FlowerSearch({ search, onChange, resultCount, groups, ta
                 <input
                     id="fs-query"
                     className="fs__input"
-                    type="search"
+                    type="text"
                     value={draft}
                     onChange={handleInput}
-                    placeholder="Search by color, mood, or occasion"
+                    placeholder="Search by name, color, or occasion"
                     enterKeyHint="search"
                     autoComplete="off"
                 />

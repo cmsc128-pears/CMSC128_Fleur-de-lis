@@ -1,0 +1,201 @@
+/* -------------------------------------------------------------------------
+    BouquetBasket.css
+---------------------------------------------------------------------------*/
+
+.basket {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.basket__head {
+    margin-bottom: var(--SPACE-3);
+    text-align: center;
+}
+
+.basket__title {
+    margin: 0;
+    font-family: var(--FONT-HEADING);
+    font-size: calc(var(--FONT-SIZE-SUBHEADING) * 0.8);
+    font-weight: var(--FONT-WEIGHT-BOLD);
+    line-height: var(--LINE-HEIGHT-SNUG);
+    color: var(--COLOR-SUBHEADING);
+}
+
+.basket__hint {
+    margin: 0;
+    font-size: var(--FONT-SIZE-CAPTION);
+    color: var(--COLOR-TEXT-MUTED);
+}
+
+/* only the list scrolls, the title stays put */
+.basket__scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: var(--SPACE-4);
+}
+
+/* --------------- sections --------------- */
+.basket-section + .basket-section {
+    margin-top: var(--SPACE-3);
+    padding-top: var(--SPACE-3);
+    border-top: 1px solid var(--COLOR-LINE);
+}
+
+.basket-section__title {
+    margin: 0 0 var(--SPACE-2);
+    font-family: var(--FONT-HEADING);
+    font-size: var(--FONT-SIZE-BODY);
+    font-weight: var(--FONT-WEIGHT-BOLD);
+    line-height: var(--LINE-HEIGHT-SNUG);
+}
+
+.basket-section__empty {
+    margin: 0;
+    font-size: var(--FONT-SIZE-BODY);
+    color: var(--COLOR-TEXT-MUTED);
+}
+
+.basket-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--SPACE-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* --------------- one item: image | name + color | price + quantity --------------- */
+.basket-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--SPACE-3);
+    align-items: stretch;
+}
+
+.basket-item__img {
+    width: calc(var(--SPACE-10) + var(--SPACE-4));
+    height: calc(var(--SPACE-10) + var(--SPACE-4));
+    padding: 0;
+    border: 1.5px solid var(--COLOR-BROWN);
+    background: var(--COLOR-GREEN-SOFT);
+    cursor: pointer;
+}
+
+.basket-item__img img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.basket-item__info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--SPACE-1);
+    min-width: 0;
+}
+
+.basket-item__name {
+    margin: 0;
+    font-size: var(--FONT-SIZE-BODY);
+    line-height: var(--LINE-HEIGHT-SNUG);
+    overflow-wrap: anywhere;
+}
+
+.basket-item__side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+.basket-item__price {
+    margin: 0;
+    font-size: var(--FONT-SIZE-BODY);
+    line-height: var(--LINE-HEIGHT-SNUG);
+    white-space: nowrap;
+}
+
+/* small text button, still keeps its tap area from .link */
+.basket-item__remove {
+    padding: 0;
+    font-size: var(--FONT-SIZE-CAPTION);
+    color: var(--COLOR-TEXT-MUTED);
+}
+
+/* --------------- color pill --------------- */
+.basket-color {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--SPACE-1);
+    min-height: calc(var(--SPACE-6) + var(--SPACE-1));
+    padding: 0 var(--SPACE-2);
+    border: 1px solid var(--COLOR-BROWN);
+    border-radius: var(--RADIUS-FULL);
+    background: var(--COLOR-BG);
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.85);
+    line-height: 1;
+}
+
+.basket-color__dot {
+    flex-shrink: 0;
+    width: var(--SPACE-3);
+    height: var(--SPACE-3);
+    border: 1px solid var(--COLOR-BROWN);
+    border-radius: var(--RADIUS-FULL);
+}
+
+/* invisible select laid over the pill, taller than the pill so it's easy to tap */
+.basket-color__select {
+    position: absolute;
+    inset: calc(var(--SPACE-2) * -1) 0;
+    width: 100%;
+    height: calc(100% + var(--SPACE-4));
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* --------------- quantity stepper --------------- */
+.basket-qty {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--COLOR-BROWN);
+    border-radius: var(--RADIUS-BUTTON);
+}
+
+.basket-qty__btn {
+    position: relative;
+    width: var(--SPACE-8);
+    height: var(--SPACE-8);
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: var(--FONT-SIZE-BUTTON);
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* taller hit area so the small button still meets the tap target */
+.basket-qty__btn::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--TAP-TARGET) - var(--SPACE-8)) / -2) 0;
+}
+
+.basket-qty__btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.basket-qty__value {
+    min-width: var(--SPACE-6);
+    text-align: center;
+    font-size: var(--FONT-SIZE-BODY);
+    font-weight: var(--FONT-WEIGHT-BOLD);
+}

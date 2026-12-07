@@ -6,7 +6,8 @@ const peso = new Intl.NumberFormat("en-PH", {
     minimumFractionDigits: 0,   // ₱60 instead of ₱60.00 to keep it compact
 });
 
-// items: [{ id, name, image, price?, color }]  (price is optional, e.g. wrappers have none)
+// items: [{ id, name, image, price?, color, soldOut? }]  (price is optional, e.g. wrappers have none)
+// soldOut: true greys the card out. it can still be tapped to read its details, but the drawer must not let it be added
 // quantities: { [id]: qty } for items already in the bouquet (shown as selected + badge)
 // onItemClick: called with the item when a card is clicked (parent opens the item drawer)
 // showQuantity: false hides the quantity badge (e.g. wrappers). selected cards still get the outline
@@ -16,11 +17,12 @@ export default function SelectionGrid({ items, quantities = {}, onItemClick, sho
             {items.map((item) => {
                 const qty = quantities[item.id];
                 const selected = qty > 0;
+                const soldOut = item.soldOut === true;
                 return (
                     <li key={item.id}>
                         <button
                             type="button"
-                            className={`sel-card${selected ? " is-selected" : ""}`}
+                            className={`sel-card${selected ? " is-selected" : ""}${soldOut ? " is-sold-out" : ""}`}
                             aria-haspopup="dialog"
                             onClick={() => onItemClick(item)}
                         >
@@ -34,6 +36,7 @@ export default function SelectionGrid({ items, quantities = {}, onItemClick, sho
                                 {item.price != null && (
                                     <span className="sel-card__price">{peso.format(item.price)}</span>
                                 )}
+                                {soldOut && <span className="sel-card__soldout">Sold out</span>}
                             </span>
                             <span className="sel-card__label">{item.name}</span>
                         </button>

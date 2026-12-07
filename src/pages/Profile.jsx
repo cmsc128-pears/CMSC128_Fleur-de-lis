@@ -14,12 +14,12 @@ import "./Profile.css";
 // onOpenLiked(design): tapping a Liked Designs tile (App opens it in Preview)
 function Profile({isGuest, onEdit, onLogout, onLogin, onSignup, likedBouquetIds = [], onOpenLiked }) {
   const { profile, loading, error } = useUserProfile();
+  const [designsLoading, setDesignsLoading] = useState(false);
   
   // also count as loading while a logged-in user's profile hasn't arrived yet
-  const waiting = !isGuest && !error && (loading || !profile);
+  const waiting = !isGuest && !error && (loading || !profile || designsLoading);
   usePageLoading(waiting);
 
-  const [editing, setEditing] = useState(false);
   
   // Replace these with real data (API / props) 
   // Each design is { id, name, imageUrl }, for example:
@@ -55,7 +55,10 @@ function Profile({isGuest, onEdit, onLogout, onLogin, onSignup, likedBouquetIds 
         setDesigns(own);
         setLikedDesigns(liked);
       })
-      .catch((err) => console.error("Failed to load designs:", err));
+      .catch((err) => console.error("Failed to load designs:", err))
+      .finally(() => {
+        if (active) setDesignsLoading(false);
+      });
 
       return () => {
         active = false;

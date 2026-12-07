@@ -278,7 +278,7 @@ export default function App() {
                     />
                 )}
 
-                <BottomNav view={view} onNavigate={setView} />
+                <BottomNav view={view} onNavigate={navigate} />
                 <TransitionCover phase={phase} onStep={onStep} />
                 {/* a heart that couldn't be saved (it flips back on its own) */}
                 <Toast message={likeError} onClose={clearLikeError} />

@@ -26,7 +26,7 @@
 }
 
 .cover--reveal .cover__logo {
-    animation: logo-out 0.55s cubic-bezier(0.7, 0, 0.2, 1) both;
+    animation: logo-out 0.01s cubic-bezier(0.7, 0, 0.2, 1) both;
 }
 
 @keyframes logo-out {

@@ -31,6 +31,30 @@
   color: var(--COLOR-PINK);
 }
 
+.ai-create-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-create-back-btn {
+  position: absolute;
+  left: 10px;
+  top: 80%;
+  transform: translateY(-50%);
+  display: grid;
+  width: var(--TAP-TARGET);
+  height: var(--TAP-TARGET);
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  color: var(--COLOR-BROWN);
+  cursor: pointer;
+}
+
 /* --------------- green rounded stage --------------- */
 .ai-create-stage {
   flex: 1;

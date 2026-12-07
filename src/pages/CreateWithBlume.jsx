@@ -75,7 +75,7 @@ function buildInitialConversations(isGuest) {
   return { list: [fresh, ...localSaved], fresh, nextNum };
 }
 
-export default function CreateWithBlume({ isGuest = false, onFinish }) {
+export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
   const { profile, loading: profileLoading } = useUserProfile();
   const userInitials = getUserInitials(profile, isGuest ? "G" : "FN");
 
@@ -485,13 +485,44 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     });
   };
 
+  const handleBack = () => {
+    if (activeTab === "preview") {
+      setActiveTab("chat");
+      return;
+    }
+    onBack?.();
+  };
+
   // Collects all generated images across every saved conversation for Blume's Gallery
   const allGalleryItems = conversations.flatMap((c) => c.galleryItems || []);
 
   return (
     <main className={`ai-create-page${isKeyboardOpen ? " is-keyboard-open" : ""}`}>
-      {/* page title */}
-      <h1 className="ai-create-title">Create with Blume</h1>
+      {/* page title + back btn  */}
+      <div className="ai-create-header">
+        <button
+          type="button"
+          className="ai-create-back-btn"
+          onClick={handleBack}
+          aria-label="Go back"
+        >
+        <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+        </button>
+
+        <h1 className="ai-create-title">Create with Blume</h1>
+      </div>
 
       {/* green rounded stage hosting the top toolbar + BlumeChatPanel or VisualPreview */}
       <section

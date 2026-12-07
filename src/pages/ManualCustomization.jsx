@@ -1,4 +1,4 @@
-import { useState, useLayoutEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import Drawer from "../components/customization/Drawer";
 import FloatingBlume from "../components/customization/FloatingBlume";
 import SelectionGrid from "../components/customization/SelectionGrid";
@@ -37,7 +37,7 @@ const EMPTY_DRAFT = {
 
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" })
 
-export default function ManualCustomization({ onFinish, isGuest = false }) {
+export default function ManualCustomization({ onFinish, onProgressChange, isGuest = false }) {
     const [step, setStep]             = useState(0);    // 0 to 3
     const [furthest, setFurthest]     = useState(0);    // highest step reached so far
     const [draft, setDraft]           = useState(EMPTY_DRAFT);
@@ -45,6 +45,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     const [filterOpen, setFilterOpen] = useState(false);   // the Filter sheet
     const [basketOpen, setBasketOpen] = useState(false);   // the basket summary, shown in the drawer instead of the grid
     const [pendingRemove, setPendingRemove] = useState(null); // { k, item } waiting for "are you sure?"
+    const [askFinish, setAskFinish]         = useState(null); // "Create" or "Preview" while "Is your design final?" is open
     const [activeKey, setActiveKey]   = useState("flowers"); // which category the open item drawer belongs to (the basket can open any)
     const [searches, setSearches]   = useState({}); // search text + selected filters, one per step (a step with none yet uses its catalog's empty search)
     const { catalogs, loading, error } = useCatalogs(); // flowers, fillers, wrappers and add-ons from Firestore
@@ -70,6 +71,29 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     const total = all.reduce((sum, it) => sum + (it.price ?? 0) * (it.quantity ?? 1), 0);
     const count = all.reduce((n, it) => n + (it.quantity ?? 1), 0);   // basket badge
 
+    // only warn when there is a design to lose
+    const hasProgress = all.length > 0;
+
+    // tell App whether there is a design to lose (App asks before navigating away)
+    useEffect(() => {
+        onProgressChange?.(hasProgress);
+        return () => onProgressChange?.(false);   // leaving or finishing clears it
+    }, [hasProgress, onProgressChange]);
+
+    // closing the tab or refreshing: the browser shows its own prompt (its text can't be changed)
+    useEffect(() => {
+        if (!hasProgress) return;
+        const onUnload = (e) => { e.preventDefault(); e.returnValue = ""; };
+        window.addEventListener("beforeunload", onUnload);
+        return () => window.removeEventListener("beforeunload", onUnload);
+    }, [hasProgress]);
+
+    // Create / Preview ask "is your design final?" before handing the draft over
+    const confirmFinish = () => {
+        setAskFinish(null);
+        onFinish?.(draft);
+    };
+
     // no flowers means no bouquetm so go back to step 1 and forget how far they got
     if (!hasFlowers && (step !== 0 || furthest !== 0)) {
         setStep(0);
@@ -88,7 +112,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
         setFurthest((f) => Math.max(f, i));
     };
 
-    const handleNext = () => (isLast ? onFinish?.(draft) : goTo(step + 1));
+    const handleNext = () => (isLast ? setAskFinish("Create") : goTo(step + 1));
 
     // items already added for the current step
     const key = STEPS[step].key;
@@ -129,7 +153,9 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                 items: {
                     ...d.items,
                     [activeKey]: exists
-                        ? list.map((it) => (it.id === item.id ? { ...it, quantity, selectedColor} : it))
+                        ? list.map((it) => (it.id === item.id
+                            ? { ...it, quantity, selectedColor, ...(item.tiers ? { price: item.price, tier: item.tier } : {}) }
+                            : it))
                         : [...list, { ...item, quantity, selectedColor }],
                 },
             };
@@ -206,6 +232,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                             onOpenItem={(k, item) => openItem(item, k)}
                             onChangeQty={(k, item, quantity) => updateItem(k, item, { quantity })}
                             onChangeColor={(k, item, selectedColor) => updateItem(k, item, { selectedColor })}
+                            onChangeTier={(k, item, patch) => updateItem(k, item, patch)}
                             onRemove={askRemove}
                         />
                     ) : (
@@ -281,7 +308,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                 </div>
                 <div className="mc-bar__actions">
                     {basketOpen ? (
-                        <button type="button" className="btn" disabled={!hasFlowers} onClick={() => onFinish?.(draft)}>
+                        <button type="button" className="btn" disabled={!hasFlowers} onClick={() => setAskFinish("Create")}>
                             Create
                         </button>
                     ) : (
@@ -292,11 +319,13 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                                 </button>
                             )}
                             <button type="button" className="btn" disabled={!hasFlowers} onClick={handleNext}>
-                                {isLast ? "Preview" : "Next"}
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                     strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                    <path d="M9 5l7 7-7 7" />
-                                </svg>
+                                {isLast ? "Create" : "Next"}
+                                {!isLast && (
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                         strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <path d="M9 5l7 7-7 7" />
+                                    </svg>
+                                )}
                             </button>
                         </>
                     )}
@@ -339,6 +368,18 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                     cancelLabel="Keep"
                     onConfirm={confirmRemove}
                     onCancel={() => setPendingRemove(null)}
+                />
+            )}
+
+            {askFinish && (
+                <ConfirmDialog
+                    title="Is your design final?"
+                    message={`Make sure your flowers, fillers, wrapper and add-ons are all set. You won't be able to go back and edit your design after this.`}
+                    confirmLabel={`Yes, ${askFinish.toLowerCase()}`}
+                    cancelLabel="Keep editing"
+                    icon={null}
+                    onConfirm={confirmFinish}
+                    onCancel={() => setAskFinish(null)}
                 />
             )}
         </main>

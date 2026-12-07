@@ -35,6 +35,7 @@ export default function BottomNav({ view, onNavigate }) {
             type="button"
             className={`bottom-nav__item ${isActive ? "bottom-nav__item--active" : ""}`}
             aria-current={isActive ? "page" : undefined}
+            style={isActive ? { background: "#f0f2de" } : undefined} // light green highlight on the current tab
             onClick={() => onNavigate(item.view)}
           >
             <img className="bottom-nav__icon" src={item.icon} alt="" />

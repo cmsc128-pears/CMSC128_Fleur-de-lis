@@ -7,13 +7,20 @@ import DesignGrid from "../components/DesignGrid.jsx";
 import designsIcon from "../assets/icons/designs.svg";
 import heartIcon from "../assets/icons/heart.svg";
 import profileIcon from "../assets/icons/profile.svg";
+import { usePageLoading } from "../hooks/usePageLoading.js";
 import "./Profile.css";
 
 // likedBouquetIds: preset bouquets hearted on the Home feed / Bouquet Details (from App, oldest first)
 // onOpenLiked(design): tapping a Liked Designs tile (App opens it in Preview)
 function Profile({isGuest, onEdit, onLogout, onLogin, onSignup, likedBouquetIds = [], onOpenLiked }) {
   const { profile, loading, error } = useUserProfile();
+  
+  // also count as loading while a logged-in user's profile hasn't arrived yet
+  const waiting = !isGuest && !error && (loading || !profile);
+  usePageLoading(waiting);
 
+  const [editing, setEditing] = useState(false);
+  
   // Replace these with real data (API / props) 
   // Each design is { id, name, imageUrl }, for example:
   // { id: 1, name: "Spring bouquet", imageUrl: "/images/designs/1.jpg" }
@@ -38,7 +45,7 @@ function Profile({isGuest, onEdit, onLogout, onLogin, onSignup, likedBouquetIds 
   useEffect(() => {
     if (!profile?.uid) return;
     let active = true;
-
+    
     Promise.all([
       getUserDesigns(profile.uid),
       getLikedDesigns(profile.uid),
@@ -50,12 +57,12 @@ function Profile({isGuest, onEdit, onLogout, onLogin, onSignup, likedBouquetIds 
       })
       .catch((err) => console.error("Failed to load designs:", err));
 
-    return () => {
-      active = false;
+      return () => {
+        active = false;
     };
   }, [profile?.uid]);
-
-  if (loading) return <p>Loading...</p>;
+  
+  if (loading) return null;
   if (error) return <p>{error}</p>;
   // not logged in (or guest): offer log in / sign up instead of a dead end
   if (!profile || isGuest) {
@@ -75,6 +82,8 @@ function Profile({isGuest, onEdit, onLogout, onLogin, onSignup, likedBouquetIds 
     );
   }
 
+  if (waiting) return null;
+  
   return (
     <main className="profile">
       <div className="profile__body">

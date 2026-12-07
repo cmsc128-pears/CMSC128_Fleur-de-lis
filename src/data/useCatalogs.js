@@ -5,10 +5,11 @@
 //
 //  const { catalogs, loading, error } = useCatalogs();
 //  catalogs is keyed like the steps: { flowers, fillers, wrapper, addOns }, each one
+//  (the wrapper step holds both wrappers and ribbons)
 //    { items, filterGroups, quickTags, filter, priceRange, emptySearch }
 // -------------------------------------------------------------------------
 import { useEffect, useMemo, useState } from "react";
-import { getFlowers, getFillers, getWrappers, getAddons } from "../services/inventoryService";
+import { getFlowers, getFillers, getWrappers, getRibbons, getAddons } from "../services/inventoryService";
 import { buildCatalog, titleCase } from "./Catalog";
 
 // ---------- flowers ----------
@@ -30,18 +31,23 @@ const FILLER_KEYWORDS = { Gypso: ["jepsu", "gypsophila", "babys breath"] };
 const buildFillers = (items) =>
     buildCatalog(items, { sortKey: (f) => f.name, order: FILLER_ORDER, keywords: FILLER_KEYWORDS });
 
-// ---------- wrappers ----------
+// ---------- wrappers + ribbons (one step) ----------
+// every item has a `kind`: "wrapper" or "ribbon" (added in the hook below), so they can be filtered apart
 const WRAPPER_GROUPS = [
-    { key: "type",  title: "Type",  values: (w) => (w.type ? [w.type] : []), label: titleCase, ranked: true },
-    { key: "color", title: "Color", values: (w) => w.colors ?? [],           label: titleCase },
+    { key: "kind",  title: "Category", values: (w) => (w.kind ? [w.kind] : []), label: titleCase, ranked: true },
+    { key: "type",  title: "Type",     values: (w) => (w.type ? [w.type] : []), label: titleCase, ranked: true },
+    { key: "color", title: "Color",    values: (w) => w.colors ?? [],           label: titleCase },
 ];
-const WRAPPER_TYPE_ORDER = ["paper", "cloth", "mesh"];
+// "Most common first": wrappers, then ribbons (the first two entries only order the Category options)
+const WRAPPER_ORDER = ["wrapper", "ribbon", "paper", "cloth", "mesh", "plain", "metallic", "design", "sheer"];
 const buildWrappers = (items) =>
     buildCatalog(items, {
         sortKey: (w) => w.type,
-        order: WRAPPER_TYPE_ORDER,
+        order: WRAPPER_ORDER,
+        // design ribbons carry printed text ("Love is eternal"), so searching it finds the Design Ribbon
+        keywords: Object.fromEntries(items.filter((w) => w.designs).map((w) => [w.name, Object.values(w.designs)])),
         groups: WRAPPER_GROUPS,
-        tagGroups: ["type", "color"],      // the tag pills under the search bar
+        tagGroups: ["kind", "type"],       // the tag pills under the search bar
     });
 
 // ---------- add-ons ----------
@@ -66,8 +72,15 @@ export default function useCatalogs() {
 
     useEffect(() => {
         let alive = true;
-        Promise.all([getFlowers(), getFillers(), getWrappers(), getAddons()])
-            .then(([flowers, fillers, wrappers, addons]) => alive && setRaw({ flowers, fillers, wrappers, addons }))
+        Promise.all([
+            getFlowers(),
+            getFillers(),
+            getWrappers(),
+            // if ribbons can't be read (e.g. not seeded yet), the step still shows the wrappers
+            getRibbons().catch((err) => { console.error("Failed to load ribbons:", err); return []; }),
+            getAddons(),
+        ])
+            .then(([flowers, fillers, wrappers, ribbons, addons]) => alive && setRaw({ flowers, fillers, wrappers, ribbons, addons }))
             .catch((err) => {
                 console.error("Failed to load inventory:", err);
                 if (alive) setError(err);
@@ -80,7 +93,11 @@ export default function useCatalogs() {
             raw && {
                 flowers: buildFlowers(raw.flowers),
                 fillers: buildFillers(raw.fillers),
-                wrapper: buildWrappers(raw.wrappers),
+                wrapper: buildWrappers([
+                    ...raw.wrappers.map((w) => ({ ...w, kind: "wrapper" })),
+                    // a ribbon needs a name; this also skips any old one-record-per-color ribbons still in Firestore
+                    ...raw.ribbons.filter((r) => r.name).map((r) => ({ ...r, kind: "ribbon" })),
+                ]),
                 addOns:  buildAddOns(raw.addons),
             },
         [raw]

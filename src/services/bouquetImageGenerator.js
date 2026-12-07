@@ -22,7 +22,7 @@ function getBouquetSteps(draftBouquet = {}) {
   const rawWrappers = asList(source.wrapper);
   const isRibbonItem = (item) =>
     String(item.id || "").startsWith("ribbon") ||
-    ["plain", "design", "sheer"].includes(String(item.type || "").toLowerCase()) ||
+    ["plain", "metallic", "design", "sheer"].includes(String(item.type || "").toLowerCase()) ||
     /ribbon/i.test(String(item.name || ""));
 
   // Ribbon choices may be picked inside the wrapper step or stored under `ribbon`
@@ -123,19 +123,36 @@ function describeScale(totalStems) {
 }
 
 function describeRibbon(ribbon) {
-  const color = ribbon.selectedColor || ribbon.color || "";
-  const style = ribbon.type === "sheer" ? "sheer organza" : "satin";
+  const rawColor = ribbon.selectedColor || ribbon.color || "";
+  const color = Array.isArray(rawColor) ? rawColor[0] || "" : rawColor;
+  const type = String(ribbon.type || "").toLowerCase();
+  const style =
+    type === "sheer"
+      ? "sheer organza"
+      : type === "metallic"
+        ? "shimmering metallic"
+        : "satin";
   const label = `${color} ${style} ribbon`.trim();
-  return ribbon.design ? `${label} with subtle '${ribbon.design}' print` : label;
+  const designText =
+    ribbon.design ||
+    (ribbon.designs && color ? ribbon.designs[color.toLowerCase()] : null);
+  return designText ? `${label} with subtle '${designText}' print` : label;
 }
 
 function describeAddOn(item) {
   const qty = Number(item.quantity) || 1;
-  const label = item.selectedOption || item.name || "gift add-on";
+  const option = item.selectedOption || item.tierLabel || "";
+  const baseName = item.name || "gift add-on";
+  const label =
+    option && !baseName.toLowerCase().includes(option.toLowerCase())
+      ? `${baseName} (${option})`
+      : baseName;
   const type = String(item.type || "").toLowerCase();
 
   if (type === "stuffed toy" || /bear|plush|toy/i.test(label)) {
-    return `${qty > 1 ? `${qty} ` : "a "}clearly visible cute plush teddy bear (${label}) seated right beside the bouquet inside the frame`;
+    const size = item.size || "";
+    const bearDesc = size && !label.includes(size) ? `${label} (${size})` : label;
+    return `${qty > 1 ? `${qty} ` : "a "}clearly visible cute plush teddy bear (${bearDesc}) seated right beside the bouquet inside the frame`;
   }
   if (type === "chocolate" || /ferrero|dairy milk|toblerone|chocolate/i.test(label)) {
     return `${qty > 1 ? `${qty} ` : ""}prominently visible ${label} chocolates nestled right in the front of the bouquet among the blooms`;
@@ -195,8 +212,25 @@ export function buildBouquetImagePrompt(draftBouquet = {}) {
 
 // ---------- Firebase Storage persistence ----------
 
-// Saves a permanent copy of the temporary SiliconFlow image to Storage + Firestore in the background
+// Saves the preview URL to Firestore immediately, then upgrades it to a permanent Firebase Storage URL
 async function cachePreviewInBackground(tempImageUrl, cacheDocRef, payload) {
+  // 1. Write to Firestore right away so another user with the same bouquet gets a cache hit immediately
+  try {
+    await setDoc(
+      cacheDocRef,
+      {
+        ...payload,
+        imageUrl: tempImageUrl,
+        createdAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn("[bouquetImageGenerator] Firestore cache write failed:", err?.message);
+    return;
+  }
+
+  // 2. Try copying the image into Firebase Storage so the URL never expires
   try {
     const response = await fetch(tempImageUrl);
     if (!response.ok) return;
@@ -208,13 +242,17 @@ async function cachePreviewInBackground(tempImageUrl, cacheDocRef, payload) {
     });
 
     const permanentUrl = await getDownloadURL(fileRef);
-    await setDoc(cacheDocRef, {
-      ...payload,
-      imageUrl: permanentUrl,
-      createdAt: serverTimestamp(),
-    });
-  } catch {
-    // Background caching failure should never affect the user's visible preview
+    await setDoc(
+      cacheDocRef,
+      {
+        ...payload,
+        imageUrl: permanentUrl,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn("[bouquetImageGenerator] Storage copy skipped (kept Firestore URL):", err?.message);
   }
 }
 

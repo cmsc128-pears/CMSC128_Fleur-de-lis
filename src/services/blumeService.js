@@ -7,7 +7,7 @@ import { getAllInventory } from "./inventoryService";
 const STEP_NAMES = {
   1: "Step 1 (Flowers)",
   2: "Step 2 (Fillers)",
-  3: "Step 3 (Wrappers)",
+  3: "Step 3 (Wrappers & Ribbons)",
   4: "Step 4 (Add-ons)",
 };
 
@@ -20,20 +20,36 @@ const GEMINI_MODELS = [
 const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
 const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
-// Safely loads the live Firestore catalog once per request (cached in inventoryService)
+// Safely loads the live in-stock Firestore catalog once per request (cached in inventoryService)
 async function loadInventorySafe() {
   try {
-    const inv = await getAllInventory();
+    const inv = await getAllInventory({ onlyInStock: true });
     return {
       flowers: inv?.flowers || [],
       fillers: inv?.fillers || [],
       wrappers: inv?.wrappers || [],
+      ribbons: inv?.ribbons || [],
       addons: inv?.addons || [],
     };
   } catch (err) {
     console.warn("[blumeService] Inventory load failed:", err?.message);
-    return { flowers: [], fillers: [], wrappers: [], addons: [] };
+    return { flowers: [], fillers: [], wrappers: [], ribbons: [], addons: [] };
   }
+}
+
+function inStockColors(item) {
+  const raw = Array.isArray(item?.color) ? item.color : item?.color ? [item.color] : [];
+  if (!item?.colorStock) return raw;
+  return raw.filter((c) => item.colorStock[c] !== 0);
+}
+
+function formatAddonPrice(addon) {
+  if (Array.isArray(addon.tiers) && addon.tiers.length > 0) {
+    return addon.tiers
+      .map((t) => `${t.pcs ? `${t.pcs}pcs` : t.size} ₱${t.price}`)
+      .join(", ");
+  }
+  return `₱${addon.price ?? "TBD"}`;
 }
 
 // ---------- user picks formatter ----------
@@ -109,17 +125,31 @@ export function formatUserPicks(draftBouquet = {}, currentStep = 1, inventory = 
 // Combines Blume's compact florist personality, restraints, user picks, and shop catalog
 function buildSystemPrompt(draftBouquet, currentStep, inventory) {
   const picks = formatUserPicks(draftBouquet, currentStep, inventory);
-  const { flowers, fillers, wrappers, addons } = inventory;
+  const { flowers, fillers, wrappers, ribbons = [], addons } = inventory;
 
   const flowerList = flowers
-    .map((f) => {
-      const colors = Array.isArray(f.color) ? f.color.join("/") : f.color || "";
-      return `${f.name} (₱${f.price ?? "bundle"}, colors: ${colors}, meaning: ${f.description})`;
+    .map(
+      (f) =>
+        `${f.name} (₱${f.price ?? "bundle"}, colors: ${inStockColors(f).join("/")}, meaning: ${f.description})`
+    )
+    .join("; ");
+  const fillerList = fillers
+    .map((f) => `${f.name} (₱${f.price ?? "bundle"}, colors: ${inStockColors(f).join("/")}, ${f.description})`)
+    .join("; ");
+  const wrapperList = wrappers.map((w) => `${w.color || ""} ${w.name}`.trim()).join(", ");
+  const ribbonList = ribbons
+    .map((r) => {
+      const colors = inStockColors(r).join("/");
+      const designs =
+        r.designs && typeof r.designs === "object"
+          ? ` — prints: ${Object.entries(r.designs)
+              .map(([c, t]) => `${c} "${t}"`)
+              .join(", ")}`
+          : "";
+      return `${r.name} (colors: ${colors}${designs})`;
     })
     .join("; ");
-  const fillerList = fillers.map((f) => `${f.name} (${f.description})`).join("; ");
-  const wrapperList = wrappers.map((w) => `${w.color || ""} ${w.name}`.trim()).join(", ");
-  const addonList = addons.map((a) => `${a.name} (₱${a.price ?? "TBD"})`).join(", ");
+  const addonList = addons.map((a) => `${a.name} (${formatAddonPrice(a)})`).join("; ");
 
   return [
     "You are Blume, a warm, sweet florist assistant for Fleur (Philippines). Use light floral emojis (🌸, ✨, 🌷) and match English or light Taglish.",
@@ -130,11 +160,12 @@ function buildSystemPrompt(draftBouquet, currentStep, inventory) {
     "OFF-TOPIC & MIXED ASKS: For pure off-topic asks, act genuinely clueless. If a message mixes an off-topic ask WITH a real flower request (e.g. 'funeral flowers, but what is x86?'), briefly brush off the off-topic part cluelessly AND immediately answer the flower request in the right tone. Never give tech hints or say 'As an AI language model'.",
     "You are text-only here; if the user asks for an image or bouquet preview, warmly guide them to finish their steps and tap the Create button at the bottom.",
     "Format for mobile chat: short '### ' heading, 2–3 '- ' bullets with **bold** item + ₱ price and *italic* vibes/meanings, plus 1 short closing tip (no tables).",
-    "Only recommend items from the Fleur catalog below in Philippine Pesos (₱).",
+    "Only recommend IN-STOCK items and colors from the Fleur catalog below in Philippine Pesos (₱). Wrappers and ribbons are both chosen in Step 3.",
     picks.summary,
-    `Flowers: ${flowerList}`,
-    `Fillers: ${fillerList}`,
+    `Flowers (in stock): ${flowerList}`,
+    `Fillers (in stock): ${fillerList}`,
     `Wrappers: ${wrapperList}`,
+    `Ribbons: ${ribbonList}`,
     `Add-ons: ${addonList}`,
   ].join("\n");
 }

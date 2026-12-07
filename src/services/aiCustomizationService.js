@@ -17,10 +17,10 @@ const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
 // ---------- system prompt builder ----------
 
-// Safely loads the live Firestore catalog once per turn (cached in inventoryService)
+// Safely loads the live in-stock Firestore catalog once per turn (cached in inventoryService)
 async function loadInventorySafe() {
   try {
-    const inv = await getAllInventory();
+    const inv = await getAllInventory({ onlyInStock: true });
     return {
       flowers: inv?.flowers || [],
       fillers: inv?.fillers || [],
@@ -34,19 +34,51 @@ async function loadInventorySafe() {
   }
 }
 
+// Filters an item's colors to only those currently in stock (colorStock[c] !== 0)
+function inStockColors(item) {
+  const raw = Array.isArray(item?.color) ? item.color : item?.color ? [item.color] : [];
+  if (!item?.colorStock) return raw;
+  return raw.filter((c) => item.colorStock[c] !== 0);
+}
+
+function formatAddonPrice(addon) {
+  if (Array.isArray(addon.tiers) && addon.tiers.length > 0) {
+    return addon.tiers
+      .map((t) => `${t.pcs ? `${t.pcs}pcs` : t.size}=₱${t.price}`)
+      .join("/");
+  }
+  return `₱${addon.price ?? 350}`;
+}
+
+function formatRibbonEntry(r) {
+  const colors = inStockColors(r);
+  const designInfo =
+    r.designs && typeof r.designs === "object"
+      ? `|designs:${Object.entries(r.designs)
+          .filter(([c]) => colors.includes(c))
+          .map(([c, text]) => `${c}="${text}"`)
+          .join(",")}`
+      : "";
+  return `${r.id}|${r.name}|type:${r.type || "plain"}|colors:${colors.join("/")}${designInfo}`;
+}
+
 // Builds compact catalog-grounded instructions with strict JSON output for the guided flow
 function buildConsultantPrompt(inventory) {
-  const { flowers, fillers, wrappers, addons } = inventory;
+  const { flowers, fillers, wrappers, ribbons, addons } = inventory;
 
   const flowerList = flowers
-    .map((f) => {
-      const colors = Array.isArray(f.color) ? f.color.join("/") : f.color || "";
-      return `${f.id}|${f.name}|₱${f.price ?? 100}|colors:${colors}`;
-    })
+    .map((f) => `${f.id}|${f.name}|₱${f.price ?? 100}|colors:${inStockColors(f).join("/")}`)
     .join("; ");
-  const fillerList = fillers.map((f) => `${f.id}|${f.name}|₱${f.price ?? 150}`).join("; ");
-  const wrapperList = wrappers.map((w) => `${w.id}|${w.color || ""} ${w.name}`.trim()).join("; ");
-  const addonList = addons.map((a) => `${a.id}|${a.name}|₱${a.price ?? 350}`).join("; ");
+  const fillerList = fillers
+    .map((f) => `${f.id}|${f.name}|₱${f.price ?? 50}|colors:${inStockColors(f).join("/")}`)
+    .join("; ");
+  const wrapperList = wrappers
+    .map((w) => `${w.id}|${w.color || ""} ${w.name}`.trim())
+    .join("; ");
+  const ribbonList = ribbons.map(formatRibbonEntry).join("; ");
+  const addonList = addons
+    .map((a) => `${a.id}|${a.name}|${formatAddonPrice(a)}`)
+    .join("; ");
 
   return [
     "You are Blume, a warm, sweet florist assistant for Fleur (Philippines) guiding the user to design a custom bouquet in 3–4 short turns.",
@@ -57,18 +89,19 @@ function buildConsultantPrompt(inventory) {
     "  2. Recipient & their personality/vibe (who it's for + romantic, sweet, cheerful, elegant, minimalist, bold)",
     "  3. Recipient's favorite colors and/or favorite flowers (or 'No preference' / 'Surprise me')",
     "  4. Desired bouquet size/stem count & budget in ₱ (e.g. Petite ₱500–₱1,000, Medium ₱1,200–₱2,500, Grand ₱3,000+)",
-    "  5. Wrapper & ribbon preference (paper, cloth, or mesh wrapper + color/ribbon vibe)",
-    "  6. Gift add-ons (ask if they want chocolates like Ferrero/Dairy Milk/Toblerone, a plush teddy bear, or flowers only)",
-    "Only set readyForSummary=true after covering all 6 areas (unless the user asks to skip or surprise them). Always include ample fillers in the summary & bouquetDraft using ONLY items from the Fleur catalog below with accurate ₱ prices and sum total.",
-    "STRICT SUMMARY CHECKLIST & STEM COUNTS: Before setting readyForSummary=true, verify EVERY detail the user gave or you recommended is accounted for in BOTH `summary` AND `bouquetDraft` (1-to-1 match): (a) recap occasion, recipient/vibe, color palette, and budget in `summary.intro`; (b) strictly obey the exact number of flower stems requested or recommended—every flower in `summary.items` MUST show its exact stem count like '6x Pink Rose' and match `bouquetDraft.items.flowers[].quantity` identically; (c) list every filler, wrapper/ribbon, and every chosen add-on in BOTH `summary.items` and `bouquetDraft.items` so nothing is dropped before image generation.",
+    "  5. Wrapper & ribbon preference (Paper/Cloth/Mesh wrapper + Plain, Metallic Gold, Design with printed message, or Sheer ribbon — both are free/₱0 and go in `bouquetDraft.items.wrapper`)",
+    "  6. Gift add-ons (ask if they want chocolates with exact pack tier — Ferrero 4/6/12 pcs, Dairy Milk 3/6/12 pcs, Toblerone 3/6/12 pcs — a Bear 1-2 ft / 3 ft / 5 ft, or flowers only)",
+    "Only set readyForSummary=true after covering all 6 areas (unless the user asks to skip or surprise them). Only recommend IN-STOCK items & colors from the catalog below, always include ample fillers, and use accurate ₱ prices (including exact chocolate pack tier prices) and sum total.",
+    "STRICT SUMMARY CHECKLIST & STEM COUNTS: Before setting readyForSummary=true, verify EVERY detail the user gave or you recommended is accounted for in BOTH `summary` AND `bouquetDraft` (1-to-1 match): (a) recap occasion, recipient/vibe, color palette, and budget in `summary.intro`; (b) strictly obey the exact number of flower stems requested or recommended—every flower in `summary.items` MUST show its exact stem count like '6x Pink Rose' and match `bouquetDraft.items.flowers[].quantity` identically; (c) list every filler, wrapper, ribbon (including design text if Design Ribbon), and every chosen add-on (with pack tier or bear size) in BOTH `summary.items` and `bouquetDraft.items` so nothing is dropped before image generation.",
     "REPLY STRICTLY AS VALID JSON (no markdown fences, no extra text) matching this exact shape:",
     '{"replyText":"string","suggestedTitle":"short 2-5 word chat title or null","quickChips":["chip1","chip2","chip3"],"readyForSummary":false,"summary":null}',
     "When readyForSummary is true, set quickChips to [\"Yes\", \"No\", \"I have some changes\"] and set summary to:",
-    '{"title":"string","intro":"string","items":[{"name":"Flower Name (qty)","price":300,"note":"short flower meaning"}],"total":1200,"closing":"string","bouquetDraft":{"items":{"flowers":[{"id":"id","name":"name","color":"color","quantity":6,"price":50}],"fillers":[{"id":"id","name":"name","quantity":1,"price":150}],"wrapper":[{"id":"id","name":"name","color":"color","price":0}],"addOns":[]}}}',
+    '{"title":"string","intro":"string","items":[{"name":"6x Pink Rose","price":300,"note":"short flower meaning"}],"total":1200,"closing":"string","bouquetDraft":{"items":{"flowers":[{"id":"id","name":"name","color":"color","quantity":6,"price":50}],"fillers":[{"id":"id","name":"name","color":"color","quantity":2,"price":90}],"wrapper":[{"id":"wrapper-001","name":"Paper","color":"brown","price":0},{"id":"ribbon-019","name":"Plain Ribbon","type":"plain","color":"pink","price":0}],"addOns":[]}}}',
     "Never include internal IDs like (flower-003) or (filler-009) inside customer-facing `summary.items[].name`—only put IDs inside `bouquetDraft`.",
-    `Flowers: ${flowerList}`,
-    `Fillers: ${fillerList}`,
-    `Wrappers: ${wrapperList}`,
+    `Flowers (in stock): ${flowerList}`,
+    `Fillers (in stock): ${fillerList}`,
+    `Wrappers (₱0): ${wrapperList}`,
+    `Ribbons (₱0, put in wrapper array): ${ribbonList}`,
     `Add-ons: ${addonList}`,
   ].join("\n");
 }
@@ -80,14 +113,24 @@ function attachCatalogPrices(draft, inventory) {
   const src = draft?.items;
   if (!src) return draft;
 
-  const inv = inventory || { flowers: [], fillers: [], wrappers: [], addons: [] };
+  const inv = inventory || { flowers: [], fillers: [], wrappers: [], ribbons: [], addons: [] };
   const findPrice = (list, item) => {
     if (item?.price != null) return Number(item.price);
     const byId = list.find((c) => c.id && c.id === item?.id);
-    if (byId?.price != null) return Number(byId.price);
     const name = String(item?.name || "").toLowerCase();
-    const byName = list.find((c) => name && c.name.toLowerCase().includes(name));
-    return byName?.price != null ? Number(byName.price) : null;
+    const match = byId || list.find((c) => name && c.name.toLowerCase().includes(name));
+    if (!match) return null;
+    if (match.price != null) return Number(match.price);
+    if (Array.isArray(match.tiers) && match.tiers.length > 0) {
+      const optionText = `${item?.selectedOption || ""} ${item?.name || ""}`.toLowerCase();
+      const pcsMatch = optionText.match(/(\d+)\s*(?:pc|pcs|piece)/i);
+      if (pcsMatch) {
+        const tier = match.tiers.find((t) => Number(t.pcs) === Number(pcsMatch[1]));
+        if (tier?.price != null) return Number(tier.price);
+      }
+      return Number(match.tiers[0].price) || null;
+    }
+    return null;
   };
 
   const enrich = (items, catalogList) =>
@@ -101,7 +144,7 @@ function attachCatalogPrices(draft, inventory) {
     items: {
       flowers: enrich(src.flowers, inv.flowers),
       fillers: enrich(src.fillers, inv.fillers),
-      wrapper: enrich(src.wrapper, inv.wrappers),
+      wrapper: enrich(src.wrapper, [...inv.wrappers, ...inv.ribbons]),
       addOns: enrich(src.addOns, inv.addons),
     },
   };

@@ -15,77 +15,6 @@
 
 .confirm__card {
     width: 100%;
-    max-width: calc(var(--FRAME-WIDTH) - var(--SPACE-10) * 2);
-    padding: var(--SPACE-8) var(--SPACE-6) var(--SPACE-6);
-    border-radius: var(--RADIUS-SM);
-    background: var(--COLOR-BG);
-    color: var(--COLOR-TEXT);
-    font-family: var(--FONT-BODY);
-    text-align: center;
-}
-
-.confirm__icon {
-    display: flex;
-    justify-content: center;
-    margin-bottom: var(--SPACE-3);
-    color: var(--COLOR-PINK);
-}
-
-.confirm__title {
-    margin: 0 0 var(--SPACE-2);
-    font-family: var(--FONT-HEADING);
-    font-size: var(--FONT-SIZE-SUBHEADING);
-    font-weight: var(--FONT-WEIGHT-BOLD);
-    line-height: var(--LINE-HEIGHT-SNUG);
-}
-
-.confirm__message {
-    margin: 0 0 var(--SPACE-6);
-    font-size: calc(var(--FONT-SIZE-BODY) * 1.15);
-    line-height: var(--LINE-HEIGHT-BASE);
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-}
-
-.confirm__actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--SPACE-3);
-}
-
-.confirm__btn {
-    min-height: var(--TAP-TARGET);
-    padding: 0 var(--SPACE-4);
-    border: 1.5px solid var(--COLOR-TEXT);
-    border-radius: var(--RADIUS-BUTTON);
-    font-family: inherit;
-    font-size: var(--FONT-SIZE-BUTTON);
-    cursor: pointer;
-}
-
-/* the safe way out, on the left: outlined */
-.confirm__btn--cancel {
-    background: transparent;
-    color: var(--COLOR-TEXT);
-    font-weight: var(--FONT-WEIGHT-REGULAR);
-}/* -------------------------------------------------------------------------
-    ConfirmDialog.css
----------------------------------------------------------------------------*/
-
-/* dark backdrop over the whole app frame */
-.confirm {
-    position: absolute;
-    inset: 0;
-    z-index: 1000;
-    display: grid;
-    place-items: center;
-    padding: var(--SPACE-4);
-    background: color-mix(in srgb, var(--COLOR-TEXT) 45%, transparent);
-}
-
-.confirm__card {
-    width: 100%;
     max-width: calc(var(--FRAME-WIDTH) - var(--SPACE-10) * 3);
     padding: var(--SPACE-6) var(--SPACE-5) var(--SPACE-5);
     border-radius: var(--RADIUS-SM);
@@ -123,20 +52,24 @@
     overflow-wrap: anywhere;
 }
 
+/* both buttons always sit side by side in one row, sharing the width equally */
 .confirm__actions {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: center;
     gap: var(--SPACE-2);
 }
 
 .confirm__btn {
+    flex: 1 1 0;
+    min-width: 0;
     min-height: var(--TAP-TARGET);
-    padding: 0 var(--SPACE-4);
+    padding: var(--SPACE-1) var(--SPACE-2);   /* a long label wraps inside its button instead of pushing it to a new row */
     border: 1.5px solid var(--COLOR-TEXT);
     border-radius: var(--RADIUS-BUTTON);
     font-family: inherit;
     font-size: calc(var(--FONT-SIZE-BUTTON) * 0.875);
+    line-height: var(--LINE-HEIGHT-SNUG);
     cursor: pointer;
 }
 
@@ -145,14 +78,6 @@
     background: transparent;
     color: var(--COLOR-TEXT);
     font-weight: var(--FONT-WEIGHT-REGULAR);
-}
-
-/* the action, on the right: filled green and bold */
-.confirm__btn--confirm {
-    border-color: var(--COLOR-GREEN);
-    background: var(--COLOR-GREEN);
-    color: var(--COLOR-TEXT-ON-DARK);
-    font-weight: var(--FONT-WEIGHT-BUTTON);
 }
 
 /* the action, on the right: filled green and bold */

@@ -47,6 +47,9 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* room so the selected-color ring isn't clipped at the bottom or sides; negative side margin keeps everything aligned */
+    padding: var(--SPACE-1) var(--SPACE-2) var(--SPACE-3);
+    margin: 0 calc(var(--SPACE-2) * -1);
 }
 
 /* the row is as tall as the taller of the image and the info column */

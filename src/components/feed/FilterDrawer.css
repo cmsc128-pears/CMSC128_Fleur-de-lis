@@ -1,0 +1,251 @@
+.fd__backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 19;
+    background: rgba(0, 0, 0, 0.35);
+    animation: fd-fade 0.2s ease;
+}
+
+.fd {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    max-height: 85%;                  /* taller content scrolls inside .fd__scroll */
+    padding: 0 var(--SPACE-5) var(--SPACE-5);
+    background: var(--COLOR-BG);
+    border-radius: var(--RADIUS-CARD) var(--RADIUS-CARD) 0 0;
+    color: var(--COLOR-TEXT);
+    font-family: var(--FONT-BODY);
+    outline: none;                    /* focused on open only so Escape / screen readers land here */
+    transition: transform 0.2s ease;
+    animation: fd-slide-up 0.25s ease;
+}
+.fd.is-dragging { transition: none; }
+
+@keyframes fd-slide-up { from { transform: translateY(100%); } }
+@keyframes fd-fade { from { opacity: 0; } }
+
+/* ---------- grip ---------- */
+.fd__grip {
+    flex: none;
+    min-height: var(--SPACE-6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: none;
+    cursor: grab;
+    touch-action: none;               /* the browser must not scroll while dragging */
+    user-select: none;
+}
+.fd.is-dragging .fd__grip { cursor: grabbing; }
+
+.fd__pill {
+    width: calc(var(--SPACE-6) * 4);
+    height: var(--SPACE-1);
+    border-radius: var(--RADIUS-FULL);
+    background: var(--COLOR-LINE);
+}
+
+/* the only part that scrolls. grip and buttons stay visible */
+.fd__scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.fd__title {
+    margin: 0 0 var(--SPACE-1);
+    font-family: var(--FONT-DISPLAY);
+    font-style: italic;
+    font-size: calc(var(--FONT-SIZE-SUBHEADING) * 1.25);
+    font-weight: var(--FONT-WEIGHT-BOLD);
+    line-height: var(--LINE-HEIGHT-SNUG);
+    color: var(--COLOR-PINK);
+}
+
+/* ---------- sections ---------- */
+.fd__section {
+    padding: var(--SPACE-3) 0;
+    border-bottom: 1px solid var(--COLOR-LINE);
+}
+.fd__section:last-child { border-bottom: 0; }
+
+.fd__head {
+    display: flex;
+    align-items: center;
+    gap: var(--SPACE-2);
+    margin-bottom: var(--SPACE-2);
+}
+
+.fd__icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    color: var(--COLOR-ICON);
+}
+
+.fd__heading {
+    flex: 1;
+    margin: 0;
+    font-size: var(--FONT-SIZE-BUTTON);
+    font-weight: var(--FONT-WEIGHT-REGULAR);
+    color: var(--COLOR-TEXT);
+}
+
+.fd__view-all {
+    flex: none;
+    padding: var(--SPACE-1) 0;
+    background: none;
+    border: 0;
+    font-size: var(--FONT-SIZE-CAPTION);
+    color: var(--COLOR-TEXT-MUTED);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* ---------- chips (same look as the FlowerSearch tags: selected = green) ---------- */
+.fd__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--SPACE-1);
+    padding-left: var(--SPACE-6);
+}
+
+.fd__chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: calc(var(--TAP-TARGET) * 0.6);
+    padding: 0 var(--SPACE-2);
+    background: transparent;
+    color: var(--COLOR-TEXT);
+    border: 1px solid var(--COLOR-BROWN);
+    border-radius: var(--RADIUS-FULL);
+    font-size: var(--FONT-SIZE-BODY);
+    white-space: nowrap;
+}
+
+.fd__chip[aria-pressed="true"] {
+    background: var(--COLOR-GREEN);
+    border-color: var(--COLOR-GREEN);
+    color: var(--COLOR-TEXT-ON-DARK);
+}
+
+/* ---------- price range ---------- */
+.fd__price-labels {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 var(--SPACE-1);
+}
+
+.fd__price-labels > div {
+    display: flex;
+    flex-direction: column;
+}
+
+.fd__price-end { text-align: right; }
+
+.fd__price-label {
+    font-weight: var(--FONT-WEIGHT-BOLD);
+    font-size: var(--FONT-SIZE-BODY);
+}
+
+.fd__price-value {
+    font-size: var(--FONT-SIZE-CAPTION);
+}
+
+/* two range inputs stacked on one track. only their thumbs take taps */
+.fd__range {
+    --THUMB: var(--SPACE-4);
+    position: relative;
+    height: var(--TAP-TARGET);
+}
+
+.fd__track {
+    position: absolute;
+    left: calc(var(--THUMB) / 2);
+    right: calc(var(--THUMB) / 2);
+    top: 50%;
+    height: 2px;
+    transform: translateY(-50%);
+    background: var(--COLOR-BROWN-SOFT);
+}
+
+.fd__fill {
+    position: absolute;
+    top: 50%;
+    height: var(--SPACE-1);
+    transform: translateY(-50%);
+    border-radius: var(--RADIUS-FULL);
+    background: var(--COLOR-GREEN);
+}
+
+.fd__thumb {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: none;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.fd__thumb::-webkit-slider-runnable-track { background: none; }
+.fd__thumb::-moz-range-track { background: none; }
+
+.fd__thumb::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: var(--THUMB);
+    height: var(--THUMB);
+    border: 0;
+    border-radius: var(--RADIUS-FULL);
+    background: var(--COLOR-GREEN);
+    cursor: grab;
+    pointer-events: auto;
+}
+
+.fd__thumb::-moz-range-thumb {
+    width: var(--THUMB);
+    height: var(--THUMB);
+    border: 0;
+    border-radius: var(--RADIUS-FULL);
+    background: var(--COLOR-GREEN);
+    cursor: grab;
+    pointer-events: auto;
+}
+
+.fd__thumb:focus-visible { outline: none; }
+.fd__thumb:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--COLOR-FOCUS); outline-offset: 2px; }
+.fd__thumb:focus-visible::-moz-range-thumb { outline: 2px solid var(--COLOR-FOCUS); outline-offset: 2px; }
+
+/* ---------- Reset / Show Results ---------- */
+.fd__actions {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--SPACE-3);
+    padding-top: var(--SPACE-3);
+}
+
+/* .btn.fd__btn beats appshared.css (which loads after this file) */
+.btn.fd__btn {
+    width: 100%;
+}
+
+.btn.fd__btn.btn--outline {
+    font-weight: var(--FONT-WEIGHT-REGULAR);
+}
+
+.btn.fd__btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fd, .fd__backdrop { transition: none; animation: none; }
+}

@@ -1,23 +1,23 @@
 .toast {
   position: absolute;
   z-index: 10;
-  top: calc(var(--TAP-TARGET) + var(--SPACE-3));   /* just below the top row */
+  bottom: calc(var(--SPACE-6) + env(safe-area-inset-bottom, 0px));   
   left: var(--SPACE-6);
   right: var(--SPACE-6);
-  padding: var(--SPACE-3) var(--SPACE-4);
-  background: var(--COLOR-TOAST-BG);
-  color: var(--COLOR-TOAST-TEXT);
+  padding: var(--SPACE-2) var(--SPACE-4);
+  background: var(--COLOR-ERROR);
+  color: var(--COLOR-TEXT-ON-DARK);
   border-radius: var(--RADIUS-BUTTON);
   box-shadow: 0 4px 16px color-mix(in srgb, var(--COLOR-TEXT) 25%, transparent);
   font-size: var(--FONT-SIZE-BODY);
-  line-height: var(--LINE-HEIGHT-BASE);
+  line-height: var(--LINE-HEIGHT-SNUG);
   text-align: center;
   cursor: pointer;
   animation: toast-in 180ms ease-out;
 }
 
 @keyframes toast-in {
-  from { opacity: 0; transform: translateY(-8px); }
+  from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: none; }
 }
 

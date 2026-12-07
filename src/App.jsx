@@ -16,6 +16,7 @@ import "/src/appshared.css";
 import Preview from "./pages/Preview";
 import DetailsForm from "./pages/DetailsForm";
 import DownloadTemplate from "./pages/DownloadTemplate";
+import HomeFeed from "./pages/home/HomeFeed";
 
 export default function App() {
     // tells which screen we are on

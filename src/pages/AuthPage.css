@@ -14,7 +14,7 @@
   --auth-control: clamp(var(--TAP-TARGET), 6vh, calc(var(--TAP-TARGET) + var(--SPACE-2)));
   --auth-control: clamp(32px, 4.9cqh, 46px);
   --auth-error-line: clamp(11px, 1.8cqh, 16px);
-  --auth-fit: calc(540px + env(safe-area-inset-bottom, 0px));   /* height the form itself needs */
+  --auth-fit: calc(556px + env(safe-area-inset-bottom, 0px));   /* height the form itself needs */
 }
 
 /* faint lily behind everything */
@@ -75,7 +75,7 @@
   flex: 0 0 auto;
   display: flex;
   justify-content: center;
-  padding: clamp(8px, min(13cqh, (100cqh - var(--auth-fit)) * 0.54), 110px) var(--SPACE-8) 0;
+  padding: clamp(8px, min(11cqh, (100cqh - var(--auth-fit)) * 0.54), 110px) var(--SPACE-8) 0;
 }
 .auth__logo-img {
   display: block;
@@ -89,11 +89,11 @@
 .auth__body {
   flex: 1 1 0;
   min-height: 0;
-  overflow: hidden;                 /* never scrolls: the form compresses instead */
+  overflow: hidden;                
   display: flex;
   flex-direction: column;
   gap: clamp(2px, 0.8cqh, 8px);
-  padding: clamp(8px, min(11cqh, (100cqh - var(--auth-fit)) * 0.46), 96px) var(--SPACE-8) calc(var(--SPACE-4) + env(safe-area-inset-bottom, 0px));
+  padding: clamp(8px, min(9cqh, (100cqh - var(--auth-fit)) * 0.46), 96px) var(--SPACE-8) calc(var(--SPACE-8) + env(safe-area-inset-bottom, 0px));
 }
 .auth__body > * { flex-shrink: 0; }
 
@@ -207,7 +207,7 @@
   font-weight: var(--FONT-WEIGHT-BOLD);
 }
 
-/* ---------- password show / hide: add to the bottom of AuthPage.css ---------- */
+/* password show / hide*/
 .auth-password { position: relative; }
 .auth-password input { padding-right: calc(var(--TAP-TARGET) + var(--SPACE-1)); }
 .auth-password__toggle {

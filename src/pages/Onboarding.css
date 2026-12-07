@@ -36,13 +36,16 @@
     display: flex;
     justify-content: center;
     padding-top: var(--SPACE-6);
+    margin-bottom: auto;          /* leftover height is shared equally by the three gaps: logo > content, content > dots, dots > buttons */
 }
 
+/* same size as the logo in the top bar (.app-header__logo in Navbar.css) */
 .onboarding__logo {
     display: block;
-    width: 22%;
-    max-width: 96px;
-    height: auto;
+    height: calc(var(--HEADER-HEIGHT) * 0.6);
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
 }
 
 .onboarding__logo-text {   /* shown only until the logo image is added */
@@ -52,7 +55,8 @@
 
 /* ---------- slides ---------- */
 .onboarding__viewport {
-    flex: 1;
+    flex: 0 0 auto;
+    margin-top: var(--SPACE-6);   /* pushes the picture, title and text down */
     display: flex;
     align-items: center;
     overflow: hidden;
@@ -72,7 +76,7 @@
     justify-content: center;
     align-items: center;
     min-height: 0;
-    padding: 0 var(--SPACE-6);
+    padding: 0 var(--SPACE-4);
     text-align: center;
 }
 
@@ -80,11 +84,12 @@
     flex: 0 1 auto;
     min-height: 0;
     display: block;
-    width: 72%;
-    max-width: 300px;
+    width: 88%;
+    max-width: 360px;
     aspect-ratio: 1 / 0.95;
     object-fit: contain;
-    margin-bottom: var(--SPACE-6);
+    object-position: center bottom;   /* the picture sits on the bottom edge of its box, right above the title, whatever its shape */
+    margin-bottom: 0;
 }
 .slide__image--empty {
     background: var(--COLOR-IMAGE-FILL);
@@ -93,18 +98,19 @@
 
 .slide__title,
 .slide__body {
-    margin: 0 0 var(--SPACE-3);
-    font-size: var(--FONT-SIZE-TITLE);
+    margin: 0 0 var(--SPACE-2);
+    font-size: calc(var(--FONT-SIZE-TITLE) * 1.1);
     line-height: var(--LINE-HEIGHT-TIGHT);
     color: var(--COLOR-BROWN);
 }
 
 .slide__body {
     margin: 0;
-    max-width: 32ch;
-    font-size: var(--FONT-SIZE-BODY);
+    max-width: 44ch;
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.78);
     line-height: var(--LINE-HEIGHT-BASE);
     color: var(--COLOR-TEXT-MUTED);
+    text-wrap: balance;
 }
 
 /* ---------- progress dots (active one stretches into a pill) ---------- */
@@ -112,14 +118,14 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: var(--SPACE-3);
-    margin: var(--SPACE-4) 0;
+    gap: var(--SPACE-2);
+    margin: auto 0;
 }
 
 .dot {
     position: relative;
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     padding: 0;
     border: 0;
     border-radius: var(--RADIUS-FULL);
@@ -134,7 +140,7 @@
 }
 
 .dot[aria-current="true"] {
-    width: 26px;
+    width: 22px;
     background: var(--COLOR-DOT-ACTIVE);
 }
 
@@ -144,12 +150,13 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: flex-start;
     gap: var(--SPACE-3);
     min-height: calc(var(--TAP-TARGET) * 2 + var(--SPACE-3));
-    padding: 0 var(--SPACE-4);
+    padding: var(--SPACE-3) var(--SPACE-4) 0;   /* space between the dots and the buttons */
 }
 
-.onboarding__skip { min-width: 140px; }
+.onboarding__skip { min-width: 130px; }   /* same width as Log In / Join Now */
 
 .onboarding__auth {
     display: flex;
@@ -173,7 +180,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: var(--SPACE-6) var(--SPACE-4) var(--SPACE-4);
+    padding: var(--SPACE-4) var(--SPACE-4) var(--SPACE-3);
 }
 
 .arrow {

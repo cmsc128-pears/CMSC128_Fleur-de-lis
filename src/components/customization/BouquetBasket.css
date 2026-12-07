@@ -3,6 +3,7 @@
 ---------------------------------------------------------------------------*/
 
 .basket {
+    --BASKET-TEXT: calc(var(--FONT-SIZE-BODY) * 1.15);   /* title, section titles and item names all share this size */
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -17,7 +18,7 @@
 .basket__title {
     margin: 0;
     font-family: var(--FONT-HEADING);
-    font-size: calc(var(--FONT-SIZE-SUBHEADING) * 0.8);
+    font-size: var(--BASKET-TEXT);
     font-weight: var(--FONT-WEIGHT-BOLD);
     line-height: var(--LINE-HEIGHT-SNUG);
     color: var(--COLOR-SUBHEADING);
@@ -25,7 +26,7 @@
 
 .basket__hint {
     margin: 0;
-    font-size: var(--FONT-SIZE-CAPTION);
+    font-size: calc(var(--FONT-SIZE-CAPTION) * 1.15);
     color: var(--COLOR-TEXT-MUTED);
 }
 
@@ -40,29 +41,29 @@
 
 /* --------------- sections --------------- */
 .basket-section + .basket-section {
-    margin-top: var(--SPACE-3);
-    padding-top: var(--SPACE-3);
+    margin-top: var(--SPACE-4);
+    padding-top: var(--SPACE-4);
     border-top: 1px solid var(--COLOR-LINE);
 }
 
 .basket-section__title {
-    margin: 0 0 var(--SPACE-2);
+    margin: 0 0 var(--SPACE-3);
     font-family: var(--FONT-HEADING);
-    font-size: var(--FONT-SIZE-BODY);
+    font-size: var(--BASKET-TEXT);
     font-weight: var(--FONT-WEIGHT-BOLD);
     line-height: var(--LINE-HEIGHT-SNUG);
 }
 
 .basket-section__empty {
     margin: 0;
-    font-size: var(--FONT-SIZE-BODY);
+    font-size: calc(var(--FONT-SIZE-BODY) * 1.1);
     color: var(--COLOR-TEXT-MUTED);
 }
 
 .basket-list {
     display: flex;
     flex-direction: column;
-    gap: var(--SPACE-3);
+    gap: var(--SPACE-4);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -72,13 +73,13 @@
 .basket-item {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: var(--SPACE-3);
+    gap: var(--SPACE-4);
     align-items: stretch;
 }
 
 .basket-item__img {
-    width: calc(var(--SPACE-10) + var(--SPACE-4));
-    height: calc(var(--SPACE-10) + var(--SPACE-4));
+    width: calc((var(--SPACE-10) + var(--SPACE-4)) * 1.35);
+    height: calc((var(--SPACE-10) + var(--SPACE-4)) * 1.35);
     padding: 0;
     border: 1.5px solid var(--COLOR-BROWN);
     background: var(--COLOR-GREEN-SOFT);
@@ -102,7 +103,7 @@
 
 .basket-item__name {
     margin: 0;
-    font-size: var(--FONT-SIZE-BODY);
+    font-size: var(--BASKET-TEXT);
     line-height: var(--LINE-HEIGHT-SNUG);
     overflow-wrap: anywhere;
 }
@@ -116,7 +117,7 @@
 
 .basket-item__price {
     margin: 0;
-    font-size: var(--FONT-SIZE-BODY);
+    font-size: calc(var(--FONT-SIZE-BODY) * 1.2);
     line-height: var(--LINE-HEIGHT-SNUG);
     white-space: nowrap;
 }
@@ -124,7 +125,7 @@
 /* small text button, still keeps its tap area from .link */
 .basket-item__remove {
     padding: 0;
-    font-size: var(--FONT-SIZE-CAPTION);
+    font-size: calc(var(--FONT-SIZE-BODY) * 1.1);
     color: var(--COLOR-TEXT-MUTED);
 }
 
@@ -134,31 +135,35 @@
     display: inline-flex;
     align-items: center;
     gap: var(--SPACE-1);
-    min-height: calc(var(--SPACE-6) + var(--SPACE-1));
+    min-height: calc((var(--SPACE-6) + var(--SPACE-1)) * 1.1);
     padding: 0 var(--SPACE-2);
     border: 1px solid var(--COLOR-BROWN);
     border-radius: var(--RADIUS-FULL);
     background: var(--COLOR-BG);
-    font-size: calc(var(--FONT-SIZE-BODY) * 0.85);
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.9);
     line-height: 1;
 }
 
 .basket-color__dot {
     flex-shrink: 0;
-    width: var(--SPACE-3);
-    height: var(--SPACE-3);
+    width: calc(var(--SPACE-3) * 1.1);
+    height: calc(var(--SPACE-3) * 1.1);
     border: 1px solid var(--COLOR-BROWN);
     border-radius: var(--RADIUS-FULL);
 }
 
-/* invisible select laid over the pill, taller than the pill so it's easy to tap */
-.basket-color__select {
+/* pill that opens the item's popup. a button, so reset the browser's button look */
+.basket-color--button {
+    font-family: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+/* taller hit area so the small pill still meets the tap target */
+.basket-color--button::after {
+    content: "";
     position: absolute;
     inset: calc(var(--SPACE-2) * -1) 0;
-    width: 100%;
-    height: calc(100% + var(--SPACE-4));
-    opacity: 0;
-    cursor: pointer;
 }
 
 /* --------------- quantity stepper --------------- */
@@ -171,12 +176,12 @@
 
 .basket-qty__btn {
     position: relative;
-    width: var(--SPACE-8);
-    height: var(--SPACE-8);
+    width: calc(var(--SPACE-8) * 1.05);
+    height: calc(var(--SPACE-8) * 1.05);
     padding: 0;
     border: 0;
     background: none;
-    font-size: var(--FONT-SIZE-BUTTON);
+    font-size: calc(var(--FONT-SIZE-BUTTON) * 1.05);
     line-height: 1;
     cursor: pointer;
 }
@@ -185,7 +190,7 @@
 .basket-qty__btn::after {
     content: "";
     position: absolute;
-    inset: calc((var(--TAP-TARGET) - var(--SPACE-8)) / -2) 0;
+    inset: calc((var(--TAP-TARGET) - var(--SPACE-8) * 1.05) / -2) 0;
 }
 
 .basket-qty__btn:disabled {
@@ -193,9 +198,20 @@
     cursor: not-allowed;
 }
 
+/* the number is a text box now */
 .basket-qty__value {
-    min-width: var(--SPACE-6);
-    text-align: center;
-    font-size: var(--FONT-SIZE-BODY);
+    width: var(--SPACE-8);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--FONT-SIZE-INPUT);   /* 16px so iPhones don't zoom in */
     font-weight: var(--FONT-WEIGHT-BOLD);
+    text-align: center;
+}
+
+.basket-qty__value:focus-visible {
+    outline-offset: 0;
 }

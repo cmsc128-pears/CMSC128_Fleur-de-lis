@@ -1,4 +1,4 @@
-// quotaService.js — collective daily AI image credits shared across Manual Customization and Create with Blume
+// quotaService.js — collective AI image credits shared across Manual Customization and Create with Blume
 
 import { doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
@@ -39,17 +39,27 @@ function writeGuestQuota(used) {
   }
 }
 
-// Normalizes a Firestore imageQuota object against today's PH date
-function normalizeUserQuota(imageQuota) {
+// Normalizes a Firestore imageQuota object (daily reset for signed-in users; 1 total for guests)
+function normalizeQuota(imageQuota, isGuest = false) {
+  const max = getDailyLimit(isGuest);
   const today = getTodayDateKey();
+
+  if (isGuest) {
+    const remoteUsed = Math.min(Number(imageQuota?.used) || 0, max);
+    const localUsed = readGuestQuota().used;
+    const used = Math.max(remoteUsed, localUsed);
+    if (used > localUsed) writeGuestQuota(used);
+    return { used, max, date: today };
+  }
+
   const isToday = imageQuota?.date === today;
-  const used = isToday ? Math.min(Number(imageQuota?.used) || 0, USER_DAILY_LIMIT) : 0;
-  return { used, max: USER_DAILY_LIMIT, date: today };
+  const used = isToday ? Math.min(Number(imageQuota?.used) || 0, max) : 0;
+  return { used, max, date: today };
 }
 
 // Subscribes to real-time collective quota updates (shared between Manual Customization & Create with Blume)
 export function watchImageQuota(uid, isGuest, onChange) {
-  if (isGuest || !uid) {
+  if (!uid) {
     onChange(readGuestQuota());
     return () => {};
   }
@@ -59,10 +69,12 @@ export function watchImageQuota(uid, isGuest, onChange) {
     userRef,
     (snap) => {
       const data = snap.exists() ? snap.data() : {};
-      onChange(normalizeUserQuota(data.imageQuota));
+      onChange(normalizeQuota(data.imageQuota, isGuest));
     },
     () => {
-      onChange({ used: 0, max: USER_DAILY_LIMIT, date: getTodayDateKey() });
+      const max = getDailyLimit(isGuest);
+      const fallbackUsed = isGuest ? readGuestQuota().used : 0;
+      onChange({ used: fallbackUsed, max, date: getTodayDateKey() });
     }
   );
 }
@@ -70,8 +82,9 @@ export function watchImageQuota(uid, isGuest, onChange) {
 // Deducts 1 collective credit after a successful image generation (never called on failed generations)
 export async function consumeImageCredit(uid, isGuest = false) {
   const max = getDailyLimit(isGuest);
+  const today = getTodayDateKey();
 
-  if (isGuest || !uid) {
+  if (!uid) {
     const current = readGuestQuota();
     const nextUsed = Math.min(current.used + 1, max);
     writeGuestQuota(nextUsed);
@@ -79,12 +92,15 @@ export async function consumeImageCredit(uid, isGuest = false) {
   }
 
   const userRef = doc(db, "users", uid);
-  const today = getTodayDateKey();
 
   try {
     const snap = await getDoc(userRef);
-    const current = normalizeUserQuota(snap.exists() ? snap.data()?.imageQuota : null);
+    const current = normalizeQuota(snap.exists() ? snap.data()?.imageQuota : null, isGuest);
     const nextUsed = Math.min(current.used + 1, max);
+
+    if (isGuest) {
+      writeGuestQuota(nextUsed);
+    }
 
     await setDoc(
       userRef,
@@ -94,6 +110,12 @@ export async function consumeImageCredit(uid, isGuest = false) {
 
     return { ok: true, used: nextUsed, max, remaining: Math.max(0, max - nextUsed) };
   } catch {
+    if (isGuest) {
+      const current = readGuestQuota();
+      const nextUsed = Math.min(current.used + 1, max);
+      writeGuestQuota(nextUsed);
+      return { ok: true, used: nextUsed, max, remaining: Math.max(0, max - nextUsed) };
+    }
     return { ok: false, used: 0, max, remaining: max };
   }
 }

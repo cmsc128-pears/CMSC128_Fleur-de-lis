@@ -22,7 +22,7 @@ function getBouquetSteps(draftBouquet = {}) {
   const rawWrappers = asList(source.wrapper);
   const isRibbonItem = (item) =>
     String(item.id || "").startsWith("ribbon") ||
-    ["plain", "design", "sheer"].includes(String(item.type || "").toLowerCase()) ||
+    ["plain", "metallic", "design", "sheer"].includes(String(item.type || "").toLowerCase()) ||
     /ribbon/i.test(String(item.name || ""));
 
   // Ribbon choices may be picked inside the wrapper step or stored under `ribbon`
@@ -116,31 +116,60 @@ function describeFlowerWithRatio(flower, totalStems, typeCount) {
 }
 
 function describeScale(totalStems) {
-  if (totalStems <= 3) return "petite, intimate";
-  if (totalStems <= 7) return "medium, balanced";
-  if (totalStems <= 14) return "full, lush";
-  return "grand, abundant";
+  if (totalStems <= 3) return "petite, intimate hand-tied";
+  if (totalStems <= 7) return "medium, balanced hand-tied";
+  if (totalStems <= 14) return "full, lush hand-tied";
+  if (totalStems <= 30) return "grand, oversized luxury";
+  if (totalStems <= 99) return "massive, extravagant armful-sized luxury";
+  return "colossal, monumental giant floor-standing";
 }
 
 function describeRibbon(ribbon) {
-  const color = ribbon.selectedColor || ribbon.color || "";
-  const style = ribbon.type === "sheer" ? "sheer organza" : "satin";
+  const rawColor = ribbon.selectedColor || ribbon.color || "";
+  const color = Array.isArray(rawColor) ? rawColor[0] || "" : rawColor;
+  const type = String(ribbon.type || "").toLowerCase();
+  const style =
+    type === "sheer"
+      ? "sheer organza"
+      : type === "metallic"
+        ? "shimmering metallic"
+        : "satin";
   const label = `${color} ${style} ribbon`.trim();
-  return ribbon.design ? `${label} with subtle '${ribbon.design}' print` : label;
+  const designText =
+    ribbon.design ||
+    (ribbon.designs && color ? ribbon.designs[color.toLowerCase()] : null);
+  return designText ? `${label} with subtle '${designText}' print` : label;
+}
+
+function describeBearScale(label, sizeHint) {
+  const text = `${label} ${sizeHint}`.toLowerCase();
+  if (/5\s*ft/.test(text)) {
+    return `a massive, life-size 5-foot giant plush teddy bear (${label}) seated on the side right next to the bouquet—towering noticeably taller and wider than a regular bouquet in accurate real-world proportion`;
+  }
+  if (/3\s*ft/.test(text)) {
+    return `a large 3-foot plush teddy bear (${label}) seated on the side right next to the bouquet—tall and chunky, standing taller than a standard hand-tied bouquet in accurate real-world proportion`;
+  }
+  return `a cute 1–2 foot plush teddy bear (${label}) seated on the side right next to the bouquet's base in accurate real-world proportion (about half the bouquet's height)`;
 }
 
 function describeAddOn(item) {
   const qty = Number(item.quantity) || 1;
-  const label = item.selectedOption || item.name || "gift add-on";
+  const option = item.selectedOption || item.tierLabel || "";
+  const baseName = item.name || "gift add-on";
+  const label =
+    option && !baseName.toLowerCase().includes(option.toLowerCase())
+      ? `${baseName} (${option})`
+      : baseName;
   const type = String(item.type || "").toLowerCase();
 
   if (type === "stuffed toy" || /bear|plush|toy/i.test(label)) {
-    return `${qty > 1 ? `${qty} ` : "a "}clearly visible cute plush teddy bear (${label}) seated right beside the bouquet inside the frame`;
+    const bearDesc = describeBearScale(label, item.size || "");
+    return `${qty > 1 ? `${qty} copies of ` : ""}${bearDesc}`;
   }
   if (type === "chocolate" || /ferrero|dairy milk|toblerone|chocolate/i.test(label)) {
-    return `${qty > 1 ? `${qty} ` : ""}prominently visible ${label} chocolates nestled right in the front of the bouquet among the blooms`;
+    return `${qty > 1 ? `${qty} packs of ` : ""}${label} chocolates placed neatly on the side right beside the base of the bouquet (NOT tucked inside the flowers), in realistic retail packaging size`;
   }
-  return `${qty > 1 ? `${qty} ` : ""}clearly visible ${label} styled prominently with the bouquet`;
+  return `${qty > 1 ? `${qty} ` : ""}${label} placed neatly on the side right beside the bouquet in accurate real-world scale`;
 }
 
 // Matches the shop's signature Korean fan-folded bouquet style on a plain white background
@@ -170,24 +199,59 @@ export function buildBouquetImagePrompt(draftBouquet = {}) {
   const ribbonList = sortByName(ribbons).map(describeRibbon).join(" and ");
   const addOnList = sortByName(addOns).map(describeAddOn).join(", plus ");
 
+  const isMonumental = totalStems >= 100;
+  const isHuge = totalStems >= 35;
+
+  const hasBear = addOns.some(
+    (a) =>
+      String(a.type || "").toLowerCase() === "stuffed toy" ||
+      /bear|plush|toy/i.test(String(a.name || a.selectedOption || ""))
+  );
+  const hasChocolate = addOns.some(
+    (a) =>
+      String(a.type || "").toLowerCase() === "chocolate" ||
+      /ferrero|dairy milk|toblerone|chocolate/i.test(String(a.name || a.selectedOption || ""))
+  );
+  const hasGiantBear = hasBear && /5\s*ft/i.test(addOnList);
+
   const bloomsText = flowerList
-    ? `containing strictly ${totalStems} main focal flower stems total — count them carefully: ${flowerList}, with no extra unrequested focal blooms beyond those exact stem counts`
+    ? isMonumental
+      ? `packed into an enormous, ultra-dense giant dome of ${totalStems} tightly clustered focal blooms (${flowerList})—visibly massive with hundreds upon hundreds of tightly packed flowers, NOT a small 20-stem handheld bouquet`
+      : isHuge
+        ? `packed into a huge, ultra-full oversized dome of ${totalStems} focal stems (${flowerList})—visibly massive and abundant, much larger than a regular dozen-stem bouquet`
+        : `containing strictly ${totalStems} main focal flower stems total — count them carefully: ${flowerList}, with no extra unrequested focal blooms beyond those exact stem counts`
     : "featuring fresh pastel roses and mixed seasonal blooms";
   const fillersText = fillerList
     ? `, generously filled and richly framed with ample, abundant layers of ${fillerList} tucked densely between and arching softly above every bloom for lush boutique volume`
     : ", generously filled with ample, airy baby's breath and lush eucalyptus greenery tucked abundantly between and above every bloom for full boutique volume";
   const wrapperText = wrapperList || "pastel matte waterproof Korean wrapping paper";
   const ribbonText = ribbonList || "a matching satin ribbon";
+
   const addOnsSentence = addOnList
-    ? `IMPORTANT — clearly include these gift add-ons in full view: ${addOnList}.`
-    : "";
+    ? `STRICTLY include ONLY this exact item placed neatly on the side beside the bouquet (never buried inside the flowers, and add NO other unrequested items): ${addOnList}.`
+    : "Show ONLY the flower bouquet by itself with empty white space on both sides.";
+
+  const cameraFraming =
+    isMonumental || hasGiantBear
+      ? "Wide pulled-back studio shot showing the true giant real-world scale completely inside the frame"
+      : addOnList
+        ? "Centered upright bouquet with its side item fully visible inside the frame"
+        : "Centered upright bouquet filling the frame neatly";
+
+  const forbiddenExtras = [
+    !hasBear ? "no teddy bear, no stuffed animal, no plush toy" : null,
+    !hasChocolate ? "no chocolates, no candy, no gift boxes" : null,
+    "no hands, no people, no table props, no text overlays, no logos, no signs, no borders, no watermarks",
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   return [
-    `Professional 3:4 vertical product photograph of a ${scaleWord}, front-facing Korean-style hand-tied flower bouquet ${bloomsText}${fillersText}.`,
+    `Professional 3:4 vertical product photograph of a ${scaleWord}, front-facing Korean-style flower bouquet ${bloomsText}${fillersText}.`,
     `Wrapped in layered, sculptural fan-folded ${wrapperText} flaring upward behind the blooms, lined at the front center with soft pleated translucent white tissue paper, and tied at the gathered stem base with ${ribbonText} in a neat bow with flowing tails.`,
     addOnsSentence,
-    "Centered upright bouquet as the main focus (with any gift add-ons fully visible inside the frame), slight front-facing elevated angle, bright soft natural studio daylight, crisp realistic petal and paper textures, isolated on a clean plain solid white background.",
-    "No hands, no people, no table props, no text overlays, no logos, no signs, no borders, no watermarks.",
+    `${cameraFraming}, slight front-facing elevated angle, bright soft natural studio daylight, crisp realistic petal and paper textures, isolated on a clean plain solid white background.`,
+    `Strictly exclude: ${forbiddenExtras}.`,
   ]
     .filter(Boolean)
     .join(" ");
@@ -195,8 +259,25 @@ export function buildBouquetImagePrompt(draftBouquet = {}) {
 
 // ---------- Firebase Storage persistence ----------
 
-// Saves a permanent copy of the temporary SiliconFlow image to Storage + Firestore in the background
+// Saves the preview URL to Firestore immediately, then upgrades it to a permanent Firebase Storage URL
 async function cachePreviewInBackground(tempImageUrl, cacheDocRef, payload) {
+  // 1. Write to Firestore right away so another user with the same bouquet gets a cache hit immediately
+  try {
+    await setDoc(
+      cacheDocRef,
+      {
+        ...payload,
+        imageUrl: tempImageUrl,
+        createdAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn("[bouquetImageGenerator] Firestore cache write failed:", err?.message);
+    return;
+  }
+
+  // 2. Try copying the image into Firebase Storage so the URL never expires
   try {
     const response = await fetch(tempImageUrl);
     if (!response.ok) return;
@@ -208,13 +289,17 @@ async function cachePreviewInBackground(tempImageUrl, cacheDocRef, payload) {
     });
 
     const permanentUrl = await getDownloadURL(fileRef);
-    await setDoc(cacheDocRef, {
-      ...payload,
-      imageUrl: permanentUrl,
-      createdAt: serverTimestamp(),
-    });
-  } catch {
-    // Background caching failure should never affect the user's visible preview
+    await setDoc(
+      cacheDocRef,
+      {
+        ...payload,
+        imageUrl: permanentUrl,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn("[bouquetImageGenerator] Storage copy skipped (kept Firestore URL):", err?.message);
   }
 }
 

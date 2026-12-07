@@ -4,6 +4,8 @@ import chevronIcon from "../assets/icons/down-chevron.svg";
 import downloadIcon from "../assets/icons/download.svg";
 import { peso, itemsOf, hasPrices, lineTotalOf, totalOf } from "../data/bouquet";
 import Icon from "../components/Icon";
+import LoginPrompt from "../components/pop-up/LoginPrompt";
+import { saveDesign } from "../services/designService";
 import { downloadImage } from "../services/downloadImage";
 import { generateBouquetImage } from "../services/bouquetImageGenerator";
 import { consumeImageCredit, getDailyLimit, watchImageQuota } from "../services/quotaService";
@@ -31,6 +33,53 @@ const formatItem = (item) => {
 };
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// Removes undefined values so Firestore addDoc never rejects an item payload
+function stripUndefined(value) {
+  if (Array.isArray(value)) return value.map(stripUndefined);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([, v]) => v !== undefined)
+        .map(([k, v]) => [k, stripUndefined(v)])
+    );
+  }
+  return value;
+}
+
+function buildDesignName(bouquet) {
+  const explicit = bouquet?.summary?.title || bouquet?.title || bouquet?.name;
+  if (explicit) return String(explicit).slice(0, 120);
+  const firstFlower = itemsOf(bouquet, "flowers")[0];
+  if (firstFlower?.name) return `${firstFlower.name} Bouquet`.slice(0, 120);
+  return "Custom Bouquet";
+}
+
+function buildDesignPayload(bouquet, imageUrl) {
+  const wrappers = itemsOf(bouquet, "wrapper");
+  const isRibbon = (item) =>
+    String(item?.id || "").startsWith("ribbon") ||
+    ["plain", "metallic", "design", "sheer"].includes(String(item?.type || "").toLowerCase()) ||
+    /ribbon/i.test(String(item?.name || ""));
+
+  const wrapperItem = wrappers.find((w) => !isRibbon(w));
+  const ribbonItem = wrappers.find(isRibbon) || itemsOf(bouquet, "ribbon")[0];
+
+  return {
+    name: buildDesignName(bouquet),
+    imageUrl,
+    presetBouquetId: bouquet?.id || null,
+    items: {
+      flowers: stripUndefined(itemsOf(bouquet, "flowers")),
+      fillers: stripUndefined(itemsOf(bouquet, "fillers")),
+      wrapperId: wrapperItem?.id || null,
+      ribbonId: ribbonItem?.id || null,
+      addOns: stripUndefined(itemsOf(bouquet, "addOns")),
+    },
+    totalPrice: hasPrices(bouquet) ? totalOf(bouquet) : null,
+    isPublic: true,
+  };
+}
 
 // the estimated total, or (if the items have no prices yet) a count of what's in it
 function summarize(bouquet) {
@@ -69,6 +118,9 @@ export default function Preview({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [generatedUrl, setGeneratedUrl] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [noticeModal, setNoticeModal] = useState(null);
   const [genError, setGenError] = useState("");
   const [quota, setQuota] = useState(() => ({ used: 0, max: getDailyLimit(isGuest) }));
 
@@ -88,10 +140,11 @@ export default function Preview({
   const runImageGeneration = useCallback(async () => {
     if (!bouquet || imageSrc) return;
     if (quota.used >= quota.max) {
+      setNoticeModal("tokens");
       setGenError(
         isGuest
-          ? "You've used your 1 free preview as a guest. Log in for 5 daily previews."
-          : `You've used all ${quota.max} of ${quota.max} daily previews. Credits refresh at midnight.`
+          ? "You've used your 1 free token as a guest. Log in for 5 daily tokens."
+          : `You've used all ${quota.max} of ${quota.max} daily tokens. Tokens refresh at 12:00 AM.`
       );
       return;
     }
@@ -117,7 +170,7 @@ export default function Preview({
     }
   }, [bouquet, imageSrc, quota.used, quota.max, isGuest, userUid, onImageReady]);
 
-  // Auto-generate once when entering Preview from Manual Customization without an existing image
+  // Auto-generate once when entering Preview after confirming in ReviewManual
   useEffect(() => {
     if (profileLoading || imageSrc || !bouquet || requestedRef.current) return;
     requestedRef.current = true;
@@ -128,6 +181,27 @@ export default function Preview({
     if (!activeImage) return;
     if (onSaveImage) onSaveImage();
     else downloadImage(activeImage, "fleur-bouquet");
+  };
+
+  const handleSaveDesign = async () => {
+    if (isSaving || isSaved || !activeImage) return;
+    if (isGuest || !userUid) {
+      setNoticeModal("guestSave");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const saved = await saveDesign(userUid, buildDesignPayload(bouquet, activeImage));
+      setIsSaved(true);
+      setNoticeModal("saved");
+      onSaveDesign(saved);
+    } catch (err) {
+      console.error("[Preview] Failed to save design:", err);
+      setNoticeModal("saveError");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handlers = { image: handleDownload, details: onDownloadWithDetails };
@@ -167,8 +241,8 @@ export default function Preview({
       <div className="preview-stage">
         <div className="preview-frame">
           {isGenerating ? (
-            <div className="preview-frame-loading" role="status" aria-label="Generating bouquet preview">
-              <span>Creating your 3:4 preview... 🌸</span>
+            <div className="preview-frame-loading" role="status" aria-label="Designing your bouquet">
+              <span>Designing your bouquet preview... 🌸</span>
             </div>
           ) : activeImage ? (
             <img src={activeImage} alt="Your finished bouquet design" />
@@ -283,10 +357,79 @@ export default function Preview({
           )}
         </div>
 
-        <button type="button" className="btn btn-save" disabled={isGenerating} onClick={onSaveDesign}>
-          <Icon src={bookmarkIcon} /> Save to Your Designs
+        <button
+          type="button"
+          className="btn btn-save"
+          disabled={isGenerating || isSaving || isSaved || !activeImage}
+          onClick={handleSaveDesign}
+        >
+          <Icon src={bookmarkIcon} />{" "}
+          {isSaved ? "Saved to Your Designs" : isSaving ? "Saving..." : "Save to Your Designs"}
         </button>
       </div>
+
+      <p className="preview-disclaimer">
+        <strong>Disclaimer:</strong> This is an AI-generated image for illustration purposes only.
+        Actual product may vary.
+      </p>
+
+      {noticeModal === "saved" && (
+        <LoginPrompt
+          title="Saved to Your Designs!"
+          lead={
+            <>
+              Your bouquet has been saved to <strong>Your Designs</strong> in your profile so you
+              can revisit it anytime.
+            </>
+          }
+          buttonLabel="OK"
+          onClose={() => setNoticeModal(null)}
+        />
+      )}
+
+      {noticeModal === "guestSave" && (
+        <LoginPrompt
+          title="Log in to save designs"
+          lead={
+            <>
+              Log in or create an account to save your bouquet to <strong>Your Designs</strong> in
+              your profile.
+            </>
+          }
+          buttonLabel="OK"
+          onClose={() => setNoticeModal(null)}
+        />
+      )}
+
+      {noticeModal === "saveError" && (
+        <LoginPrompt
+          title="Couldn't save design"
+          lead="Something went wrong while saving your bouquet. Please try again in a moment."
+          buttonLabel="OK"
+          onClose={() => setNoticeModal(null)}
+        />
+      )}
+
+      {noticeModal === "tokens" && (
+        <LoginPrompt
+          title={isGuest ? "You've used your free token" : "You've used up all your tokens today"}
+          lead={
+            isGuest ? (
+              <>
+                Log in or sign up to get <strong>5 daily tokens</strong> and start another round of
+                creativity.
+              </>
+            ) : (
+              <>
+                Take a little break and come back <strong>tomorrow</strong> at{" "}
+                <strong>12:00 AM</strong> to start another round of creativity.
+              </>
+            )
+          }
+          buttonLabel="OK"
+          onClose={() => setNoticeModal(null)}
+        />
+      )}
     </main>
   );
 }

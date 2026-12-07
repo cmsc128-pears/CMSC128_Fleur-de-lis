@@ -6,6 +6,7 @@ import ItemDrawer from "../components/customization/ItemDrawer";
 import FlowerSearch from "../components/customization/FlowerSearch";
 import FilterDrawer from "../components/customization/FilterDrawer";
 import BouquetBasket from "../components/customization/BouquetBasket";
+import ReviewManual from "../components/customization/ReviewManual";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { EMPTY_SEARCH } from "../data/Catalog";
 import useCatalogs from "../data/useCatalogs";
@@ -372,12 +373,9 @@ export default function ManualCustomization({ onFinish, onProgressChange, isGues
             )}
 
             {askFinish && (
-                <ConfirmDialog
-                    title="Is your design final?"
-                    message={`Make sure your flowers, fillers, wrapper and add-ons are all set. You won't be able to go back and edit your design after this.`}
-                    confirmLabel={`Yes, ${askFinish.toLowerCase()}`}
-                    cancelLabel="Keep editing"
-                    icon={null}
+                <ReviewManual
+                    bouquet={draft}
+                    isGuest={isGuest}
                     onConfirm={confirmFinish}
                     onCancel={() => setAskFinish(null)}
                 />

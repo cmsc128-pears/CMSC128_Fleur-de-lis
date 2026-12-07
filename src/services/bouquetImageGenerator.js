@@ -202,6 +202,18 @@ export function buildBouquetImagePrompt(draftBouquet = {}) {
   const isMonumental = totalStems >= 100;
   const isHuge = totalStems >= 35;
 
+  const hasBear = addOns.some(
+    (a) =>
+      String(a.type || "").toLowerCase() === "stuffed toy" ||
+      /bear|plush|toy/i.test(String(a.name || a.selectedOption || ""))
+  );
+  const hasChocolate = addOns.some(
+    (a) =>
+      String(a.type || "").toLowerCase() === "chocolate" ||
+      /ferrero|dairy milk|toblerone|chocolate/i.test(String(a.name || a.selectedOption || ""))
+  );
+  const hasGiantBear = hasBear && /5\s*ft/i.test(addOnList);
+
   const bloomsText = flowerList
     ? isMonumental
       ? `packed into an enormous, ultra-dense giant dome of ${totalStems} tightly clustered focal blooms (${flowerList})—visibly massive with hundreds upon hundreds of tightly packed flowers, NOT a small 20-stem handheld bouquet`
@@ -214,21 +226,32 @@ export function buildBouquetImagePrompt(draftBouquet = {}) {
     : ", generously filled with ample, airy baby's breath and lush eucalyptus greenery tucked abundantly between and above every bloom for full boutique volume";
   const wrapperText = wrapperList || "pastel matte waterproof Korean wrapping paper";
   const ribbonText = ribbonList || "a matching satin ribbon";
+
   const addOnsSentence = addOnList
-    ? `IMPORTANT — place ALL gift add-ons neatly ON THE SIDE right beside the bouquet (never buried inside the flowers) with strictly accurate real-world relative proportions: ${addOnList}.`
-    : "";
+    ? `STRICTLY include ONLY this exact item placed neatly on the side beside the bouquet (never buried inside the flowers, and add NO other unrequested items): ${addOnList}.`
+    : "Show ONLY the flower bouquet by itself with empty white space on both sides.";
 
   const cameraFraming =
-    isMonumental || /5\s*ft/i.test(addOnList)
-      ? "Wide pulled-back studio shot showing the true giant real-world scale of the bouquet and any oversized bear/add-ons side-by-side completely inside the frame"
-      : "Centered upright bouquet with any side-by-side gift add-ons fully visible inside the frame";
+    isMonumental || hasGiantBear
+      ? "Wide pulled-back studio shot showing the true giant real-world scale completely inside the frame"
+      : addOnList
+        ? "Centered upright bouquet with its side item fully visible inside the frame"
+        : "Centered upright bouquet filling the frame neatly";
+
+  const forbiddenExtras = [
+    !hasBear ? "no teddy bear, no stuffed animal, no plush toy" : null,
+    !hasChocolate ? "no chocolates, no candy, no gift boxes" : null,
+    "no hands, no people, no table props, no text overlays, no logos, no signs, no borders, no watermarks",
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   return [
     `Professional 3:4 vertical product photograph of a ${scaleWord}, front-facing Korean-style flower bouquet ${bloomsText}${fillersText}.`,
     `Wrapped in layered, sculptural fan-folded ${wrapperText} flaring upward behind the blooms, lined at the front center with soft pleated translucent white tissue paper, and tied at the gathered stem base with ${ribbonText} in a neat bow with flowing tails.`,
     addOnsSentence,
     `${cameraFraming}, slight front-facing elevated angle, bright soft natural studio daylight, crisp realistic petal and paper textures, isolated on a clean plain solid white background.`,
-    "No hands, no people, no table props, no text overlays, no logos, no signs, no borders, no watermarks.",
+    `Strictly exclude: ${forbiddenExtras}.`,
   ]
     .filter(Boolean)
     .join(" ");

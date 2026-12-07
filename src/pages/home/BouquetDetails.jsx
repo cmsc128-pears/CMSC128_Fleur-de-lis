@@ -101,6 +101,7 @@ function Heart({ liked, onClick, className = "" }) {
 //   onGetDesign(bouquet)       : floating button (App.jsx sends the bouquet on to Preview)
 //   onOpenBouquet(id)          : tapping a "You may also like" card
 //   onRequireLogin(mode)       : "login" | "signup", from the login prompt
+//   isLiked(id), onToggleLike(id) : hearts shared with the Home feed and Profile (App's useLikedBouquets)
 export default function BouquetDetails({
     bouquet = SAMPLE_BOUQUET,
     meanings = SAMPLE_MEANINGS,
@@ -110,8 +111,9 @@ export default function BouquetDetails({
     onGetDesign,
     onOpenBouquet,
     onRequireLogin,
+    isLiked = () => false,
+    onToggleLike,
 }) {
-    const [liked, setLiked] = useState(() => new Set());   // TODO: swap for toggleLikeDesign (designService.js)
     const [showLogin, setShowLogin] = useState(false);
     const [showAllMeanings, setShowAllMeanings] = useState(false);
     const scroller = useRef(null);
@@ -124,11 +126,7 @@ export default function BouquetDetails({
 
     const toggleLike = (id) => {
         if (isGuest) { setShowLogin(true); return; }
-        setLiked((prev) => {
-            const next = new Set(prev);
-            next.has(id) ? next.delete(id) : next.add(id);
-            return next;
-        });
+        onToggleLike?.(id);
     };
 
     const price = startingPrice(bouquet);
@@ -151,7 +149,7 @@ export default function BouquetDetails({
                     {/* bouquets have no names, so the price leads the page, next to the heart */}
                     <div className="bd__title-row bd__price-row">
                         <p className="bd__price">{price != null ? peso.format(price) : ""}</p>
-                        <Heart liked={liked.has(bouquet.id)} onClick={() => toggleLike(bouquet.id)} />
+                        <Heart liked={isLiked(bouquet.id)} onClick={() => toggleLike(bouquet.id)} />
                     </div>
 
                     <div className="bd__meta">
@@ -197,7 +195,7 @@ export default function BouquetDetails({
                             <ul className="bd-related">
                                 {related.map((b) => (
                                     <li key={b.id}>
-                                        <BouquetCard bouquet={b} liked={liked.has(b.id)} onToggleLike={toggleLike} onOpen={onOpenBouquet} />
+                                        <BouquetCard bouquet={b} liked={isLiked(b.id)} onToggleLike={toggleLike} onOpen={onOpenBouquet} />
                                     </li>
                                 ))}
                             </ul>

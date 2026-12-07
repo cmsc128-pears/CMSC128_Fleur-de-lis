@@ -19,11 +19,15 @@ import Preview from "./pages/Preview";
 import DetailsForm from "./pages/DetailsForm";
 import DownloadTemplate from "./pages/DownloadTemplate";
 import ConfirmDialog from "./components/ConfirmDialog";
+import useLoadingCover from "./hooks/useLoadingCover";
+import { LoadingContext } from "./hooks/usePageLoading";
+import TransitionCover from "./components/TransitionCover";
 
 export default function App() {
     // tells which screen we are on
     // can be swapped for React Router later
     const [view, setView] = useState("landing");
+    const { phase, setLoading, onStep } = useLoadingCover();
     const [authMode, setAuthMode] = useState("login");
     const [orderDetails, setOrderDetails] = useState({});
     // bouquet details: the page we came from, and the bouquets opened since (for "Back")
@@ -90,154 +94,157 @@ export default function App() {
 
     return (
         <div className="shell">
-            {hasNav(navView) && <TopBar />}
+            <LoadingContext.Provider value={setLoading}>
+                {hasNav(navView) && <TopBar />}
 
-            <div className="shell__content">
-                {view === "landing" && <Landing onStart={() => setView("onboarding")} />}
+                <div className="shell__content">
+                    {view === "landing" && <Landing onStart={() => setView("onboarding")} />}
 
-                {view === "onboarding" && (
-                    <Onboarding
-                        onBack={() => setView("landing")}
-                        onLogin={() => { setAuthMode("login"); setView("auth"); }}
-                        onJoin={() => { setAuthMode("signup"); setView("auth"); }}
-                        onGuest={() => startGuest()}
+                    {view === "onboarding" && (
+                        <Onboarding
+                            onBack={() => setView("landing")}
+                            onLogin={() => { setAuthMode("login"); setView("auth"); }}
+                            onJoin={() => { setAuthMode("signup"); setView("auth"); }}
+                            onGuest={() => startGuest()}
+                        />
+                    )}
+
+
+                    {view === "auth" && (
+                        <AuthPage
+                            initialMode={authMode}
+                            onLogin={async (...args) => { const res = await logIn(...args); setIsGuest(false); return res; }}
+                            onSignup={async (...args) => { const res = await signUp(...args); setIsGuest(false); return res; }}
+                            onGuest={startGuest}
+                            onResetPassword={resetPassword}
+                            onAuthSuccess={() => setView("feed")}
+                            onBack={() => setView("onboarding")}
+                        />
+                    )}
+
+                    {view === "profile" && (
+                        <Profile
+                            isGuest={isGuest}
+                            onEdit={() => setView("editProfile")}
+                            onLogout={handleLogout}
+                            onLogin={() => { setAuthMode("login"); setView("auth"); }}
+                            onSignup={() => { setAuthMode("signup"); setView("auth"); }}
+                        />
+                    )}
+                    {view === "editProfile" && (
+                        <EditProfile
+                            onBack={() => setView("profile")}
+                            onChangePassword={() => setView("changePassword")}
+                        />
+                    )}
+                    {view === "changePassword" && (
+                        <ChangePassword onBack={() => setView("editProfile")} />
+                    )}
+
+                    {/* the feed stays mounted (just hidden) while a bouquet opened from it is showing,
+                        so Back returns to the same scroll spot, search and filters */}
+                    {(view === "feed" || (view === "bouquetDetails" && detailsReturn === "feed")) && (
+                        <HomeFeed
+                            hidden={view !== "feed"}
+                            scrollToTop={feedTopSignal}
+                            isGuest={isGuest}
+                            onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
+                            onOpenBouquet={openBouquet}
+                        />
+                    )}
+
+                    {view === "bouquetDetails" && (
+                        <BouquetDetails
+                            // real bouquet from bouquets.json (see data/presetBouquets.js)
+                            key={openBouquetId}
+                            bouquet={openBouquetData}
+                            meanings={meaningsFor(openBouquetData)}
+                            related={relatedTo(openBouquetData)}
+                            isGuest={isGuest}
+                            onBack={closeBouquet}
+                            onOpenBouquet={openBouquet}
+                            onGetDesign={(b) => {
+                                setBouquet(b);
+                                setPreviewImage(b?.image || null);
+                                setView("preview");
+                            }}
+                            onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
+                        />
+                    )}
+
+                    {view === "create" && (
+                        <CreatePicker
+                            onManual={() => setView("manualCreate")}
+                            onBlume={() => setView("aiCreate")}
+                        />
+                    )}
+
+                    {view === "manualCreate" && (
+                        <ManualCustomization
+                            isGuest={isGuest}
+                            onProgressChange={setHasDraft}
+                            onFinish={(items) => {
+                                setBouquet(items);
+                                setPreviewImage(null);
+                                setView("preview");
+                            }}
+                        />
+                    )}
+
+
+                    {view === "aiCreate" && (
+                        <CreateWithBlume
+                            isGuest={isGuest}
+                            onFinish={(payload) => {
+                                setBouquet(payload);
+                                setPreviewImage(payload?.imageUrl || null);
+                                setView("preview");
+                            }}
+                        />
+                    )}
+                    
+                    {view === "preview" && (
+                        <Preview
+                            bouquet={bouquet}
+                            imageSrc={previewImage}
+                            isGuest={isGuest}
+                            onImageReady={setPreviewImage}
+                            onDownloadWithDetails={() => setView("details")}
+                        />
+                    )}
+
+                    {view === "details" && (
+                        <DetailsForm
+                            initial={orderDetails}
+                            onBack={() => setView("preview")}
+                            onSubmit={(d) => { setOrderDetails(d); setView("template"); }}
+                        />
+                    )}
+                    
+                    {view === "template" && (
+                        <DownloadTemplate
+                            bouquet={bouquet}
+                            imageSrc={previewImage}
+                            details={orderDetails}
+                            onBack={() => setView("details")}
+                        />
+                    )}
+                </div>
+
+                {pendingNav && (
+                    <ConfirmDialog
+                        title="Leave without finishing?"
+                        message="Your bouquet design will be lost if you leave now."
+                        confirmLabel="Discard bouquet"
+                        cancelLabel="Keep designing"
+                        onConfirm={() => { setView(pendingNav); setPendingNav(null); }}
+                        onCancel={() => setPendingNav(null)}
                     />
                 )}
 
-
-                {view === "auth" && (
-                    <AuthPage
-                        initialMode={authMode}
-                        onLogin={async (...args) => { const res = await logIn(...args); setIsGuest(false); return res; }}
-                        onSignup={async (...args) => { const res = await signUp(...args); setIsGuest(false); return res; }}
-                        onGuest={startGuest}
-                        onResetPassword={resetPassword}
-                        onAuthSuccess={() => setView("feed")}
-                        onBack={() => setView("onboarding")}
-                    />
-                )}
-
-                {view === "profile" && (
-                    <Profile
-                        isGuest={isGuest}
-                        onEdit={() => setView("editProfile")}
-                        onLogout={handleLogout}
-                        onLogin={() => { setAuthMode("login"); setView("auth"); }}
-                        onSignup={() => { setAuthMode("signup"); setView("auth"); }}
-                    />
-                )}
-                {view === "editProfile" && (
-                    <EditProfile
-                        onBack={() => setView("profile")}
-                        onChangePassword={() => setView("changePassword")}
-                    />
-                )}
-                {view === "changePassword" && (
-                    <ChangePassword onBack={() => setView("editProfile")} />
-                )}
-
-                {/* the feed stays mounted (just hidden) while a bouquet opened from it is showing,
-                    so Back returns to the same scroll spot, search and filters */}
-                {(view === "feed" || (view === "bouquetDetails" && detailsReturn === "feed")) && (
-                    <HomeFeed
-                        hidden={view !== "feed"}
-                        scrollToTop={feedTopSignal}
-                        isGuest={isGuest}
-                        onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
-                        onOpenBouquet={openBouquet}
-                    />
-                )}
-
-                {view === "bouquetDetails" && (
-                    <BouquetDetails
-                        // real bouquet from bouquets.json (see data/presetBouquets.js)
-                        key={openBouquetId}
-                        bouquet={openBouquetData}
-                        meanings={meaningsFor(openBouquetData)}
-                        related={relatedTo(openBouquetData)}
-                        isGuest={isGuest}
-                        onBack={closeBouquet}
-                        onOpenBouquet={openBouquet}
-                        onGetDesign={(b) => {
-                            setBouquet(b);
-                            setPreviewImage(b?.image || null);
-                            setView("preview");
-                        }}
-                        onRequireLogin={(mode) => { setAuthMode(mode); setView("auth"); }}
-                    />
-                )}
-
-                {view === "create" && (
-                    <CreatePicker
-                        onManual={() => setView("manualCreate")}
-                        onBlume={() => setView("aiCreate")}
-                    />
-                )}
-
-                {view === "manualCreate" && (
-                    <ManualCustomization
-                        isGuest={isGuest}
-                        onProgressChange={setHasDraft}
-                        onFinish={(items) => {
-                            setBouquet(items);
-                            setPreviewImage(null);
-                            setView("preview");
-                        }}
-                    />
-                )}
-
-
-                {view === "aiCreate" && (
-                    <CreateWithBlume
-                        isGuest={isGuest}
-                        onFinish={(payload) => {
-                            setBouquet(payload);
-                            setPreviewImage(payload?.imageUrl || null);
-                            setView("preview");
-                        }}
-                    />
-                )}
-                
-                {view === "preview" && (
-                    <Preview
-                        bouquet={bouquet}
-                        imageSrc={previewImage}
-                        isGuest={isGuest}
-                        onImageReady={setPreviewImage}
-                        onDownloadWithDetails={() => setView("details")}
-                    />
-                )}
-
-                {view === "details" && (
-                    <DetailsForm
-                        initial={orderDetails}
-                        onBack={() => setView("preview")}
-                        onSubmit={(d) => { setOrderDetails(d); setView("template"); }}
-                    />
-                )}
-                
-                {view === "template" && (
-                    <DownloadTemplate
-                        bouquet={bouquet}
-                        imageSrc={previewImage}
-                        details={orderDetails}
-                        onBack={() => setView("details")}
-                    />
-                )}
-            </div>
-
-            {pendingNav && (
-                <ConfirmDialog
-                    title="Leave without finishing?"
-                    message="Your bouquet design will be lost if you leave now."
-                    confirmLabel="Discard bouquet"
-                    cancelLabel="Keep designing"
-                    onConfirm={() => { setView(pendingNav); setPendingNav(null); }}
-                    onCancel={() => setPendingNav(null)}
-                />
-            )}
-
-            <BottomNav view={navView} onNavigate={navigate} />
+                <BottomNav view={view} onNavigate={setView} />
+                <TransitionCover phase={phase} onStep={onStep} />
+            </LoadingContext.Provider>
         </div>
     );
 }

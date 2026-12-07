@@ -94,6 +94,7 @@ export default function HomeFeed({
                         nounOne="bouquet"
                         nounMany="bouquets"
                         onFilterClick={() => setShowFilter(true)}
+                        placeholder="Search by flower, color, or occasion"
                     />
                 </div>
 

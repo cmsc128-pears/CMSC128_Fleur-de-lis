@@ -18,9 +18,15 @@
     padding: var(--SPACE-4);
     margin: var(--SPACE-3) 0;
     border-radius: var(--RADIUS-SM);
-    /* TO-DO (me): add photo or background img */
-    background: var(--COLOR-GREEN);
+    background:
+        linear-gradient(90deg,
+            color-mix(in srgb, var(--COLOR-GREEN) 92%, transparent) 0%,
+            color-mix(in srgb, var(--COLOR-GREEN) 55%, transparent) 55%,
+            transparent 100%),
+        url("../../assets/images/home-feed-bg.jpg") center 42% / cover no-repeat,
+        var(--COLOR-GREEN);
     color: var(--COLOR-TEXT-ON-DARK);
+    overflow: hidden;
 }
 
 .feed__hero-text {

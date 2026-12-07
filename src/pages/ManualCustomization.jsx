@@ -10,6 +10,8 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import { EMPTY_SEARCH } from "../data/Catalog";
 import { FLOWERS, FILTER_GROUPS, QUICK_TAGS, filterFlowers, FLOWER_PRICE_RANGE } from "../data/FlowerCatalog";
 import { FILLERS, FILLER_FILTER_GROUPS, FILLER_QUICK_TAGS, filterFillers, FILLER_PRICE_RANGE } from "../data/fillerCatalog";
+import { WRAPPERS, WRAPPER_FILTER_GROUPS, WRAPPER_QUICK_TAGS, filterWrappers, WRAPPER_PRICE_RANGE, WRAPPER_EMPTY_SEARCH } from "../data/wrapperCatalog";
+import { ADDONS, ADDON_FILTER_GROUPS, ADDON_QUICK_TAGS, filterAddOns, ADDON_PRICE_RANGE, ADDON_EMPTY_SEARCH } from "../data/addOnCatalog";
 import basketIcon from "../assets/icons/customization-basket.svg";
 import "./ManualCustomization.css";
 
@@ -20,26 +22,21 @@ const STEPS = [
     { label: "Add-ons",  key: "addOns",  prompt: "Select your add-ons!" },
 ];
 
-// TEMP placeholder items
 const CATALOG = {
-    flowers: FLOWERS, // now read from src/data/flowers.json (see data/flowerCatalog.js)
-    fillers: FILLERS, // now read from src/data/fillers.json (see data/fillerCatalog.js)
-    wrapper: [
-        { id: "kraft",      name: "Kraft Paper", color: "Brown", image: "/wrappers/kraft.png",      description: "Rustic brown paper with a natural look.", tags: ["Rustic", "Brown"] },
-        { id: "cellophane", name: "Cellophane",  color: "Clear", image: "/wrappers/cellophane.png", description: "Clear, glossy wrap that shows off the blooms.", tags: ["Clear", "Classic"] },
-        { id: "korean",     name: "Korean Wrap", color: "Cream", image: "/wrappers/korean.png",     description: "Soft layered paper in a modern style.",   tags: ["Modern", "Cream"] },
-    ],
-    addOns: [
-        { id: "ribbon", name: "Ribbon",       price: 15,  color: "Red",   image: "/addons/ribbon.png", description: "A satin ribbon to finish the bouquet.", tags: ["Satin", "Red"] },
-        { id: "card",   name: "Message Card", price: 20,  color: "White", image: "/addons/card.png",   description: "A small card for your personal note.",  tags: ["Personal", "White"] },
-        { id: "teddy",  name: "Mini Teddy",   price: 120, color: "Brown", image: "/addons/teddy.png",  description: "A cuddly little bear to go with the flowers.", tags: ["Cute", "Brown"] },
-    ],
+    flowers: FLOWERS,   // read from src/data/flowers.json (see data/FlowerCatalog.js)
+    fillers: FILLERS,   // read from src/data/fillers.json (see data/fillerCatalog.js)
+    wrapper: WRAPPERS,  // read from src/data/wrappers.json (see data/wrapperCatalog.js)
+    addOns:  ADDONS,    // read from src/data/addons.json (see data/addOnCatalog.js)
 };
 
-// steps that get the search bar, tag pills and filter dropdown. the other steps show their full list
+// every step gets the search bar, tag pills and the Filter sheet (FilterDrawer).
+// each catalog file builds its own filter sections, so wrappers and add-ons filter by what they actually have
+// (Type / Color, Type / Size / Brand). priceRange null = no price slider
 const SEARCHABLE = {
-    flowers: { groups: FILTER_GROUPS,        tags: QUICK_TAGS,        filter: filterFlowers, one: "flower", many: "flowers", priceRange: FLOWER_PRICE_RANGE },
-    fillers: { groups: FILLER_FILTER_GROUPS, tags: FILLER_QUICK_TAGS, filter: filterFillers, one: "filler", many: "fillers", priceRange: FILLER_PRICE_RANGE },
+    flowers: { groups: FILTER_GROUPS,         tags: QUICK_TAGS,         filter: filterFlowers, one: "flower",  many: "flowers",  priceRange: FLOWER_PRICE_RANGE,  empty: EMPTY_SEARCH,         sheet: true },
+    fillers: { groups: FILLER_FILTER_GROUPS,  tags: FILLER_QUICK_TAGS,  filter: filterFillers, one: "filler",  many: "fillers",  priceRange: FILLER_PRICE_RANGE,  empty: EMPTY_SEARCH,         sheet: true },
+    wrapper: { groups: WRAPPER_FILTER_GROUPS, tags: WRAPPER_QUICK_TAGS, filter: filterWrappers, one: "wrapper", many: "wrappers", priceRange: WRAPPER_PRICE_RANGE, empty: WRAPPER_EMPTY_SEARCH, sheet: true },
+    addOns:  { groups: ADDON_FILTER_GROUPS,   tags: ADDON_QUICK_TAGS,   filter: filterAddOns,   one: "add-on",  many: "add-ons",  priceRange: ADDON_PRICE_RANGE,   empty: ADDON_EMPTY_SEARCH,   sheet: true },
 };
 
 // draft to compute prices later
@@ -58,7 +55,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     const [basketOpen, setBasketOpen] = useState(false);   // the basket summary, shown in the drawer instead of the grid
     const [pendingRemove, setPendingRemove] = useState(null); // { k, item } waiting for "are you sure?"
     const [activeKey, setActiveKey]   = useState("flowers"); // which category the open item drawer belongs to (the basket can open any)
-    const [searches, setSearches]   = useState({ flowers: EMPTY_SEARCH, fillers: EMPTY_SEARCH }); // search text + selected filters, one per searchable step
+    const [searches, setSearches]   = useState({ flowers: EMPTY_SEARCH, fillers: EMPTY_SEARCH, wrapper: WRAPPER_EMPTY_SEARCH, addOns: ADDON_EMPTY_SEARCH }); // search text + selected filters, one per step
 
     // drawer rests just below the header so it needs the header's height
     const headRef = useRef(null);
@@ -99,8 +96,8 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     const key = STEPS[step].key;
     const currentEntries = draft.items[key];
 
-    // flowers and fillers steps: apply the search + filters. the other steps show their full list as before
-    const searchable = SEARCHABLE[key];              // undefined on wrappers and add-ons
+    // apply the step's search + filters
+    const searchable = SEARCHABLE[key];
     const search = searches[key];
     const gridItems = useMemo(
         () => (searchable ? searchable.filter(CATALOG[key], search) : CATALOG[key]),
@@ -215,6 +212,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                     ) : (
                         <div className="mc__pick">
                             <h2 className="mc__prompt">Step {step + 1}: {STEPS[step].prompt}</h2>
+                            <p className="mc__hint">Tap image for more details</p>
 
                             {searchable && (
                                 <FlowerSearch
@@ -226,7 +224,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                                     tags={searchable.tags}
                                     nounOne={searchable.one}
                                     nounMany={searchable.many}
-                                    onFilterClick={() => setFilterOpen(true)}
+                                    onFilterClick={searchable.sheet ? () => setFilterOpen(true) : undefined}
                                 />
                             )}
 
@@ -235,7 +233,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                                     <div className="fs-empty">
                                         <p className="fs-empty__title">No {searchable.many} match</p>
                                         <p>Try different words or fewer filters.</p>
-                                        <button type="button" className="link" onClick={() => setSearch(EMPTY_SEARCH)}>
+                                        <button type="button" className="link" onClick={() => setSearch(searchable.empty)}>
                                             Clear search and filters
                                         </button>
                                     </div>
@@ -300,7 +298,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
             </footer>
 
             {/* same spot as the item drawer: outside the stage, so it overlays the total bar and isn't clipped by <Drawer> */}
-            {searchable && filterOpen && (
+            {searchable?.sheet && filterOpen && (
                 <FilterDrawer
                     title={`Filter ${STEPS[step].label}`}
                     search={search}

@@ -520,3 +520,33 @@
   opacity: 0.45;
   cursor: default;
 }
+
+/* --------------- formatted bot replies (matches FloatingBlume) --------------- */
+.blume-chat-msg-heading {
+  margin: 0 0 6px;
+  font-family: var(--FONT-HEADING);
+  font-size: 0.95rem;
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  color: var(--COLOR-BROWN);
+}
+
+.blume-chat-msg-para {
+  margin: 0 0 6px;
+  line-height: 1.45;
+}
+
+.blume-chat-msg-para:last-child {
+  margin-bottom: 0;
+}
+
+.blume-chat-msg-list {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.blume-chat-msg-list:last-child {
+  margin-bottom: 0;
+}

@@ -1,18 +1,21 @@
-// CreateWithBlume.jsx — page shell connecting Gemini consultant, SiliconFlow previews & collective daily quotas
+// CreateWithBlume.jsx — connects Gemini consultant, SiliconFlow previews, collective quotas & Firestore session persistence
 
 import { useEffect, useRef, useState } from "react";
 import sidebarIcon from "../assets/icons/sidebar.svg";
 import imageGenIcon from "../assets/icons/image-gen-icon.svg";
 import Icon from "../components/Icon";
 import useUserProfile from "../services/userUserProfile";
-import { getGuidedBlumeTurn } from "../services/aiCustomizationService";
+import {
+  INITIAL_BLUME_PROMPT,
+  getGuidedBlumeTurn,
+} from "../services/aiCustomizationService";
 import { generateBouquetImage } from "../services/bouquetImageGenerator";
 import {
   consumeImageCredit,
   getDailyLimit,
   watchImageQuota,
 } from "../services/quotaService";
-import { INITIAL_BLUME_PROMPT } from "../data/blumeMockFlow";
+import { loadAISessions, saveAISession } from "../services/aiSessionService";
 import { peso } from "../data/bouquet";
 import BlumeChatPanel from "../components/aiCustomization/BlumeChatPanel";
 import VisualPreview from "../components/aiCustomization/VisualPreview";
@@ -33,28 +36,30 @@ function getUserInitials(profile, fallback = "FN") {
   return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
 }
 
-function createEmptyConversation(number, timestamp = Date.now()) {
+function createEmptyConversation(number, uid = "guest") {
+  const now = Date.now();
   return {
-    id: `convo_${number}`,
+    id: `session_${uid}_${now}_${number}`,
     title: `Conversation #${number}`,
     messages: [],
     quickChips: [],
     interactionId: undefined,
     pendingSummary: null,
     galleryItems: [],
-    updatedAt: timestamp,
+    updatedAt: now,
   };
 }
 
 export default function CreateWithBlume({ isGuest = false, onFinish }) {
-  const { profile } = useUserProfile();
+  const { profile, loading: profileLoading } = useUserProfile();
   const userInitials = getUserInitials(profile, isGuest ? "G" : "FN");
 
   const [activeTab, setActiveTab] = useState("chat");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarOpenedAt, setSidebarOpenedAt] = useState(() => Date.now());
   const [conversations, setConversations] = useState(() => [createEmptyConversation(1)]);
-  const [activeConvoId, setActiveConvoId] = useState("convo_1");
+  const [activeConvoId, setActiveConvoId] = useState(() => conversations[0].id);
+  const [sessionsReady, setSessionsReady] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
@@ -65,17 +70,48 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   const msgCounterRef = useRef(0);
   const nextMsgId = (prefix) => {
     msgCounterRef.current += 1;
-    return `${prefix}_${msgCounterRef.current}`;
+    return `${prefix}_${Date.now()}_${msgCounterRef.current}`;
   };
 
   const activeConvo =
     conversations.find((c) => c.id === activeConvoId) || conversations[0];
 
+  // Updates a conversation in state
   const updateConvo = (targetId, updater) => {
     setConversations((prev) =>
       prev.map((c) => (c.id === targetId ? updater(c) : c))
     );
   };
+
+  // Load past conversations & gallery per user, and always start on a fresh new chat
+  useEffect(() => {
+    if (profileLoading) return;
+    let active = true;
+
+    loadAISessions(profile?.uid, isGuest).then((saved) => {
+      if (!active) return;
+      const pastSessions = saved.filter(
+        (s) => s.messages.length > 0 || s.galleryItems.length > 0
+      );
+      const nextNum = pastSessions.length + 1;
+      const fresh = createEmptyConversation(nextNum, profile?.uid || "guest");
+      convoCountRef.current = nextNum;
+      setConversations([fresh, ...pastSessions]);
+      setActiveConvoId(fresh.id);
+      setSessionsReady(true);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [profile?.uid, profileLoading, isGuest]);
+
+  // Persist the active conversation whenever its messages, title, or gallery items change
+  useEffect(() => {
+    if (!sessionsReady || !activeConvo) return;
+    if (activeConvo.messages.length === 0 && activeConvo.galleryItems.length === 0) return;
+    void saveAISession(profile?.uid, isGuest, activeConvo);
+  }, [activeConvo, sessionsReady, profile?.uid, isGuest]);
 
   // Subscribe to collective daily image quota shared across Manual Customization & Create with Blume
   useEffect(() => {
@@ -96,28 +132,32 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   // Starts a fresh conversation from the sidebar
   const handleNewConversation = () => {
     convoCountRef.current += 1;
-    const fresh = createEmptyConversation(convoCountRef.current);
+    const fresh = createEmptyConversation(convoCountRef.current, profile?.uid || "guest");
     setConversations((prev) => [fresh, ...prev]);
     setActiveConvoId(fresh.id);
     setActiveTab("chat");
   };
 
-  // Calls SiliconFlow Z-Image-Turbo (with Firestore cache) and deducts 1 credit only on success
+  // Calls SiliconFlow Z-Image-Turbo (with Firestore cache), always persists conversation + gallery on success
   const requestBouquetPreview = async (targetId, summary, replaceErrorId = null) => {
     if (quota.used >= quota.max) {
       const limitText = isGuest
         ? "You've used your **1 free preview** as a guest 🌸 Sign up or log in to get **5 daily bouquet previews**—and you can still keep chatting with me for free! ✨"
         : `You've used all **${quota.max} of ${quota.max}** daily bouquet previews 🌸 Your credits refresh at midnight! You can still keep chatting with me for free anytime ✨`;
 
-      updateConvo(targetId, (c) => ({
-        ...c,
-        messages: [
-          ...c.messages,
-          { id: nextMsgId("b"), sender: "blume", type: "text", text: limitText },
-        ],
-        quickChips: ["I have some changes"],
-        updatedAt: Date.now(),
-      }));
+      updateConvo(
+        targetId,
+        (c) => ({
+          ...c,
+          messages: [
+            ...c.messages,
+            { id: nextMsgId("b"), sender: "blume", type: "text", text: limitText },
+          ],
+          quickChips: ["I have some changes"],
+          updatedAt: Date.now(),
+        }),
+        true
+      );
       return;
     }
 
@@ -133,27 +173,31 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       const result = await generateBouquetImage(summary.bouquetDraft || summary);
 
       if (!result.ok) {
-        updateConvo(targetId, (c) => ({
-          ...c,
-          messages: [
-            ...c.messages,
-            {
-              id: nextMsgId("b"),
-              sender: "blume",
-              type: "text",
-              text: `${result.errorMessage} *(No image credit was used.)*`,
-              isError: true,
-              isImageError: true,
-              retryable: Boolean(result.retryable),
-              retrySummary: summary,
-            },
-          ],
-          updatedAt: Date.now(),
-        }));
+        updateConvo(
+          targetId,
+          (c) => ({
+            ...c,
+            messages: [
+              ...c.messages,
+              {
+                id: nextMsgId("b"),
+                sender: "blume",
+                type: "text",
+                text: `${result.errorMessage} *(No image credit was used.)*`,
+                isError: true,
+                isImageError: true,
+                retryable: Boolean(result.retryable),
+                retrySummary: summary,
+              },
+            ],
+            updatedAt: Date.now(),
+          }),
+          true
+        );
         return;
       }
 
-      // Show the generated preview right away, then record the collective credit
+      // Immediately show AND persist the generated preview + gallery item regardless of Back/Continue
       const previewMsg = {
         id: nextMsgId("b"),
         sender: "blume",
@@ -163,49 +207,57 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
         summary,
       };
 
-      updateConvo(targetId, (c) => ({
-        ...c,
-        messages: [...c.messages, previewMsg],
-        pendingSummary: null,
-        galleryItems: [
-          ...c.galleryItems,
-          {
-            id: previewMsg.id,
-            title: summary.title || c.title,
-            imageUrl: result.imageUrl,
-            summary,
-          },
-        ],
-        updatedAt: Date.now(),
-      }));
+      updateConvo(
+        targetId,
+        (c) => ({
+          ...c,
+          messages: [...c.messages, previewMsg],
+          pendingSummary: null,
+          galleryItems: [
+            ...c.galleryItems,
+            {
+              id: previewMsg.id,
+              title: summary.title || c.title,
+              imageUrl: result.imageUrl,
+              summary,
+            },
+          ],
+          updatedAt: Date.now(),
+        }),
+        true
+      );
 
       setQuota((q) => ({ ...q, used: Math.min(q.used + 1, q.max) }));
       void consumeImageCredit(profile?.uid, isGuest);
     } catch (err) {
       console.error("[BouquetPreview]", err);
-      updateConvo(targetId, (c) => ({
-        ...c,
-        messages: [
-          ...c.messages,
-          {
-            id: nextMsgId("b"),
-            sender: "blume",
-            type: "text",
-            text: "Something went wrong while generating your bouquet preview. Please tap **Retry Preview**. *(No image credit was used.)*",
-            isError: true,
-            isImageError: true,
-            retryable: true,
-            retrySummary: summary,
-          },
-        ],
-        updatedAt: Date.now(),
-      }));
+      updateConvo(
+        targetId,
+        (c) => ({
+          ...c,
+          messages: [
+            ...c.messages,
+            {
+              id: nextMsgId("b"),
+              sender: "blume",
+              type: "text",
+              text: "Something went wrong while generating your bouquet preview. Please tap **Retry Preview**. *(No image credit was used.)*",
+              isError: true,
+              isImageError: true,
+              retryable: true,
+              retrySummary: summary,
+            },
+          ],
+          updatedAt: Date.now(),
+        }),
+        true
+      );
     } finally {
       setIsGeneratingImage(false);
     }
   };
 
-  // Calls Gemini guided consultant for text turns and bouquet summaries
+  // Calls Gemini guided consultant for text turns and bouquet summaries, saving each turn
   const requestConsultantReply = async (targetId, promptText, prevInteractionId, replaceErrorId) => {
     setIsTyping(true);
     if (replaceErrorId) {
@@ -233,15 +285,19 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
             retryPrompt: promptText,
           };
 
-    updateConvo(targetId, (c) => ({
-      ...c,
-      title: turn.suggestedTitle || c.title,
-      messages: [...c.messages, botMsg],
-      quickChips: turn.quickChips,
-      interactionId: turn.nextInteractionId,
-      pendingSummary: turn.readyForSummary ? turn.summary : c.pendingSummary,
-      updatedAt: Date.now(),
-    }));
+    updateConvo(
+      targetId,
+      (c) => ({
+        ...c,
+        title: turn.suggestedTitle || c.title,
+        messages: [...c.messages, botMsg],
+        quickChips: turn.quickChips,
+        interactionId: turn.nextInteractionId,
+        pendingSummary: turn.readyForSummary ? turn.summary : c.pendingSummary,
+        updatedAt: Date.now(),
+      }),
+      true
+    );
     setIsTyping(false);
   };
 
@@ -254,12 +310,16 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
         : [];
     const userMsg = { id: nextMsgId("u"), sender: "user", type: "text", text: trimmed };
 
-    updateConvo(targetId, (c) => ({
-      ...c,
-      messages: [...c.messages, ...initialEntries, userMsg],
-      quickChips: [],
-      updatedAt: Date.now(),
-    }));
+    updateConvo(
+      targetId,
+      (c) => ({
+        ...c,
+        messages: [...c.messages, ...initialEntries, userMsg],
+        quickChips: [],
+        updatedAt: Date.now(),
+      }),
+      true
+    );
 
     if (activeConvo.pendingSummary && /^yes\b/i.test(trimmed)) {
       await requestBouquetPreview(targetId, activeConvo.pendingSummary);
@@ -286,22 +346,26 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     await requestBouquetPreview(activeConvo.id, failedMsg.retrySummary, failedMsg.id);
   };
 
-  // Returns from the preview action bar back to tweaking the bouquet in chat
+  // Returns from the preview action bar back to tweaking the bouquet (keeping the generated image saved!)
   const handleBackFromPreview = () => {
-    updateConvo(activeConvo.id, (c) => ({
-      ...c,
-      messages: [
-        ...c.messages,
-        {
-          id: nextMsgId("b"),
-          sender: "blume",
-          type: "text",
-          text: "Sure! What would you like to adjust in your bouquet? 🌷",
-        },
-      ],
-      quickChips: ["Change flowers", "Change wrapper", "Add chocolates"],
-      updatedAt: Date.now(),
-    }));
+    updateConvo(
+      activeConvo.id,
+      (c) => ({
+        ...c,
+        messages: [
+          ...c.messages,
+          {
+            id: nextMsgId("b"),
+            sender: "blume",
+            type: "text",
+            text: "Sure! What would you like to adjust in your bouquet? 🌷",
+          },
+        ],
+        quickChips: ["Change flowers", "Change wrapper", "Add chocolates"],
+        updatedAt: Date.now(),
+      }),
+      true
+    );
   };
 
   // Triggers a browser download for the active gallery preview
@@ -319,6 +383,9 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   const handleContinuePreview = (item) => {
     onFinish?.(item?.summary?.bouquetDraft || item?.summary || item);
   };
+
+  // Collects all generated images across every saved conversation for Blume's Gallery
+  const allGalleryItems = conversations.flatMap((c) => c.galleryItems || []);
 
   return (
     <main className={`ai-create-page${isKeyboardOpen ? " is-keyboard-open" : ""}`}>
@@ -378,8 +445,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
           />
         ) : (
           <VisualPreview
-            key={activeConvo.id}
-            galleryItems={activeConvo.galleryItems}
+            galleryItems={allGalleryItems}
             onExpandImage={setExpandedImage}
             onDownload={handleDownloadPreview}
             onContinue={handleContinuePreview}

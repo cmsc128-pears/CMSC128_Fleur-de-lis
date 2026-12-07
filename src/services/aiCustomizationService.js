@@ -3,6 +3,9 @@
 import { GoogleGenAI } from "@google/genai";
 import { getAllInventory } from "./inventoryService";
 
+export const INITIAL_BLUME_PROMPT =
+  "What wonderful milestone or special moment are we celebrating today?";
+
 const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.8-flash",

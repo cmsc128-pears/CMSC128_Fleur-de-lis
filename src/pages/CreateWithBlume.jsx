@@ -1,12 +1,17 @@
-// CreateWithBlume.jsx — page shell switching between BlumeChatPanel, VisualPreview & ConversationSidebar
+// CreateWithBlume.jsx — page shell connecting Gemini consultant, SiliconFlow previews & collective daily quotas
 
 import { useEffect, useRef, useState } from "react";
 import sidebarIcon from "../assets/icons/sidebar.svg";
 import imageGenIcon from "../assets/icons/image-gen-icon.svg";
-import sampleBouquetImg from "../assets/images/ai_img_sample.jpg";
 import Icon from "../components/Icon";
 import useUserProfile from "../services/userUserProfile";
 import { getGuidedBlumeTurn } from "../services/aiCustomizationService";
+import { generateBouquetImage } from "../services/bouquetImageGenerator";
+import {
+  consumeImageCredit,
+  getDailyLimit,
+  watchImageQuota,
+} from "../services/quotaService";
 import { INITIAL_BLUME_PROMPT } from "../data/blumeMockFlow";
 import { peso } from "../data/bouquet";
 import BlumeChatPanel from "../components/aiCustomization/BlumeChatPanel";
@@ -51,8 +56,9 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
   const [conversations, setConversations] = useState(() => [createEmptyConversation(1)]);
   const [activeConvoId, setActiveConvoId] = useState("convo_1");
   const [isTyping, setIsTyping] = useState(false);
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
-  const [usedCredits, setUsedCredits] = useState(0);
+  const [quota, setQuota] = useState(() => ({ used: 0, max: getDailyLimit(isGuest) }));
   const [expandedImage, setExpandedImage] = useState(null);
 
   const convoCountRef = useRef(1);
@@ -62,16 +68,19 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     return `${prefix}_${msgCounterRef.current}`;
   };
 
-  const maxCredits = isGuest ? 1 : 5;
   const activeConvo =
     conversations.find((c) => c.id === activeConvoId) || conversations[0];
 
-  // Helper to update only a specific conversation by ID
   const updateConvo = (targetId, updater) => {
     setConversations((prev) =>
       prev.map((c) => (c.id === targetId ? updater(c) : c))
     );
   };
+
+  // Subscribe to collective daily image quota shared across Manual Customization & Create with Blume
+  useEffect(() => {
+    return watchImageQuota(profile?.uid, isGuest, setQuota);
+  }, [profile?.uid, isGuest]);
 
   // Hide the bottom navbar when the mobile virtual keyboard is open
   useEffect(() => {
@@ -93,7 +102,110 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     setActiveTab("chat");
   };
 
-  // Calls real Gemini guided consultant (or triggers preview when confirming a ready summary)
+  // Calls SiliconFlow Z-Image-Turbo (with Firestore cache) and deducts 1 credit only on success
+  const requestBouquetPreview = async (targetId, summary, replaceErrorId = null) => {
+    if (quota.used >= quota.max) {
+      const limitText = isGuest
+        ? "You've used your **1 free preview** as a guest 🌸 Sign up or log in to get **5 daily bouquet previews**—and you can still keep chatting with me for free! ✨"
+        : `You've used all **${quota.max} of ${quota.max}** daily bouquet previews 🌸 Your credits refresh at midnight! You can still keep chatting with me for free anytime ✨`;
+
+      updateConvo(targetId, (c) => ({
+        ...c,
+        messages: [
+          ...c.messages,
+          { id: nextMsgId("b"), sender: "blume", type: "text", text: limitText },
+        ],
+        quickChips: ["I have some changes"],
+        updatedAt: Date.now(),
+      }));
+      return;
+    }
+
+    setIsGeneratingImage(true);
+    if (replaceErrorId) {
+      updateConvo(targetId, (c) => ({
+        ...c,
+        messages: c.messages.filter((m) => m.id !== replaceErrorId),
+      }));
+    }
+
+    try {
+      const result = await generateBouquetImage(summary.bouquetDraft || summary);
+
+      if (!result.ok) {
+        updateConvo(targetId, (c) => ({
+          ...c,
+          messages: [
+            ...c.messages,
+            {
+              id: nextMsgId("b"),
+              sender: "blume",
+              type: "text",
+              text: `${result.errorMessage} *(No image credit was used.)*`,
+              isError: true,
+              isImageError: true,
+              retryable: Boolean(result.retryable),
+              retrySummary: summary,
+            },
+          ],
+          updatedAt: Date.now(),
+        }));
+        return;
+      }
+
+      // Show the generated preview right away, then record the collective credit
+      const previewMsg = {
+        id: nextMsgId("b"),
+        sender: "blume",
+        type: "preview",
+        text: `Tada! Your heartfelt bouquet is complete and looking absolute perfection. Here's a peek at your custom creation and total: ${peso.format(summary.total || 0)}. Shall we lock in this design for your special occasion? 🌷💗`,
+        imageUrl: result.imageUrl,
+        summary,
+      };
+
+      updateConvo(targetId, (c) => ({
+        ...c,
+        messages: [...c.messages, previewMsg],
+        pendingSummary: null,
+        galleryItems: [
+          ...c.galleryItems,
+          {
+            id: previewMsg.id,
+            title: summary.title || c.title,
+            imageUrl: result.imageUrl,
+            summary,
+          },
+        ],
+        updatedAt: Date.now(),
+      }));
+
+      setQuota((q) => ({ ...q, used: Math.min(q.used + 1, q.max) }));
+      void consumeImageCredit(profile?.uid, isGuest);
+    } catch (err) {
+      console.error("[BouquetPreview]", err);
+      updateConvo(targetId, (c) => ({
+        ...c,
+        messages: [
+          ...c.messages,
+          {
+            id: nextMsgId("b"),
+            sender: "blume",
+            type: "text",
+            text: "Something went wrong while generating your bouquet preview. Please tap **Retry Preview**. *(No image credit was used.)*",
+            isError: true,
+            isImageError: true,
+            retryable: true,
+            retrySummary: summary,
+          },
+        ],
+        updatedAt: Date.now(),
+      }));
+    } finally {
+      setIsGeneratingImage(false);
+    }
+  };
+
+  // Calls Gemini guided consultant for text turns and bouquet summaries
   const requestConsultantReply = async (targetId, promptText, prevInteractionId, replaceErrorId) => {
     setIsTyping(true);
     if (replaceErrorId) {
@@ -108,17 +220,18 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       previousInteractionId: prevInteractionId,
     });
 
-    const botMsg = turn.readyForSummary && turn.summary
-      ? { id: nextMsgId("b"), sender: "blume", type: "summary", summary: turn.summary }
-      : {
-          id: nextMsgId("b"),
-          sender: "blume",
-          type: "text",
-          text: turn.replyText,
-          isError: !turn.ok,
-          retryable: Boolean(turn.retryable),
-          retryPrompt: promptText,
-        };
+    const botMsg =
+      turn.readyForSummary && turn.summary
+        ? { id: nextMsgId("b"), sender: "blume", type: "summary", summary: turn.summary }
+        : {
+            id: nextMsgId("b"),
+            sender: "blume",
+            type: "text",
+            text: turn.replyText,
+            isError: !turn.ok,
+            retryable: Boolean(turn.retryable),
+            retryPrompt: promptText,
+          };
 
     updateConvo(targetId, (c) => ({
       ...c,
@@ -132,7 +245,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     setIsTyping(false);
   };
 
-  // Sends a message through Gemini, or triggers preview generation when confirming "Yes"
+  // Sends a message through Gemini, or generates a real SiliconFlow preview when confirming "Yes"
   const handleSendMessage = async (trimmed) => {
     const targetId = activeConvo.id;
     const initialEntries =
@@ -148,49 +261,29 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
       updatedAt: Date.now(),
     }));
 
-    // Confirming "Yes" on a ready bouquet summary (real SiliconFlow + quotas wired in Commit 6)
     if (activeConvo.pendingSummary && /^yes\b/i.test(trimmed)) {
-      const summary = activeConvo.pendingSummary;
-      const previewMsg = {
-        id: nextMsgId("b"),
-        sender: "blume",
-        type: "preview",
-        text: `Tada! Your heartfelt bouquet is complete and looking absolute perfection. Here's a peek at your custom creation and total: ${peso.format(summary.total || 0)}. Shall we lock in this design for your special occasion? 🌷💗`,
-        imageUrl: sampleBouquetImg,
-        summary,
-      };
-
-      updateConvo(targetId, (c) => ({
-        ...c,
-        messages: [...c.messages, previewMsg],
-        pendingSummary: null,
-        galleryItems: [
-          ...c.galleryItems,
-          {
-            id: previewMsg.id,
-            title: summary.title || c.title,
-            imageUrl: previewMsg.imageUrl,
-            summary,
-          },
-        ],
-        updatedAt: Date.now(),
-      }));
-      setUsedCredits((c) => Math.min(c + 1, maxCredits));
+      await requestBouquetPreview(targetId, activeConvo.pendingSummary);
       return;
     }
 
     await requestConsultantReply(targetId, trimmed, activeConvo.interactionId, null);
   };
 
-  // Retries a failed Gemini turn without retyping
+  // Retries a failed Gemini text turn without retyping
   const handleRetryMessage = async (failedMsg) => {
-    if (isTyping || !failedMsg.retryPrompt) return;
+    if (isTyping || isGeneratingImage || !failedMsg.retryPrompt) return;
     await requestConsultantReply(
       activeConvo.id,
       failedMsg.retryPrompt,
       activeConvo.interactionId,
       failedMsg.id
     );
+  };
+
+  // Retries a failed SiliconFlow image preview without losing the summary
+  const handleRetryPreview = async (failedMsg) => {
+    if (isTyping || isGeneratingImage || !failedMsg.retrySummary) return;
+    await requestBouquetPreview(activeConvo.id, failedMsg.retrySummary, failedMsg.id);
   };
 
   // Returns from the preview action bar back to tweaking the bouquet in chat
@@ -216,13 +309,15 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
     if (!item?.imageUrl) return;
     const link = document.createElement("a");
     link.href = item.imageUrl;
-    link.download = `${(item.title || "fleur-bouquet").toLowerCase().replace(/\s+/g, "-")}.jpg`;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.download = `${(item.title || "fleur-bouquet").toLowerCase().replace(/\s+/g, "-")}.png`;
     link.click();
   };
 
   // Hands off the selected AI bouquet to the Preview / Details flow
   const handleContinuePreview = (item) => {
-    onFinish?.(item?.summary || item);
+    onFinish?.(item?.summary?.bouquetDraft || item?.summary || item);
   };
 
   return (
@@ -235,7 +330,6 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
         className="ai-create-stage"
         aria-label={activeTab === "chat" ? "Blume chat" : "Blume gallery"}
       >
-        {/* inside-stage toolbar: sidebar toggle + title on left, credit pill on right */}
         <header className="ai-create-stage-header">
           <button
             type="button"
@@ -251,10 +345,17 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
           </button>
 
           {activeTab === "chat" && (
-            <div className="ai-create-credit-pill" title="Daily AI bouquet image credits">
+            <div
+              className="ai-create-credit-pill"
+              title={
+                isGuest
+                  ? "1 free preview for guests (shared across Manual & Blume)"
+                  : "5 daily previews (shared across Manual & Blume, resets at midnight)"
+              }
+            >
               <Icon src={imageGenIcon} size={15} />
               <span>
-                {usedCredits} of {maxCredits}
+                {quota.used} of {quota.max}
               </span>
             </div>
           )}
@@ -265,10 +366,12 @@ export default function CreateWithBlume({ isGuest = false, onFinish }) {
             messages={activeConvo.messages}
             quickChips={activeConvo.quickChips}
             isTyping={isTyping}
+            isGeneratingImage={isGeneratingImage}
             isKeyboardOpen={isKeyboardOpen}
             userInitials={userInitials}
             onSendMessage={handleSendMessage}
             onRetryMessage={handleRetryMessage}
+            onRetryPreview={handleRetryPreview}
             onExpandImage={setExpandedImage}
             onBackFromPreview={handleBackFromPreview}
             onContinuePreview={handleContinuePreview}

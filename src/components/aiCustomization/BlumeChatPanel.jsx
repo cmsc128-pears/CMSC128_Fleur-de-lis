@@ -29,10 +29,12 @@ export default function BlumeChatPanel({
   messages,
   quickChips,
   isTyping,
+  isGeneratingImage,
   isKeyboardOpen,
   userInitials,
   onSendMessage,
   onRetryMessage,
+  onRetryPreview,
   onExpandImage,
   onBackFromPreview,
   onContinuePreview,
@@ -42,6 +44,7 @@ export default function BlumeChatPanel({
   const inputRef = useRef(null);
 
   const hasStarted = messages.length > 0;
+  const isBusy = isTyping || isGeneratingImage;
   const latestMsg = messages[messages.length - 1];
   const showingPreviewCard = latestMsg?.type === "preview";
 
@@ -57,11 +60,11 @@ export default function BlumeChatPanel({
     if (chatListRef.current) {
       chatListRef.current.scrollTop = chatListRef.current.scrollHeight;
     }
-  }, [messages, isTyping, isKeyboardOpen]);
+  }, [messages, isTyping, isGeneratingImage, isKeyboardOpen]);
 
   const submitText = (text) => {
     const trimmed = text.trim();
-    if (!trimmed || isTyping) return;
+    if (!trimmed || isBusy) return;
     setInputText("");
     if (inputRef.current) inputRef.current.style.height = "auto";
     onSendMessage(trimmed);
@@ -174,10 +177,12 @@ export default function BlumeChatPanel({
                         <button
                           type="button"
                           className="blume-chat-retry-btn"
-                          disabled={isTyping}
-                          onClick={() => onRetryMessage?.(msg)}
+                          disabled={isBusy}
+                          onClick={() =>
+                            msg.isImageError ? onRetryPreview?.(msg) : onRetryMessage?.(msg)
+                          }
                         >
-                          ↻ Try again
+                          {msg.isImageError ? "↻ Retry Preview" : "↻ Try again"}
                         </button>
                       </div>
                     )}
@@ -194,8 +199,8 @@ export default function BlumeChatPanel({
             )
           )}
 
-          {/* typing indicator */}
-          {isTyping && (
+          {/* typing indicator (quick text turn) */}
+          {isTyping && !isGeneratingImage && (
             <div className="blume-chat-row is-bot" role="status" aria-label="Blume is typing">
               <span className="blume-chat-avatar" aria-hidden="true">
                 <img src={blumeAvatar} alt="" className="blume-chat-avatar-img" />
@@ -207,11 +212,30 @@ export default function BlumeChatPanel({
               </div>
             </div>
           )}
+
+          {/* distinct 3:4 shimmer skeleton while SiliconFlow renders the bouquet */}
+          {isGeneratingImage && (
+            <div
+              className="blume-chat-row is-bot"
+              role="status"
+              aria-label="Designing your bouquet preview"
+            >
+              <span className="blume-chat-avatar" aria-hidden="true">
+                <img src={blumeAvatar} alt="" className="blume-chat-avatar-img" />
+              </span>
+              <div className="blume-chat-preview-group">
+                <div className="blume-chat-bubble is-bot is-full">
+                  Designing your bouquet preview... 🌸✨
+                </div>
+                <div className="blume-chat-skeleton-frame" aria-hidden="true" />
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {/* preview action bar (Back / Continue + AI disclaimer) or normal chat input */}
-      {showingPreviewCard && !isTyping ? (
+      {showingPreviewCard && !isBusy ? (
         <div className="blume-chat-preview-footer">
           <div className="blume-chat-preview-actions">
             <button
@@ -236,7 +260,7 @@ export default function BlumeChatPanel({
         </div>
       ) : (
         <>
-          {hasStarted && quickChips.length > 0 && !isTyping && (
+          {hasStarted && quickChips.length > 0 && !isBusy && (
             <div className="blume-chat-quick-chips" aria-label="Suggested replies">
               {quickChips.map((chip) => (
                 <button
@@ -273,7 +297,7 @@ export default function BlumeChatPanel({
             <button
               type="submit"
               className="blume-chat-send-btn"
-              disabled={!inputText.trim() || isTyping}
+              disabled={!inputText.trim() || isBusy}
               aria-label="Send message"
             >
               <img src={sendIcon} alt="" className="blume-chat-send-icon" aria-hidden="true" />

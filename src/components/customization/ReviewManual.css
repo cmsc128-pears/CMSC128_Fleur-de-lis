@@ -1,0 +1,167 @@
+/* -------------------------------------------------------------------------
+    ReviewManual.css — confirmation dialog with bouquet checklist
+---------------------------------------------------------------------------*/
+
+.review-manual-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: var(--SPACE-4);
+  background: color-mix(in srgb, var(--COLOR-TEXT) 45%, transparent);
+}
+
+.review-manual-card {
+  width: 100%;
+  max-width: calc(var(--FRAME-WIDTH) - var(--SPACE-8) * 2);
+  max-height: 84%;
+  padding: var(--SPACE-5);
+  border-radius: var(--RADIUS-SM);
+  background: var(--COLOR-BG);
+  color: var(--COLOR-TEXT);
+  font-family: var(--FONT-BODY);
+  display: flex;
+  flex-direction: column;
+  gap: var(--SPACE-3);
+  box-shadow: 0 12px 32px rgba(62, 49, 41, 0.24);
+}
+
+.review-manual-title {
+  margin: 0;
+  font-family: var(--FONT-HEADING);
+  font-size: calc(var(--FONT-SIZE-SUBHEADING) * 0.72);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  line-height: var(--LINE-HEIGHT-SNUG);
+  color: var(--COLOR-BROWN);
+  text-align: center;
+}
+
+.review-manual-list {
+  margin: 0;
+  padding: var(--SPACE-2) 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--SPACE-3);
+}
+
+.review-manual-list::-webkit-scrollbar {
+  display: none;
+}
+
+.review-manual-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--SPACE-3);
+  text-align: left;
+}
+
+.review-manual-mark {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: var(--RADIUS-FULL);
+  border: 1.5px solid var(--COLOR-BROWN-SOFT);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--COLOR-TEXT-MUTED);
+}
+
+.review-manual-row.is-ok .review-manual-mark {
+  background: var(--COLOR-GREEN);
+  border-color: var(--COLOR-GREEN);
+  color: var(--COLOR-TEXT-ON-DARK);
+}
+
+.review-manual-body {
+  min-width: 0;
+}
+
+.review-manual-label {
+  margin: 0;
+  font-size: var(--FONT-SIZE-BODY);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  color: var(--COLOR-BROWN);
+}
+
+.review-manual-line {
+  margin: 2px 0 0;
+  font-size: var(--FONT-SIZE-BODY);
+  line-height: 1.35;
+  color: var(--COLOR-TEXT);
+}
+
+.review-manual-line.is-none {
+  color: var(--COLOR-TEXT-MUTED);
+  font-style: italic;
+}
+
+.review-manual-total {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--FONT-SIZE-BODY);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  color: var(--COLOR-BROWN);
+}
+
+.review-manual-note {
+  margin: 0;
+  font-size: var(--FONT-SIZE-CAPTION);
+  line-height: 1.4;
+  color: var(--COLOR-TEXT-MUTED);
+  text-align: center;
+}
+
+.review-manual-warn {
+  margin: 0;
+  font-size: var(--FONT-SIZE-CAPTION);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  color: #b42318;
+  text-align: center;
+}
+
+.review-manual-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--SPACE-2);
+  margin-top: var(--SPACE-1);
+}
+
+.review-manual-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--TAP-TARGET);
+  padding: var(--SPACE-1) var(--SPACE-2);
+  border: 1.5px solid var(--COLOR-TEXT);
+  border-radius: var(--RADIUS-BUTTON);
+  font-family: inherit;
+  font-size: calc(var(--FONT-SIZE-BUTTON) * 0.875);
+  line-height: var(--LINE-HEIGHT-SNUG);
+  cursor: pointer;
+}
+
+.review-manual-btn.is-cancel {
+  background: transparent;
+  color: var(--COLOR-TEXT);
+  font-weight: var(--FONT-WEIGHT-REGULAR);
+}
+
+.review-manual-btn.is-confirm {
+  border-color: var(--COLOR-GREEN);
+  background: var(--COLOR-GREEN);
+  color: var(--COLOR-TEXT-ON-DARK);
+  font-weight: var(--FONT-WEIGHT-BUTTON);
+}
+
+.review-manual-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

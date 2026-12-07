@@ -31,5 +31,6 @@ export const FLOWERS = catalog.items;
 export const FILTER_GROUPS = catalog.filterGroups;
 export const QUICK_TAGS = catalog.quickTags;
 export const filterFlowers = catalog.filter;
+export const FLOWER_PRICE_RANGE = catalog.priceRange;
 export { EMPTY_FILTERS };
 export const EMPTY_FLOWER_SEARCH = EMPTY_SEARCH;

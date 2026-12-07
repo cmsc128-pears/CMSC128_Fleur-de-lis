@@ -18,12 +18,12 @@
     border-radius: var(--SPACE-4) var(--SPACE-4) 0 0;
     color: var(--COLOR-TEXT);
     font-family: var(--FONT-BODY);
-    transition: transform 0.2s ease;  
+    transition: transform 0.2s ease;
 }
 .item-drawer.is-dragging { transition: none; }
 
 .item-drawer__grip {
-    min-height: var(--SPACE-6);   
+    min-height: var(--SPACE-6);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -49,18 +49,20 @@
     overscroll-behavior: contain;
 }
 
+/* the row is as tall as the taller of the image and the info column */
 .item-drawer__top {
     display: grid;
-    grid-template-columns: 40% minmax(0, 1fr);
+    grid-template-columns: 45% minmax(0, 1fr);
     gap: var(--SPACE-4);
     align-items: start;
 }
 
 .item-drawer__img {
+    align-self: start;            /* image keeps its 3/4 size even if the info column is taller */
     width: 100%;
     aspect-ratio: 3 / 4;
     border-radius: var(--SPACE-4);
-    background: #d3dbb8;     
+    background: #d3dbb8;
     overflow: hidden;
 }
 
@@ -70,9 +72,10 @@
     object-fit: contain;
 }
 
+/* stretches to the full row height, so the stock line can sit at the bottom.
+   (no more height: 0 trick. the column grows with its content instead of overflowing) */
 .item-drawer__info {
-    height: 0;
-    min-height: 100%;
+    align-self: stretch;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -80,26 +83,20 @@
 
 .item-drawer__name {
     flex-shrink: 0;
-    margin: 0;
+    /* trims the extra space the line-height adds, so the text top lines up with the image top */
+    margin: calc((1 - var(--LINE-HEIGHT-SNUG)) / 2 * 1em) 0 0;
     font-family: var(--FONT-HEADING);
-    font-size: calc(var(--FONT-SIZE-SUBHEADING) * 0.8);  
+    font-size: calc(var(--FONT-SIZE-SUBHEADING) * 0.8);
     font-weight: var(--FONT-WEIGHT-BOLD);
     line-height: var(--LINE-HEIGHT-SNUG);
-    overflow-wrap: anywhere;                           
+    overflow-wrap: anywhere;
     color: var(--COLOR-SUBHEADING);
 }
 
 .item-drawer__desc {
-    flex: 1;
-    min-height: 0;
+    flex: 0 0 auto;               /* as tall as its text; the drawer scrolls if it's long */
     margin: var(--SPACE-1) 0 var(--SPACE-2);
     font-size: var(--FONT-SIZE-BODY);
-    overflow-y: auto;
-    scrollbar-width: none;
-}
-
-.item-drawer__desc::-webkit-scrollbar {
-    display: none;
 }
 
 .item-drawer__tags-title {
@@ -110,21 +107,25 @@
 .item-drawer__tags {
     flex-shrink: 0;
     display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: flex-start;
-    min-width: 0;
+    flex-wrap: wrap;
     gap: var(--SPACE-1);
-    margin: auto 0 0;            /* anchors tags flush with the bottom of the image column */
-    padding: 0 var(--SPACE-4) 0 0;
+    margin: 0;
+    padding: 0 0 var(--SPACE-3);   /* the gap between the pills and "Pick a Color" */
     list-style: none;
+}
+
+/* long description: tags stay on one line, swipe sideways, soft fade on the right edge */
+.item-drawer__tags.is-one-line {
+    flex-wrap: nowrap;
+    min-width: 0;
+    padding-right: var(--SPACE-6);   /* the last tag clears the fade */
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-mask-image: linear-gradient(to right, black calc(100% - var(--SPACE-6)), transparent);
     mask-image: linear-gradient(to right, black calc(100% - var(--SPACE-6)), transparent);
 }
 
-.item-drawer__tags::-webkit-scrollbar {
+.item-drawer__tags.is-one-line::-webkit-scrollbar {
     display: none;
 }
 
@@ -132,94 +133,71 @@
 .item-drawer__tag {
     flex-shrink: 0;
     white-space: nowrap;
-    padding: 0 var(--SPACE-2);
+    padding: 0 calc(var(--SPACE-2) * var(--TAG-SCALE, 0.8));
     background: var(--COLOR-LINE);
     border: 0;
     border-radius: var(--RADIUS-FULL);
-    font-size: var(--FONT-SIZE-BODY);
+    font-size: calc(var(--FONT-SIZE-BODY) * var(--TAG-SCALE, 0.8));
     color: var(--COLOR-TEXT-MUTED);
 }
 
-/* colors section below the top block */
+/* colors + stock, grouped together at the bottom of the info column.
+   the pills' bottom padding is the minimum gap above this group */
 .item-drawer__meta {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--SPACE-3);
-    margin-top: var(--SPACE-4);
-}
-
-.item-drawer__meta-col {
-    min-width: 0;
-}
-
-.item-drawer__meta-left {
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
-    flex-shrink: 0;
-    padding-left: 5%;
-    gap: 2px;
+    align-items: flex-start;
+    gap: var(--SPACE-2);
+    margin-top: auto;
 }
 
 .item-drawer__meta .item-drawer__tags-title {
-    white-space: nowrap;
     margin: 0;
+    font-size: var(--FONT-SIZE-BUTTON);
     line-height: var(--LINE-HEIGHT-SNUG);
     color: var(--COLOR-BROWN);
 }
 
+/* name of the selected color, next to "Pick a Color:" */
+.item-drawer__picked {
+    margin-left: var(--SPACE-2);
+    font-weight: var(--FONT-WEIGHT-REGULAR);
+    color: var(--COLOR-TEXT);
+}
+
+/* stock: last line of the colors + stock group */
 .item-drawer__stock {
-    font-size: var(--FONT-SIZE-CAPTION);
-    color: var(--COLOR-TEXT-MUTED);
-    white-space: nowrap;
+    font-size: var(--FONT-SIZE-BODY);
+    font-weight: var(--FONT-WEIGHT-BOLD);
+    color: var(--COLOR-BROWN-SOFT);
 }
 
 /* --------------- colors (selectable) --------------- */
 .item-drawer__colors {
     display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    min-width: 0;
-    margin-left: auto;
-    gap: var(--SPACE-2);
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, black calc(100% - var(--SPACE-6)), transparent);
-    mask-image: linear-gradient(to right, black calc(100% - var(--SPACE-6)), transparent);
+    flex-wrap: wrap;
+    gap: var(--SPACE-3);
 }
 
-.item-drawer__colors::-webkit-scrollbar {
-    display: none;
-}
-
-/* outlined, taller, with a swatch dot, so they read as buttons. selected = green, like the filter pills */
+/* swatch only. the selected one gets a ring */
 .item-drawer__color {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--SPACE-1);
-    min-height: calc(var(--TAP-TARGET) * 0.75);
-    padding: 0 var(--SPACE-3) 0 var(--SPACE-2);
-    background: transparent;
-    color: var(--COLOR-TEXT);
-    border: 1px solid var(--COLOR-BROWN);
+    padding: 0;
+    border: 0;
+    background: none;
     border-radius: var(--RADIUS-FULL);
-    font-size: var(--FONT-SIZE-BODY);
-    white-space: nowrap;
-}
-
-.item-drawer__color[aria-checked="true"] {
-    background: var(--COLOR-GREEN);
-    border-color: var(--COLOR-GREEN);
-    color: var(--COLOR-TEXT-ON-DARK);
+    display: flex;
 }
 
 .item-drawer__swatch {
-    width: var(--SPACE-4);
-    height: var(--SPACE-4);
+    width: var(--SPACE-6);
+    height: var(--SPACE-6);
     border: 1px solid var(--COLOR-BROWN-SOFT);   /* keeps the white swatch visible */
     border-radius: var(--RADIUS-FULL);
+}
+
+.item-drawer__color[aria-checked="true"] .item-drawer__swatch {
+    box-shadow: 0 0 0 2px var(--COLOR-BG), 0 0 0 4px var(--COLOR-TEXT);
 }
 
 .item-drawer__buy {
@@ -235,8 +213,7 @@
 .item-drawer__price {
     font-weight: var(--FONT-WEIGHT-BOLD);
     font-size: 20px;
-    color: var(--COLOR-GREEN);
-    padding-left: 5%;
+    color: var(--COLOR-TEXT);
 }
 
 .item-drawer__qty {
@@ -248,7 +225,7 @@
 }
 
 .item-drawer__qty button {
-    width: var(--TAP-TARGET);
+    width: calc(var(--TAP-TARGET) * 1.4);
     height: var(--TAP-TARGET);
     border: 0;
     background: none;
@@ -262,10 +239,21 @@
     cursor: not-allowed;
 }
 
-.item-drawer__qty span {
-    min-width: var(--SPACE-6);
-    text-align: center;
+.item-drawer__qty input {
+    width: calc(var(--TAP-TARGET) * 1.2);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--FONT-SIZE-INPUT);   /* 16px so iPhones don't zoom in */
     font-weight: var(--FONT-WEIGHT-BOLD);
+    text-align: center;
+}
+
+.item-drawer__qty input:focus-visible {
+    outline-offset: 0;
 }
 
 .item-drawer__actions {
@@ -279,7 +267,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: var(--COLOR-DOT-ACTIVE);
+    color: var(--COLOR-PINK);
     cursor: pointer;
 }
 

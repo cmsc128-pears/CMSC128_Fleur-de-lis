@@ -8,10 +8,7 @@ import FilterDrawer from "../components/customization/FilterDrawer";
 import BouquetBasket from "../components/customization/BouquetBasket";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { EMPTY_SEARCH } from "../data/Catalog";
-import { FLOWERS, FILTER_GROUPS, QUICK_TAGS, filterFlowers, FLOWER_PRICE_RANGE } from "../data/FlowerCatalog";
-import { FILLERS, FILLER_FILTER_GROUPS, FILLER_QUICK_TAGS, filterFillers, FILLER_PRICE_RANGE } from "../data/fillerCatalog";
-import { WRAPPERS, WRAPPER_FILTER_GROUPS, WRAPPER_QUICK_TAGS, filterWrappers, WRAPPER_PRICE_RANGE, WRAPPER_EMPTY_SEARCH } from "../data/wrapperCatalog";
-import { ADDONS, ADDON_FILTER_GROUPS, ADDON_QUICK_TAGS, filterAddOns, ADDON_PRICE_RANGE, ADDON_EMPTY_SEARCH } from "../data/addOnCatalog";
+import useCatalogs from "../data/useCatalogs";
 import basketIcon from "../assets/icons/customization-basket.svg";
 import "./ManualCustomization.css";
 
@@ -22,22 +19,16 @@ const STEPS = [
     { label: "Add-ons",  key: "addOns",  prompt: "Select your add-ons!" },
 ];
 
-const CATALOG = {
-    flowers: FLOWERS,   // read from src/data/flowers.json (see data/FlowerCatalog.js)
-    fillers: FILLERS,   // read from src/data/fillers.json (see data/fillerCatalog.js)
-    wrapper: WRAPPERS,  // read from src/data/wrappers.json (see data/wrapperCatalog.js)
-    addOns:  ADDONS,    // read from src/data/addons.json (see data/addOnCatalog.js)
+// words used in the search bar and "No ___ match", per step
+const NOUNS = {
+    flowers: { one: "flower",  many: "flowers" },
+    fillers: { one: "filler",  many: "fillers" },
+    wrapper: { one: "wrapper", many: "wrappers" },
+    addOns:  { one: "add-on",  many: "add-ons" },
 };
 
-// every step gets the search bar, tag pills and the Filter sheet (FilterDrawer).
-// each catalog file builds its own filter sections, so wrappers and add-ons filter by what they actually have
-// (Type / Color, Type / Size / Brand). priceRange null = no price slider
-const SEARCHABLE = {
-    flowers: { groups: FILTER_GROUPS,         tags: QUICK_TAGS,         filter: filterFlowers, one: "flower",  many: "flowers",  priceRange: FLOWER_PRICE_RANGE,  empty: EMPTY_SEARCH,         sheet: true },
-    fillers: { groups: FILLER_FILTER_GROUPS,  tags: FILLER_QUICK_TAGS,  filter: filterFillers, one: "filler",  many: "fillers",  priceRange: FILLER_PRICE_RANGE,  empty: EMPTY_SEARCH,         sheet: true },
-    wrapper: { groups: WRAPPER_FILTER_GROUPS, tags: WRAPPER_QUICK_TAGS, filter: filterWrappers, one: "wrapper", many: "wrappers", priceRange: WRAPPER_PRICE_RANGE, empty: WRAPPER_EMPTY_SEARCH, sheet: true },
-    addOns:  { groups: ADDON_FILTER_GROUPS,   tags: ADDON_QUICK_TAGS,   filter: filterAddOns,   one: "add-on",  many: "add-ons",  priceRange: ADDON_PRICE_RANGE,   empty: ADDON_EMPTY_SEARCH,   sheet: true },
-};
+// stands in while the inventory is still loading from Firestore
+const NO_CATALOG = { items: [], filterGroups: [], quickTags: [], filter: (list) => list, priceRange: null, emptySearch: EMPTY_SEARCH };
 
 // draft to compute prices later
 const EMPTY_DRAFT = {
@@ -55,7 +46,8 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     const [basketOpen, setBasketOpen] = useState(false);   // the basket summary, shown in the drawer instead of the grid
     const [pendingRemove, setPendingRemove] = useState(null); // { k, item } waiting for "are you sure?"
     const [activeKey, setActiveKey]   = useState("flowers"); // which category the open item drawer belongs to (the basket can open any)
-    const [searches, setSearches]   = useState({ flowers: EMPTY_SEARCH, fillers: EMPTY_SEARCH, wrapper: WRAPPER_EMPTY_SEARCH, addOns: ADDON_EMPTY_SEARCH }); // search text + selected filters, one per step
+    const [searches, setSearches]   = useState({}); // search text + selected filters, one per step (a step with none yet uses its catalog's empty search)
+    const { catalogs, loading, error } = useCatalogs(); // flowers, fillers, wrappers and add-ons from Firestore
 
     // drawer rests just below the header so it needs the header's height
     const headRef = useRef(null);
@@ -102,13 +94,11 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     const key = STEPS[step].key;
     const currentEntries = draft.items[key];
 
-    // apply the step's search + filters
-    const searchable = SEARCHABLE[key];
-    const search = searches[key];
-    const gridItems = useMemo(
-        () => (searchable ? searchable.filter(CATALOG[key], search) : CATALOG[key]),
-        [searchable, key, search]
-    );
+    // apply the step's search + filters (each step's list and filter options come from Firestore)
+    const cat = catalogs?.[key] ?? NO_CATALOG;
+    const searchable = { groups: cat.filterGroups, tags: cat.quickTags, priceRange: cat.priceRange, ...NOUNS[key] };
+    const search = searches[key] ?? cat.emptySearch;
+    const gridItems = useMemo(() => cat.filter(cat.items, search), [cat, search]);
     const setSearch = (next) => setSearches((all) => ({ ...all, [key]: next }));
 
     // wrappers are picked without a quantity
@@ -222,7 +212,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                             <h2 className="mc__prompt">Step {step + 1}: {STEPS[step].prompt}</h2>
                             <p className="mc__hint">Tap image for more details</p>
 
-                            {searchable && (
+                            {!loading && !error && (
                                 <FlowerSearch
                                     key={key}
                                     search={search}
@@ -232,16 +222,23 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
                                     tags={searchable.tags}
                                     nounOne={searchable.one}
                                     nounMany={searchable.many}
-                                    onFilterClick={searchable.sheet ? () => setFilterOpen(true) : undefined}
+                                    onFilterClick={() => setFilterOpen(true)}
                                 />
                             )}
 
                             <div className="mc__pick-scroll">
-                                {searchable && gridItems.length === 0 ? (
+                                {loading ? (
+                                    <div className="fs-empty"><p>Loading {searchable.many}…</p></div>
+                                ) : error ? (
+                                    <div className="fs-empty">
+                                        <p className="fs-empty__title">Couldn't load the shop items</p>
+                                        <p>Check your connection and try again.</p>
+                                    </div>
+                                ) : gridItems.length === 0 ? (
                                     <div className="fs-empty">
                                         <p className="fs-empty__title">No {searchable.many} match</p>
                                         <p>Try different words or fewer filters.</p>
-                                        <button type="button" className="link" onClick={() => setSearch(searchable.empty)}>
+                                        <button type="button" className="link" onClick={() => setSearch(cat.emptySearch)}>
                                             Clear search and filters
                                         </button>
                                     </div>
@@ -306,7 +303,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
             </footer>
 
             {/* same spot as the item drawer: outside the stage, so it overlays the total bar and isn't clipped by <Drawer> */}
-            {searchable?.sheet && filterOpen && (
+            {filterOpen && (
                 <FilterDrawer
                     title={`Filter ${STEPS[step].label}`}
                     search={search}

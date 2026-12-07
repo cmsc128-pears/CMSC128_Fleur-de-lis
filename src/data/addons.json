@@ -2,7 +2,7 @@
   "_documentation": {
     "file": "addons.json",
     "purpose": "Extras that can be added to a bouquet: bears (stuffed toys) and chocolates.",
-    "lastUpdated": "2026-11-15",
+    "lastUpdated": "2026-12-07",
     "conventions": [
       "Top level is an object with two keys: `_documentation` (this block, ignored by the app) and `items` (the array of records the app reads).",
       "Prices are in Philippine pesos (PHP), stored as plain numbers with no currency symbol.",
@@ -19,10 +19,12 @@
       "size": "string or null. Bear height (`1-2 ft`, `3 ft`, `5 ft`). Null for chocolates.",
       "brand": "string or null. Chocolate brand. Null for stuffed toys.",
       "price": "number or null. Bear prices are filled in. Chocolate prices are not known yet.",
-      "description": "string. Free text, may be empty.",
+      "description": "string. Short customer-facing description. May be empty. It is also searched by the step's search box.",
       "active": "boolean. `false` hides the item from the app (unfinished entries or placeholders). Inactive items stay in the file."
     },
-    "notes": []
+    "notes": [
+      "Descriptions are draft wording. Edit them to match how the shop describes each item."
+    ]
   },
   "items": [
     {
@@ -33,7 +35,7 @@
       "size": "1-2 ft",
       "brand": null,
       "price": 999,
-      "description": "",
+      "description": "A cuddly 1-2 ft bear, a small and sweet companion for any bouquet.",
       "active": true
     },
     {
@@ -44,7 +46,7 @@
       "size": "3 ft",
       "brand": null,
       "price": 1899,
-      "description": "",
+      "description": "A soft 3 ft bear that makes a warm, memorable gift alongside flowers.",
       "active": true
     },
     {
@@ -55,7 +57,7 @@
       "size": "5 ft",
       "brand": null,
       "price": 4999,
-      "description": "",
+      "description": "A giant 5 ft bear for a big, show-stopping surprise.",
       "active": true
     },
     {
@@ -66,7 +68,7 @@
       "size": null,
       "brand": "Ferrero",
       "price": null,
-      "description": "",
+      "description": "Ferrero hazelnut chocolates, a classic treat to pair with your bouquet.",
       "active": true
     },
     {
@@ -77,7 +79,7 @@
       "size": null,
       "brand": "Cadbury",
       "price": null,
-      "description": "",
+      "description": "Smooth and creamy Cadbury Dairy Milk chocolate, a sweet favorite.",
       "active": true
     },
     {
@@ -88,7 +90,7 @@
       "size": null,
       "brand": "Toblerone",
       "price": null,
-      "description": "",
+      "description": "Toblerone milk chocolate with honey and almond nougat in its iconic triangle shape.",
       "active": true
     }
   ]

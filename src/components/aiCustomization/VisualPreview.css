@@ -1,0 +1,172 @@
+.blume-gallery-panel {
+  flex: 1;
+  min-height: 0;
+  padding: var(--SPACE-5) var(--SPACE-3) var(--SPACE-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* --------------- pinned header --------------- */
+.blume-gallery-header {
+  flex-shrink: 0;
+}
+
+.blume-gallery-title {
+  margin: 0 0 var(--SPACE-2);
+  color: var(--COLOR-TEXT-ON-DARK);
+  font-family: var(--FONT-HEADING);
+  font-size: var(--FONT-SIZE-SUBHEADING);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  line-height: 1.2;
+}
+
+.blume-gallery-sub {
+  margin: 0;
+  color: color-mix(in srgb, var(--COLOR-TEXT-ON-DARK) 90%, transparent);
+  font-size: var(--FONT-SIZE-BODY);
+  font-style: italic;
+  line-height: 1.4;
+}
+
+/* --------------- empty state --------------- */
+.blume-gallery-empty {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.blume-gallery-logo {
+  width: 150px;
+  height: 150px;
+  object-fit: contain;
+  opacity: 0.92;
+}
+
+.blume-gallery-empty-note {
+  margin-top: var(--SPACE-4);
+  max-width: 240px;
+  font-size: var(--FONT-SIZE-BODY);
+  color: color-mix(in srgb, var(--COLOR-TEXT-ON-DARK) 75%, transparent);
+}
+
+/* --------------- 3:4 carousel stage --------------- */
+.blume-gallery-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: var(--SPACE-4) 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--SPACE-2);
+}
+
+.blume-gallery-nav {
+  flex-shrink: 0;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 120ms ease;
+}
+
+.blume-gallery-nav-icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.blume-gallery-nav:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.blume-gallery-nav:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.blume-gallery-frame {
+  height: 100%;
+  max-height: 360px;
+  max-width: calc(100% - 92px);
+  padding: 0;
+  border: 0;
+  aspect-ratio: 3 / 4;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--COLOR-BG);
+  cursor: zoom-in;
+  box-shadow: 0 6px 18px rgba(32, 38, 26, 0.25);
+}
+
+.blume-gallery-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* --------------- footer actions & disclaimer --------------- */
+.blume-gallery-footer {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 0 var(--SPACE-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--SPACE-2);
+}
+
+.blume-gallery-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--SPACE-3);
+}
+
+.blume-gallery-btn {
+  height: 44px;
+  border-radius: var(--RADIUS-BUTTON);
+  font-family: var(--FONT-BODY);
+  font-size: var(--FONT-SIZE-BUTTON);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--SPACE-2);
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 120ms ease;
+}
+
+.blume-gallery-btn:active {
+  transform: scale(0.98);
+}
+
+.blume-gallery-btn.is-outline {
+  border: 1.5px solid color-mix(in srgb, var(--COLOR-TEXT-ON-DARK) 80%, transparent);
+  background: transparent;
+  color: var(--COLOR-TEXT-ON-DARK);
+}
+
+.blume-gallery-btn.is-primary {
+  border: 0;
+  background: var(--COLOR-GREEN-SOFT);
+  color: var(--COLOR-TEXT);
+}
+
+.blume-gallery-disclaimer {
+  margin: 0;
+  text-align: center;
+  font-size: var(--FONT-SIZE-CAPTION);
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--COLOR-TEXT-ON-DARK) 82%, transparent);
+}

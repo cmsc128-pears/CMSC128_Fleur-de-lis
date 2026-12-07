@@ -11,6 +11,7 @@ import { logIn, signUp, logInAsGuest, logOut, resetPassword } from "./services/A
 import HomeFeed from "./pages/home/HomeFeed";
 import BouquetDetails from "./pages/home/BouquetDetails";
 import CreatePicker from "./pages/CreatePicker";
+import CreateWithBlume from "./pages/CreateWithBlume";
 import ManualCustomization from "./pages/ManualCustomization";
 import "/src/appshared.css";
 import Preview from "./pages/Preview";
@@ -149,9 +150,12 @@ export default function App() {
                     />
                 )}
 
-                {/* TODO: replace with Create with Blume page */}
+
                 {view === "aiCreate" && (
-                    <main style={{ padding: 24 }}>Create with Blume</main>
+                    <CreateWithBlume
+                        isGuest={isGuest}
+                        onFinish={(items) => { setBouquet(items); setView("preview"); }}
+                    />
                 )}
                 
                 {view === "preview" && (

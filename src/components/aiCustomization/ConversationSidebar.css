@@ -1,0 +1,194 @@
+/* -------------------------------------------------------------------------
+    ConversationSidebar.css — slide-over conversation history drawer
+---------------------------------------------------------------------------*/
+
+/* Keep the portal overlay neatly contained inside the .shell phone frame */
+.shell:has(.convo-sidebar-overlay) {
+  position: relative;
+  overflow: hidden;
+}
+
+.convo-sidebar-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 250;
+  display: flex;
+}
+
+.convo-sidebar-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(62, 49, 41, 0.38);
+  cursor: pointer;
+}
+
+.convo-sidebar-panel {
+  position: relative;
+  z-index: 1;
+  width: min(78%, 290px);
+  height: 100%;
+  padding: var(--SPACE-5) var(--SPACE-4);
+  background: var(--COLOR-BG);
+  color: var(--COLOR-TEXT);
+  font-family: var(--FONT-BODY);
+  display: flex;
+  flex-direction: column;
+  gap: var(--SPACE-4);
+  box-shadow: 6px 0 24px rgba(62, 49, 41, 0.2);
+  animation: convoSidebarSlide 180ms ease-out;
+}
+
+@keyframes convoSidebarSlide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* --------------- header --------------- */
+.convo-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--SPACE-2);
+}
+
+.convo-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--SPACE-2);
+}
+
+.convo-sidebar-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.convo-sidebar-title {
+  margin: 0;
+  font-family: var(--FONT-HEADING);
+  font-size: 1.05rem;
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  color: var(--COLOR-BROWN);
+}
+
+.convo-sidebar-close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--RADIUS-FULL);
+  background: transparent;
+  color: var(--COLOR-TEXT);
+  font-size: var(--FONT-SIZE-BODY);
+  cursor: pointer;
+}
+
+/* --------------- primary sidebar actions --------------- */
+.convo-sidebar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--SPACE-2);
+}
+
+.convo-sidebar-new-btn,
+.convo-sidebar-gallery-btn {
+  width: 100%;
+  height: 42px;
+  border: 1.5px solid var(--COLOR-GREEN);
+  border-radius: var(--RADIUS-BUTTON);
+  background: color-mix(in srgb, var(--COLOR-GREEN-SOFT) 28%, var(--COLOR-BG));
+  color: var(--COLOR-GREEN);
+  font-family: var(--FONT-BODY);
+  font-size: var(--FONT-SIZE-BODY);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--SPACE-2);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.convo-sidebar-gallery-btn {
+  background: var(--COLOR-BG);
+}
+
+.convo-sidebar-new-btn:hover,
+.convo-sidebar-gallery-btn:hover,
+.convo-sidebar-gallery-btn.is-active {
+  background: var(--COLOR-GREEN);
+  color: var(--COLOR-TEXT-ON-DARK);
+}
+
+/* --------------- recents list --------------- */
+.convo-sidebar-section-label {
+  margin: var(--SPACE-2) 0 0;
+  padding: 0 var(--SPACE-2);
+  font-size: var(--FONT-SIZE-BODY);
+  font-weight: var(--FONT-WEIGHT-BOLD);
+  color: var(--COLOR-BROWN);
+}
+
+.convo-sidebar-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--SPACE-1);
+}
+
+.convo-sidebar-list::-webkit-scrollbar {
+  display: none;
+}
+
+.convo-sidebar-item {
+  width: 100%;
+  padding: 9px var(--SPACE-2);
+  border: 0;
+  border-radius: var(--RADIUS-SM);
+  background: transparent;
+  color: var(--COLOR-TEXT);
+  font-family: var(--FONT-BODY);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--SPACE-2);
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.convo-sidebar-item:hover {
+  background: color-mix(in srgb, var(--COLOR-GREEN-SOFT) 32%, transparent);
+}
+
+.convo-sidebar-item.is-active {
+  background: color-mix(in srgb, var(--COLOR-GREEN-SOFT) 60%, transparent);
+  font-weight: 500;
+}
+
+.convo-sidebar-item-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--FONT-SIZE-BODY);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.convo-sidebar-item-age {
+  flex-shrink: 0;
+  font-size: var(--FONT-SIZE-CAPTION);
+  color: var(--COLOR-TEXT-MUTED);
+}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Landing from "./pages/Landing";
 import Onboarding from "./pages/Onboarding";
 import AuthPage from "./pages/AuthPage";
@@ -25,17 +25,24 @@ import Toast from "./components/Toast";
 import useLoadingCover from "./hooks/useLoadingCover";
 import { LoadingContext } from "./hooks/usePageLoading";
 import TransitionCover from "./components/TransitionCover";
+import { usePersistentState, useScrollMemory, clearPersisted, forgetScroll } from "./services/persist";
+
+// every screen name; a saved view is only restored if it is one of these
+const VIEWS = new Set(["landing", "onboarding", "auth", "profile", "editProfile", "changePassword",
+    "feed", "bouquetDetails", "create", "manualCreate", "aiCreate", "preview", "details", "template"]);
+// blob: URLs die on reload, so never restore one
+const notBlob = (v) => v == null || !String(v).startsWith("blob:");
 
 export default function App() {
     // tells which screen we are on
     // can be swapped for React Router later
-    const [view, setView] = useState("landing");
+    const [view, setView] = usePersistentState("view", "landing", { validate: (v) => VIEWS.has(v) });
     const { phase, setLoading, onStep } = useLoadingCover();
     const [authMode, setAuthMode] = useState("login");
-    const [orderDetails, setOrderDetails] = useState({});
+    const [orderDetails, setOrderDetails] = usePersistentState("orderDetails", {});
     // bouquet details: the page we came from, and the bouquets opened since (for "Back")
-    const [detailsReturn, setDetailsReturn] = useState("feed");
-    const [bouquetTrail, setBouquetTrail] = useState([]);
+    const [detailsReturn, setDetailsReturn] = usePersistentState("detailsReturn", "feed");
+    const [bouquetTrail, setBouquetTrail] = usePersistentState("bouquetTrail", []);
     const openBouquetId = bouquetTrail[bouquetTrail.length - 1];
     const openBouquetData = getBouquet(openBouquetId);
     // goes up by one each time the Home tab is tapped; the feed scrolls to the top when it changes
@@ -61,7 +68,7 @@ export default function App() {
     
 
     // guests can browse and build bouquets but cannot favorite
-    const [isGuest, setIsGuest] = useState(false);
+    const [isGuest, setIsGuest] = usePersistentState("isGuest", false);
 
     // liked preset bouquets, shared by the Home feed, Bouquet Details and Profile > Liked Designs
     const { likedIds, isLiked, toggleLike, likeError, clearLikeError } = useLikedBouquets();
@@ -69,6 +76,8 @@ export default function App() {
     // sign out, then go back to the landing screen
     const handleLogout = async () => {
         await logOut();
+        setResumeBlume(false);
+        clearPersisted();          // wipe saved screens, drafts and scroll spots
         setIsGuest(false);
         setView("landing");
     };
@@ -80,11 +89,25 @@ export default function App() {
     };
 
     // the finished bouquet & generated preview image shared across Preview and DownloadTemplate
-    const [bouquet, setBouquet] = useState(undefined);
-    const [previewImage, setPreviewImage] = useState(null);
+    const [bouquet, setBouquet] = usePersistentState("bouquet", undefined);
+    const [previewImage, setPreviewImage] = usePersistentState("previewImage", null, { validate: notBlob });
     // price-only summary on Preview (preset bouquets and liked designs have no item breakdown).
     // null = show the full "Bouquet details" dropdown (Manual Customization, Create with Blume)
-    const [previewPriceLine, setPreviewPriceLine] = useState(null);
+    const [previewPriceLine, setPreviewPriceLine] = usePersistentState("previewPriceLine", null);
+
+    // true while a Blume chat is open: the Create tab reopens it instead of the picker
+    const [resumeBlume, setResumeBlume] = usePersistentState("resumeBlume", false);
+
+    // after a reload, never land on a screen whose data is gone
+    useEffect(() => {
+        if (["preview", "details", "template"].includes(view) && !bouquet) setView("create");
+        if (view === "bouquetDetails" && !openBouquetData) setView("feed");
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // remembers the scroll spot of whichever screen scrolls inside the shell (HomeFeed keeps its own)
+    const contentRef = useRef(null);
+    useScrollMemory(contentRef, `shell:${view}`);
 
     // tapping a tile in Profile > Liked Designs: open it in Preview
     const openLikedDesign = (design) => {
@@ -108,11 +131,12 @@ export default function App() {
 
     // every nav tap goes through here
     const navigate = (target) => {
+        if (target === "create" && resumeBlume) target = "aiCreate";   // back into the open Blume chat
         if (view === "manualCreate" && hasDraft && target !== "manualCreate") {
             setPendingNav(target);   // ask first
         } else {
             // Home tab always lands at the top of the feed (Back from a bouquet keeps your spot)
-            if (target === "feed") setFeedTopSignal((n) => n + 1);
+            if (target === "feed") { forgetScroll("feed"); setFeedTopSignal((n) => n + 1); }
             setView(target);
         }
     };
@@ -122,7 +146,7 @@ export default function App() {
             <LoadingContext.Provider value={setLoading}>
                 {hasNav(navView) && <TopBar />}
 
-                <div className="shell__content">
+                <div className="shell__content" ref={contentRef}>
                     {view === "landing" && <Landing onStart={() => setView("onboarding")} />}
 
                     {view === "onboarding" && (
@@ -207,7 +231,7 @@ export default function App() {
                     {view === "create" && (
                         <CreatePicker
                             onManual={() => setView("manualCreate")}
-                            onBlume={() => setView("aiCreate")}
+                            onBlume={() => { setResumeBlume(true); setView("aiCreate"); }}
                         />
                     )}
 
@@ -216,6 +240,7 @@ export default function App() {
                         isGuest={isGuest}
                         onProgressChange={setHasDraft}
                         onFinish={(items) => {
+                            clearPersisted("manual:");
                             setBouquet(items);
                             setPreviewImage(null);
                             setPreviewPriceLine(null);
@@ -234,7 +259,7 @@ export default function App() {
                             setPreviewPriceLine(null);
                             setView("preview");
                         }}
-                        onBack={() => setView("create")}
+                        onBack={() => { setResumeBlume(false); setView("create"); }}
                     />
                 )}
                 
@@ -273,7 +298,7 @@ export default function App() {
                         message="Your bouquet design will be lost if you leave now."
                         confirmLabel="Discard bouquet"
                         cancelLabel="Keep designing"
-                        onConfirm={() => { setView(pendingNav); setPendingNav(null); }}
+                        onConfirm={() => { clearPersisted("manual:"); setView(pendingNav); setPendingNav(null); }}
                         onCancel={() => setPendingNav(null)}
                     />
                 )}

@@ -103,13 +103,13 @@
     flex: none;
     display: inline-flex;
     align-items: center;
-    min-height: calc(var(--TAP-TARGET) * 0.75);
-    padding: 0 var(--SPACE-3);
+    min-height: calc(var(--TAP-TARGET) * 0.6);
+    padding: 0 var(--SPACE-2);
     background: transparent;
     color: var(--COLOR-TEXT);
     border: 1px solid var(--COLOR-BROWN);
     border-radius: var(--RADIUS-FULL);
-    font-size: var(--FONT-SIZE-BODY);
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.85);
     font-weight: var(--FONT-WEIGHT-REGULAR);
     white-space: nowrap;
     scroll-snap-align: start;
@@ -130,7 +130,7 @@
     display: grid;
     place-items: center;
     width: var(--SPACE-6);
-    height: calc(var(--TAP-TARGET) * 0.75);
+    height: calc(var(--TAP-TARGET) * 0.6);
     padding: 0;
     background: none;
     border: 0;
@@ -146,9 +146,9 @@
 .btn.fs__filter {
     flex: none;
     gap: var(--SPACE-1);
-    min-height: calc(var(--TAP-TARGET) * 0.75);
-    padding: 0 var(--SPACE-3);
-    font-size: var(--FONT-SIZE-BODY);
+    min-height: calc(var(--TAP-TARGET) * 0.6);
+    padding: 0 var(--SPACE-2);
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.85);
     border-radius: var(--RADIUS-FULL);
     background: #DE8B84;        
 }

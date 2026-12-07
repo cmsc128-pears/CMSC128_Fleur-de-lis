@@ -234,6 +234,7 @@ export default function App() {
                             setPreviewPriceLine(null);
                             setView("preview");
                         }}
+                        onBack={() => setView("create")}
                     />
                 )}
                 

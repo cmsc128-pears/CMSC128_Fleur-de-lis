@@ -1,6 +1,7 @@
 /* -------------------------------------------------------------------------
     DownloadTemplate.css — the page around the sheet, and the sheet itself.
-    The sheet is a fixed 627 x 811 "paper" (it gets scaled to fit)
+    The sheet is a fixed 627 x 811 "paper" (it gets scaled to fit), so its
+    sizes are in px on purpose and are NOT meant to follow the app's scale.
 ---------------------------------------------------------------------------*/
 
 .dl-page {
@@ -47,7 +48,7 @@
   left: 0;
   transform-origin: top left;
   display: grid;
-  grid-template-rows: 506px 191px 1fr;
+  /* grid-template-rows is set in the jsx: blank sections are dropped */
   background: var(--COLOR-BG);
   color: var(--COLOR-TEXT);
   border: 1px solid var(--COLOR-BROWN-SOFT);
@@ -67,6 +68,8 @@
   grid-template-columns: 354px 1fr;
   border-bottom: 1px solid var(--COLOR-BROWN-SOFT);
 }
+.sheet__main:last-child,
+.sheet__customer:last-child { border-bottom: 0; }   /* no extra line when it is the last row */
 .sheet__photo {
   padding: 58px 41px 48px 30px;
   border-right: 1px solid var(--COLOR-BROWN-SOFT);

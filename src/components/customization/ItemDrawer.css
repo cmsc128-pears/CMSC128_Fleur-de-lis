@@ -283,3 +283,14 @@
 @media (prefers-reduced-motion: reduce) {
     .item-drawer { transition: none; }
 }
+
+/* --------------- out of stock --------------- */
+/* greyed picture, same idea as the grey card in the grid */
+.item-drawer__img.is-sold-out img {
+    filter: grayscale(1);
+    opacity: 0.6;
+}
+
+.item-drawer__stock.is-out {
+    color: var(--COLOR-ERROR);
+}

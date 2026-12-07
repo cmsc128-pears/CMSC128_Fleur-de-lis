@@ -15,7 +15,7 @@ import "./ManualCustomization.css";
 const STEPS = [
     { label: "Flowers",  key: "flowers", prompt: "Pick your flowers!" },
     { label: "Fillers",  key: "fillers", prompt: "Take your fillers!" },
-    { label: "Wrappers", key: "wrapper", prompt: "Choose your wrappers!" },
+    { label: "Wrappers", key: "wrapper", prompt: "Choose your wrappers and ribbons!" },
     { label: "Add-ons",  key: "addOns",  prompt: "Select your add-ons!" },
 ];
 
@@ -23,7 +23,7 @@ const STEPS = [
 const NOUNS = {
     flowers: { one: "flower",  many: "flowers" },
     fillers: { one: "filler",  many: "fillers" },
-    wrapper: { one: "wrapper", many: "wrappers" },
+    wrapper: { one: "wrapper or ribbon", many: "wrappers & ribbons" },
     addOns:  { one: "add-on",  many: "add-ons" },
 };
 
@@ -101,7 +101,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
     const gridItems = useMemo(() => cat.filter(cat.items, search), [cat, search]);
     const setSearch = (next) => setSearches((all) => ({ ...all, [key]: next }));
 
-    // wrappers are picked without a quantity
+    // wrappers and ribbons are picked without a quantity
     const showQuantity = key !== "wrapper";
 
     // { [id]: qty } so each grid card can show its quantity badge
@@ -124,6 +124,7 @@ export default function ManualCustomization({ onFinish, isGuest = false }) {
         setDraft((d) => {
             const list = d.items[activeKey];
             const exists = list.some((it) => it.id === item.id);
+            if (item.soldOut && !exists) return d;   // sold-out items can be opened to read, but not added
             return {
                 items: {
                     ...d.items,

@@ -114,6 +114,7 @@ export function buildCatalog(rawItems, { sortKey, order = [], keywords = {}, gro
             ...f,                                         // keeps every JSON field (stock, bundlePrice, ...)
             color: colors.map(cap).join(", "),            // old shape: one display string, e.g. "Red, Pink"
             colors,                                       // the raw array, used for filtering
+            soldOut: f.stock === 0,                       // true = shown greyed out and can't be picked
             tags: moods.map(titleCase),   // old shape: array of tag labels
         };
     };
@@ -124,9 +125,10 @@ export function buildCatalog(rawItems, { sortKey, order = [], keywords = {}, gro
     };
 
     const items = rawItems
-        .filter((f) => f.active && f.stock !== 0)         // hides inactive entries and out-of-stock ones
+        .filter((f) => f.active)                          // hides inactive entries. out-of-stock ones stay, greyed out
         .map((f, index) => ({ f, index }))
-        .sort((a, b) => rank(a.f) - rank(b.f) || a.index - b.index)
+        // sold-out items go last, then the usual order
+        .sort((a, b) => (a.f.stock === 0) - (b.f.stock === 0) || rank(a.f) - rank(b.f) || a.index - b.index)
         .map(({ f }) => toCatalogItem(f));
 
     const orderRank = (value) => {

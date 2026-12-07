@@ -9,7 +9,9 @@ const titleCase = (v) => v.split(/[-\s]+/).map((w) => w.charAt(0).toUpperCase() 
 // most color names work directly as CSS colors. add overrides here for any that don't (e.g. peach)
 const SWATCHES = { cream: "#FFFDD0", peach: "#FFDAB9" };
 
-// item: { id, name, description, tags, colors, stock, price?, image }  (price is optional, e.g. wrappers have none)
+// item: { id, name, description, tags, colors, stock, price?, image, soldOut? }  (price is optional, e.g. wrappers have none)
+//   soldOut: the drawer still opens so people can read the details and colors, but it can't be added.
+//   if it is already in the bouquet, the only action left is to remove it
 //   tags is display only. colors (array of lowercase names) is selectable; items without it get no Colors section
 // initialQty: quantity already in the bouquet (null = not added yet)
 // initialColor: color already chosen for that bouquet entry (null = none yet)
@@ -23,6 +25,9 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
     const [color, setColor]       = useState(colors.includes(initialColor) ? initialColor : colors[0] ?? null);
     const [favorite, setFavorite] = useState(false); // TEMP: local only, hook up to saved favorites later
     const isAdded = initialQty !== null;
+    const soldOut = item.soldOut === true;
+    const blockedAdd = soldOut && !isAdded;     // out of stock and not in the bouquet: nothing to save
+    const removeOnly = soldOut && isAdded;      // out of stock but already in the bouquet: can only be removed
     // short description: tags wrap and fill the space under it. long (over 40 chars): one swipeable line
     const oneLine = (item.description ?? "").length > 40;
 
@@ -30,8 +35,8 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
     const { gripProps, sheetStyle, backdropStyle, isDragging } = useDragToClose(onClose);
 
     // quantity 0 on an added item removes it from the bouquet.
-    const isRemoving = isAdded && (qty === 0 || (!showQuantity && color === (initialColor ?? null)));
-    const canSave = qty > 0 || isAdded;
+    const isRemoving = removeOnly || (isAdded && (qty === 0 || (!showQuantity && color === (initialColor ?? null))));
+    const canSave = !blockedAdd && (qty > 0 || isAdded);
 
     const handleSave = () => {
         if (isRemoving) onRemove(item);
@@ -64,7 +69,7 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
                 {/* only this part scrolls. the grip above and the actions below stay put */}
                 <div className="item-drawer__scroll">
                     <div className="item-drawer__top">
-                        <div className="item-drawer__img">
+                        <div className={`item-drawer__img${soldOut ? " is-sold-out" : ""}`}>
                             <img src={item.image} alt="" />
                         </div>
 
@@ -111,18 +116,20 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
                                     </>
                                 )}
                                 {/* always rendered. "—" means the item has no stock value in the data */}
-                                <span className="item-drawer__stock">Stock: {item.stock ?? "—"}</span>
+                                <span className={`item-drawer__stock${soldOut ? " is-out" : ""}`}>
+                                    {soldOut ? "Out of stock" : `Stock: ${item.stock ?? "—"}`}
+                                </span>
                             </section>
                         </div>
                     </div>
 
                     {/* Price and quantity moved below colors */}
-                    {(item.price != null || showQuantity) && (
+                    {(item.price != null || (showQuantity && !soldOut)) && (
                     <div className="item-drawer__buy">
                         {item.price != null && (
                             <span className="item-drawer__price">{peso.format(item.price * qty)}</span>
                         )}
-                        {showQuantity && (
+                        {showQuantity && !soldOut && (
                         <div className="item-drawer__qty">
                             <button
                                 type="button"
@@ -184,7 +191,7 @@ export default function ItemDrawer({ item, initialQty, initialColor = null, onSa
                         disabled={!canSave}
                         onClick={handleSave}
                     >
-                        {isRemoving ? "Remove from Bouquet" : isAdded ? "Update Bouquet" : "Add to Bouquet"}
+                        {isRemoving ? "Remove from Bouquet" : blockedAdd ? "Out of stock" : isAdded ? "Update Bouquet" : "Add to Bouquet"}
                     </button>
                 </div>
             </section>

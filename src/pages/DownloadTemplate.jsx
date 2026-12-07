@@ -4,13 +4,18 @@ import downloadIcon from "../assets/icons/download.svg";
 import sampleImage from "../assets/images/ai_img_sample.jpg"; //hardcoded image sampple
 import { DEMO_BOUQUET } from "../pages/demoBouquet";
 import Icon from "../components/Icon";
+import Toast from "../components/Toast";
 import { toPng } from "html-to-image";
 import { downloadImage } from "../services/downloadImage";
 import "./DownloadTemplate.css";
 
 
 const SHEET_W = 627;
-const SHEET_H = 811;
+// sheet rows: bouquet 506 + customer 191 + notes 114 = 811 when everything is filled in.
+// A row that is left blank is dropped, and the sheet gets shorter to match.
+const ROW_MAIN = 506;
+const ROW_CUSTOMER = 191;
+const ROW_NOTES = 114;
 
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
 
@@ -50,6 +55,13 @@ export default function DownloadTemplate({
   const stageRef = useRef(null);
   const sheetRef = useRef(null);      // the node to export
   const [scale, setScale] = useState(0.5);
+
+  const contactLine = [details.email, details.contact].filter(Boolean).join("  |  ");
+  // sections with nothing filled in are left off the sheet
+  const hasCustomer = Boolean(details.fullName || contactLine || details.address);
+  const hasNotes = Boolean(details.notes);
+  const sheetH = ROW_MAIN + (hasCustomer ? ROW_CUSTOMER : 0) + (hasNotes ? ROW_NOTES : 0);
+  const rows = `${ROW_MAIN}px${hasCustomer ? ` ${ROW_CUSTOMER}px` : ""}${hasNotes ? " 1fr" : ""}`;
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
@@ -63,7 +75,7 @@ export default function DownloadTemplate({
         getComputedStyle(document.documentElement).getPropertyValue("--COLOR-BG").trim() || "#ffffff";
       const dataUrl = await toPng(sheetRef.current, {
         width: SHEET_W,
-        height: SHEET_H,
+        height: sheetH,
         pixelRatio: 2,                                 // sharper image
         cacheBust: true,
         backgroundColor: bg,
@@ -83,17 +95,18 @@ export default function DownloadTemplate({
   useLayoutEffect(() => {
     const el = stageRef.current;
     const update = () =>
-      setScale(Math.min(el.clientWidth / SHEET_W, el.clientHeight / SHEET_H));
+      setScale(Math.min(el.clientWidth / SHEET_W, el.clientHeight / sheetH));
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [sheetH]);
 
-  const contactLine = [details.email, details.contact].filter(Boolean).join("  |  ");
 
   return (
     <main className="dl-page">
+      <Toast message={saveError} onClose={() => setSaveError("")} />
+
       <header className="dl-top">
         {onBack && (
           <button type="button" className="dl-back" onClick={onBack}>
@@ -103,11 +116,11 @@ export default function DownloadTemplate({
       </header>
 
       <div className="dl-stage" ref={stageRef}>
-        <div className="dl-fit" style={{ width: SHEET_W * scale, height: SHEET_H * scale }}>
+        <div className="dl-fit" style={{ width: SHEET_W * scale, height: sheetH * scale }}>
           <div
             className="sheet"
             ref={sheetRef}
-            style={{ width: SHEET_W, height: SHEET_H, transform: `scale(${scale})` }}
+            style={{ width: SHEET_W, height: sheetH, gridTemplateRows: rows, transform: `scale(${scale})` }}
           >
             <div className="sheet__main">
               <div className="sheet__photo">
@@ -152,23 +165,26 @@ export default function DownloadTemplate({
               </div>
             </div>
 
-            <div className="sheet__customer">
-              <h2 className="sheet__heading">Customer Details</h2>
-              <p className="sheet__name">{details.fullName}</p>
-              <p>{contactLine}</p>
-              <p className="sheet__address">{details.address}</p>
-            </div>
+            {hasCustomer && (
+              <div className="sheet__customer">
+                <h2 className="sheet__heading">Customer Details</h2>
+                {details.fullName && <p className="sheet__name">{details.fullName}</p>}
+                {contactLine && <p>{contactLine}</p>}
+                {details.address && <p className="sheet__address">{details.address}</p>}
+              </div>
+            )}
 
-            <div className="sheet__notes">
-              <h3>Additional Notes</h3>
-              <p>{details.notes}</p>
-            </div>
+            {hasNotes && (
+              <div className="sheet__notes">
+                <h3>Additional Notes</h3>
+                <p>{details.notes}</p>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       <div className="dl-footer">
-        {saveError && <p role="alert" className="dl-error">{saveError}</p>}
         <button type="button" className="btn dl-download" onClick={handleDownload} disabled={saving}>
           <Icon src={downloadIcon} /> {saving ? "Preparing..." : "Download Image"}
         </button>

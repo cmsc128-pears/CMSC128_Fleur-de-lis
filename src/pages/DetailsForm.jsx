@@ -7,15 +7,12 @@ const empty = { fullName: "", email: "", contact: "", address: "", notes: "" };
 const validEmail = (v) => /^\S+@\S+\.\S+$/.test(v.trim());
 const validContact = (v) => /^(\+63|0)?9\d{2}[\s-]?\d{3}[\s-]?\d{4}$/.test(v.trim());
 
+// every field is optional: only check the format of the ones that were filled in
 function validate(v) {
   const e = {};
-  if (!v.fullName.trim()) e.fullName = "Enter your name.";
-  if (!v.email.trim()) e.email = "Enter your email address.";
-  else if (!validEmail(v.email)) e.email = "Enter a valid email address.";
-  if (!v.contact.trim()) e.contact = "Enter your contact number.";
-  else if (!validContact(v.contact)) e.contact = "Use a valid number, e.g. 0912 345 6789.";
-  if (!v.address.trim()) e.address = "Enter your address.";
-  return e; // notes are optional
+  if (v.email.trim() && !validEmail(v.email)) e.email = "Enter a valid email address.";
+  if (v.contact.trim() && !validContact(v.contact)) e.contact = "Use a valid number, e.g. 0912 345 6789.";
+  return e;
 }
 
 
@@ -55,7 +52,7 @@ export default function DetailsForm({ initial = empty, onBack, onSubmit }) {
             <img src={backIcon} alt="" width="20" height="20" /> Back
           </button>
         )}
-        <h1 className="details__title">Add your details</h1>
+        <h1 className="details__title">Add your details (optional) </h1>
         <p className="details__sub">These appear on your downloaded design.</p>
       </header>
 
@@ -81,7 +78,7 @@ export default function DetailsForm({ initial = empty, onBack, onSubmit }) {
                       autoComplete="street-address" value={values.address} onChange={update} />
           </Field>
 
-          <Field id="notes" label="Additional Notes" optional error={errors.notes}>
+          <Field id="notes" label="Additional Notes" error={errors.notes}>
             <textarea id="notes" name="notes" rows="3" placeholder="Anything the florist should know"
                       value={values.notes} onChange={update} />
           </Field>

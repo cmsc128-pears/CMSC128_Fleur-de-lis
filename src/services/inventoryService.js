@@ -1,13 +1,30 @@
-import addonsData from "../data/addons.json";
-import bouquetsData from "../data/bouquets.json";
-import fillersData from "../data/fillers.json";
-import flowersData from "../data/flowers.json";
-import ribbonsData from "../data/ribbons.json";
-import wrappersData from "../data/wrappers.json";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "./firebase.js";
 
-// Pulls the `items` array from a JSON file and hides inactive (`active: false`) or out-of-stock (`stock === 0`) entries.
-function readItems(jsonData, { includeInactive = false, onlyInStock = false } = {}) {
-  const list = Array.isArray(jsonData?.items) ? jsonData.items : [];
+// Each JSON file now lives in its own Firestore collection (one document per item, document id = item.id).
+const COLLECTIONS = {
+  flowers: "flowers",
+  fillers: "fillers",
+  wrappers: "wrappers",
+  ribbons: "ribbons",
+  addons: "addons",
+  bouquets: "bouquets",
+};
+
+// Remembers each collection after the first read so screens don't hit Firestore again every time.
+const cache = new Map();
+
+// Reads a whole collection (once), then hides inactive (`active: false`) or out-of-stock (`stock === 0`) entries.
+async function readItems(name, { includeInactive = false, onlyInStock = false, refresh = false } = {}) {
+  if (refresh || !cache.has(name)) {
+    // store the promise so two screens asking at the same time share one request
+    const request = getDocs(collection(db, name)).then((snap) =>
+      snap.docs.map((d) => ({ ...d.data(), id: d.data().id ?? d.id }))
+    );
+    cache.set(name, request);
+    request.catch(() => cache.delete(name)); // a failed read is not remembered
+  }
+  const list = await cache.get(name);
   return list.filter((item) => {
     if (!includeInactive && item.active === false) return false;
     if (onlyInStock && item.stock === 0) return false;
@@ -15,48 +32,54 @@ function readItems(jsonData, { includeInactive = false, onlyInStock = false } = 
   });
 }
 
-// Gets active main flowers from flowers.json (for bouquet designer / flower picker). Note: `price` or `stock` can be null.
+// Clears the remembered data (e.g. after the shop edits inventory).
+export function clearInventoryCache() {
+  cache.clear();
+}
+
+// NOTE: every function below is now async, so use `await getFlowers()` or `getFlowers().then(...)`.
+
+// Active main flowers (for bouquet designer / flower picker). Note: `price` or `stock` can be null.
 export function getFlowers(options = {}) {
-  return readItems(flowersData, options);
+  return readItems(COLLECTIONS.flowers, options);
 }
 
-// Gets active filler flowers and greenery from fillers.json (for bouquet designer).
+// Active filler flowers and greenery (for bouquet designer).
 export function getFillers(options = {}) {
-  return readItems(fillersData, options);
+  return readItems(COLLECTIONS.fillers, options);
 }
 
-// Gets wrappers from wrappers.json (falls back to placeholders while all items have `active: false`).
-export function getWrappers(options = { includeInactive: true }) {
-  const activeWrappers = readItems(wrappersData, { ...options, includeInactive: false });
-  if (activeWrappers.length > 0 || !options.includeInactive) {
-    return activeWrappers;
-  }
-  return readItems(wrappersData, { ...options, includeInactive: true });
+// Wrappers (falls back to inactive ones while every item has `active: false`).
+export async function getWrappers(options = { includeInactive: true }) {
+  const active = await readItems(COLLECTIONS.wrappers, { ...options, includeInactive: false });
+  if (active.length > 0 || !options.includeInactive) return active;
+  return readItems(COLLECTIONS.wrappers, { ...options, includeInactive: true });
 }
 
-// Gets active ribbons from ribbons.json (plain, design, or sheer).
+// Active ribbons (plain, design, or sheer).
 export function getRibbons(options = {}) {
-  return readItems(ribbonsData, options);
+  return readItems(COLLECTIONS.ribbons, options);
 }
 
-// Gets active add-ons from addons.json (stuffed toys and chocolates).
+// Active add-ons (stuffed toys and chocolates).
 export function getAddons(options = {}) {
-  return readItems(addonsData, options);
+  return readItems(COLLECTIONS.addons, options);
 }
 
-// Gets active preset bouquets and their price tiers from bouquets.json (for Browse/Feed).
+// Active preset bouquets and their price tiers (for Browse/Feed).
 export function getPresetBouquets(options = {}) {
-  return readItems(bouquetsData, options);
+  return readItems(COLLECTIONS.bouquets, options);
 }
 
-// Returns all 6 inventory arrays in one object: `{ flowers, fillers, wrappers, ribbons, addons, bouquets }`.
-export function getAllInventory(options = {}) {
-  return {
-    flowers: getFlowers(options),
-    fillers: getFillers(options),
-    wrappers: getWrappers(options),
-    ribbons: getRibbons(options),
-    addons: getAddons(options),
-    bouquets: getPresetBouquets(options),
-  };
+// All 6 inventory arrays in one object: `{ flowers, fillers, wrappers, ribbons, addons, bouquets }`.
+export async function getAllInventory(options = {}) {
+  const [flowers, fillers, wrappers, ribbons, addons, bouquets] = await Promise.all([
+    getFlowers(options),
+    getFillers(options),
+    getWrappers(options),
+    getRibbons(options),
+    getAddons(options),
+    getPresetBouquets(options),
+  ]);
+  return { flowers, fillers, wrappers, ribbons, addons, bouquets };
 }

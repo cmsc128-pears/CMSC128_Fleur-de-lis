@@ -38,7 +38,7 @@
   color: var(--COLOR-TEXT-MUTED);
 }
 
-/* fields scroll if needed*/
+/* fields scroll if needed (keyboard open); the button stays pinned below */
 .details__form {
   flex: 1 1 0;
   min-height: 0;
@@ -53,7 +53,7 @@
 }
 .details__footer {
   flex: 0 0 auto;
-  padding: var(--SPACE-3) var(--SPACE-8) var(--SPACE-6);
+  padding: var(--SPACE-3) var(--SPACE-8) calc(var(--SPACE-10) + var(--SPACE-6) + env(safe-area-inset-bottom, 0px));
   background: var(--COLOR-BG);
 }
 .details__submit {
@@ -94,12 +94,12 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--COLOR-GREEN-SOFT) 70%, transparent);
 }
 
-/* reserved line under every field */
+/* reserved line under every field (same look as the auth page): empty most of the time */
 .details-field__error {
   margin: 0;
   min-height: calc(var(--FONT-SIZE-BODY) * var(--LINE-HEIGHT-SNUG));
-  font-size: var(--FONT-SIZE-BODY);
-  line-height: var(--LINE-HEIGHT-SNUG);
+  font-size: 0.75rem;
+  line-height: 1.1;
   font-weight: var(--FONT-WEIGHT-BOLD);
-  color: var(--COLOR-BROWN);
+  color: var(--COLOR-ERROR);
 }

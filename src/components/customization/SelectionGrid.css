@@ -93,3 +93,42 @@
     font-weight: var(--FONT-WEIGHT-BOLD);
     line-height: 1;
 }
+
+/* out of stock: greyed out, but still tappable so people can read the colors and description */
+.sel-card.is-sold-out {
+    border-color: var(--COLOR-LINE);
+    color: var(--COLOR-TEXT-MUTED);
+}
+
+.sel-card.is-sold-out .sel-card__img {
+    background: var(--COLOR-LINE);
+}
+
+.sel-card.is-sold-out .sel-card__img img {
+    filter: grayscale(1);
+    opacity: 0.45;
+}
+
+.sel-card.is-sold-out .sel-card__label {
+    border-top-color: var(--COLOR-LINE);
+}
+
+.sel-card.is-sold-out .sel-card__price {
+    background: var(--COLOR-TEXT-MUTED);
+}
+
+/* "Sold out" tag in the middle of the picture */
+.sel-card__soldout {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 0 var(--SPACE-2);
+    border-radius: var(--RADIUS-FULL);
+    background: var(--COLOR-TEXT);
+    color: var(--COLOR-TEXT-ON-DARK);
+    font-size: calc(var(--FONT-SIZE-BODY) * 0.75);
+    font-weight: var(--FONT-WEIGHT-BOLD);
+    line-height: 1.6;
+    white-space: nowrap;
+}

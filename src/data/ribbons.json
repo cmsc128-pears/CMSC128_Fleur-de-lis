@@ -2,7 +2,7 @@
   "_documentation": {
     "file": "ribbons.json",
     "purpose": "Ribbon options for a bouquet.",
-    "lastUpdated": "2026-11-15",
+    "lastUpdated": "2026-12-07",
     "conventions": [
       "Top level is an object with two keys: `_documentation` (this block, ignored by the app) and `items` (the array of records the app reads).",
       "Prices are in Philippine pesos (PHP), stored as plain numbers with no currency symbol.",
@@ -13,157 +13,108 @@
     ],
     "fields": {
       "id": "string. Unique id, format `ribbon-###`.",
-      "image": "string. Image path (see conventions).",
-      "type": "string. One of: plain, design, sheer.",
-      "color": "string. Ribbon color.",
-      "design": "string or null. The printed text or pattern, used only for `design` ribbons (for example, `Love is eternal`). Null for plain and sheer ribbons.",
+      "image": "string. Default image path (the first color's image). See conventions.",
+      "name": "string. Display name of the ribbon kind, for example `Plain Ribbon`.",
+      "type": "string. One of: plain, metallic, design, sheer.",
+      "color": "array of strings. The colors this ribbon comes in, lowercase (for example, purple, baby pink). Used by the designer's color picker and color search.",
+      "images": "object. Color mapped to the image path for that color, for example {\"purple\": \"/images/ribbons/plain-purple.png\"}. Every color in `color` has an entry.",
+      "designs": "object or null. Only for `design` ribbons: color mapped to the printed text or pattern on that color (for example, {\"red\": \"Love is eternal\"}). Null for plain, metallic and sheer ribbons.",
       "active": "boolean. `false` hides the item from the app (unfinished entries or placeholders). Inactive items stay in the file."
     },
-    "notes": []
+    "notes": [
+      "Each item is one kind of ribbon, and its colors are listed in `color`. This replaces the old file, which had one record per color (ribbon-001 to ribbon-018, now retired). Delete those 18 documents from the Firestore `ribbons` collection after seeding.",
+      "The old `Metallic Gold` ribbon is now `Metallic Ribbon` with the color `gold`.",
+      "Ribbons have no price yet, so there is no `price` field."
+    ]
   },
   "items": [
     {
-      "id": "ribbon-001",
+      "id": "ribbon-019",
       "image": "/images/ribbons/plain-purple.png",
+      "name": "Plain Ribbon",
       "type": "plain",
-      "color": "Purple",
-      "design": null,
+      "color": [
+        "purple",
+        "red",
+        "green",
+        "pink",
+        "blue",
+        "peach",
+        "white",
+        "orange",
+        "baby pink",
+        "fuchsia pink"
+      ],
+      "images": {
+        "purple": "/images/ribbons/plain-purple.png",
+        "red": "/images/ribbons/plain-red.png",
+        "green": "/images/ribbons/plain-green.png",
+        "pink": "/images/ribbons/plain-pink.png",
+        "blue": "/images/ribbons/plain-blue.png",
+        "peach": "/images/ribbons/plain-peach.png",
+        "white": "/images/ribbons/plain-white.png",
+        "orange": "/images/ribbons/plain-orange.png",
+        "baby pink": "/images/ribbons/plain-baby-pink.png",
+        "fuchsia pink": "/images/ribbons/plain-fuchsia-pink.png"
+      },
+      "designs": null,
       "active": true
     },
     {
-      "id": "ribbon-002",
-      "image": "/images/ribbons/plain-red.png",
-      "type": "plain",
-      "color": "Red",
-      "design": null,
-      "active": true
-    },
-    {
-      "id": "ribbon-003",
-      "image": "/images/ribbons/plain-green.png",
-      "type": "plain",
-      "color": "Green",
-      "design": null,
-      "active": true
-    },
-    {
-      "id": "ribbon-004",
-      "image": "/images/ribbons/plain-pink.png",
-      "type": "plain",
-      "color": "Pink",
-      "design": null,
-      "active": true
-    },
-    {
-      "id": "ribbon-005",
-      "image": "/images/ribbons/plain-blue.png",
-      "type": "plain",
-      "color": "Blue",
-      "design": null,
-      "active": true
-    },
-    {
-      "id": "ribbon-006",
-      "image": "/images/ribbons/plain-peach.png",
-      "type": "plain",
-      "color": "Peach",
-      "design": null,
-      "active": true
-    },
-    {
-      "id": "ribbon-007",
-      "image": "/images/ribbons/plain-white.png",
-      "type": "plain",
-      "color": "White",
-      "design": null,
-      "active": true
-    },
-    {
-      "id": "ribbon-008",
-      "image": "/images/ribbons/plain-orange.png",
-      "type": "plain",
-      "color": "Orange",
-      "design": null,
-      "active": true
-    },
-    {
-      "id": "ribbon-009",
+      "id": "ribbon-020",
       "image": "/images/ribbons/plain-metallic-gold.png",
-      "type": "plain",
-      "color": "Metallic Gold",
-      "design": null,
+      "name": "Metallic Ribbon",
+      "type": "metallic",
+      "color": [
+        "gold"
+      ],
+      "images": {
+        "gold": "/images/ribbons/plain-metallic-gold.png"
+      },
+      "designs": null,
       "active": true
     },
     {
-      "id": "ribbon-010",
-      "image": "/images/ribbons/plain-baby-pink.png",
-      "type": "plain",
-      "color": "Baby Pink",
-      "design": null,
-      "active": true
-    },
-    {
-      "id": "ribbon-011",
-      "image": "/images/ribbons/plain-fuchsia-pink.png",
-      "type": "plain",
-      "color": "Fuchsia Pink",
-      "design": null,
-      "active": true
-    },
-    {
-      "id": "ribbon-012",
+      "id": "ribbon-021",
       "image": "/images/ribbons/design-brown.png",
+      "name": "Design Ribbon",
       "type": "design",
-      "color": "Brown",
-      "design": "Love with heart",
+      "color": [
+        "brown",
+        "black",
+        "red",
+        "white"
+      ],
+      "images": {
+        "brown": "/images/ribbons/design-brown.png",
+        "black": "/images/ribbons/design-black.png",
+        "red": "/images/ribbons/design-red.png",
+        "white": "/images/ribbons/design-white.png"
+      },
+      "designs": {
+        "brown": "Love with heart",
+        "black": "Just for you (white design)",
+        "red": "Love is eternal",
+        "white": "Happy birthday"
+      },
       "active": true
     },
     {
-      "id": "ribbon-013",
-      "image": "/images/ribbons/design-black.png",
-      "type": "design",
-      "color": "Black",
-      "design": "Just for you (white design)",
-      "active": true
-    },
-    {
-      "id": "ribbon-014",
-      "image": "/images/ribbons/design-red.png",
-      "type": "design",
-      "color": "Red",
-      "design": "Love is eternal",
-      "active": true
-    },
-    {
-      "id": "ribbon-015",
-      "image": "/images/ribbons/design-white.png",
-      "type": "design",
-      "color": "White",
-      "design": "Happy birthday",
-      "active": true
-    },
-    {
-      "id": "ribbon-016",
+      "id": "ribbon-022",
       "image": "/images/ribbons/sheer-baby-pink.png",
+      "name": "Sheer Ribbon",
       "type": "sheer",
-      "color": "Baby Pink",
-      "design": null,
-      "active": true
-    },
-    {
-      "id": "ribbon-017",
-      "image": "/images/ribbons/sheer-black.png",
-      "type": "sheer",
-      "color": "Black",
-      "design": null,
-      "active": true
-    },
-    {
-      "id": "ribbon-018",
-      "image": "/images/ribbons/sheer-maroon.png",
-      "type": "sheer",
-      "color": "Maroon",
-      "design": null,
+      "color": [
+        "baby pink",
+        "black",
+        "maroon"
+      ],
+      "images": {
+        "baby pink": "/images/ribbons/sheer-baby-pink.png",
+        "black": "/images/ribbons/sheer-black.png",
+        "maroon": "/images/ribbons/sheer-maroon.png"
+      },
+      "designs": null,
       "active": true
     }
   ]

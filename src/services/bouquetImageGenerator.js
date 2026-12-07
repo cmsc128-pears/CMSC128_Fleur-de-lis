@@ -5,7 +5,9 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "./firebase";
 
 const SILICONFLOW_MODEL = "Tongyi-MAI/Z-Image-Turbo";
-const DEFAULT_IMAGE_SIZE = "768x1024"; // 3:4 vertical portrait ratio
+const DEFAULT_IMAGE_SIZE = "576x768"; // 3:4 vertical portrait ratio (fast mobile render)
+const CACHE_LOOKUP_TIMEOUT_MS = 2500;
+const GENERATION_TIMEOUT_MS = 25000;
 const SILICONFLOW_ENDPOINT = import.meta.env.DEV
   ? "/api/siliconflow/v1/images/generations"
   : "https://api.siliconflow.com/v1/images/generations";
@@ -65,21 +67,32 @@ export function buildCanonicalBouquetKey(draftBouquet = {}) {
   return `flowers[${flowerKey}]|fillers[${fillerKey}]|wrapper[${wrapperKey}]|ribbon[${ribbonKey}]|addons[${addOnKey}]`;
 }
 
-// Uses the browser's built-in Web Crypto SHA-256 to create a stable Firestore doc ID and seed
+// Uses Web Crypto SHA-256 when available (HTTPS/localhost), with a safe fallback for HTTP LAN testing
 async function hashBouquetKey(canonicalKey) {
-  const bytes = new TextEncoder().encode(canonicalKey);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", bytes);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  if (typeof crypto !== "undefined" && crypto.subtle) {
+    const bytes = new TextEncoder().encode(canonicalKey);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", bytes);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
 
-  const bouquetHash = hashArray
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
+    const bouquetHash = hashArray
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+    const firstUint32 = new DataView(hashBuffer).getUint32(0);
+    const seed = (firstUint32 % 2147483000) + 1;
+    return { bouquetHash, seed };
+  }
 
-  // Derive a positive integer seed from the first 4 bytes of the SHA-256 hash
-  const firstUint32 = new DataView(hashBuffer).getUint32(0);
-  const seed = (firstUint32 % 2147483000) + 1;
-
-  return { bouquetHash, seed };
+  // Fallback for non-HTTPS local IP testing where crypto.subtle is unavailable
+  let h = 2166136261;
+  for (let i = 0; i < canonicalKey.length; i++) {
+    h ^= canonicalKey.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const u = h >>> 0;
+  return {
+    bouquetHash: `lan_${u.toString(16).padStart(8, "0")}_${canonicalKey.length}`,
+    seed: (u % 2147483000) + 1,
+  };
 }
 
 // ---------- shop-style prompt builder ----------
@@ -162,18 +175,35 @@ export function buildBouquetImagePrompt(draftBouquet = {}) {
 
 // ---------- Firebase Storage persistence ----------
 
-// Saves a permanent copy of the temporary SiliconFlow image into Firebase Storage
-async function savePreviewToStorage(tempImageUrl, bouquetHash) {
-  const response = await fetch(tempImageUrl);
-  if (!response.ok) throw new Error("Could not download generated image");
+// Saves a permanent copy of the temporary SiliconFlow image to Storage + Firestore in the background
+async function cachePreviewInBackground(tempImageUrl, cacheDocRef, payload) {
+  try {
+    const response = await fetch(tempImageUrl);
+    if (!response.ok) return;
 
-  const imageBlob = await response.blob();
-  const fileRef = ref(storage, `bouquet_previews/${bouquetHash}.png`);
-  await uploadBytes(fileRef, imageBlob, {
-    contentType: imageBlob.type || "image/png",
-  });
+    const imageBlob = await response.blob();
+    const fileRef = ref(storage, `bouquet_previews/${payload.bouquetHash}.png`);
+    await uploadBytes(fileRef, imageBlob, {
+      contentType: imageBlob.type || "image/png",
+    });
 
-  return getDownloadURL(fileRef);
+    const permanentUrl = await getDownloadURL(fileRef);
+    await setDoc(cacheDocRef, {
+      ...payload,
+      imageUrl: permanentUrl,
+      createdAt: serverTimestamp(),
+    });
+  } catch {
+    // Background caching failure should never affect the user's visible preview
+  }
+}
+
+// Races a promise against a timeout so slow network/rules never stall generation
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms)),
+  ]);
 }
 
 // ---------- error helper ----------
@@ -203,9 +233,9 @@ export async function generateBouquetImage(
   const meta = { bouquetHash, seed, prompt };
   const cacheDocRef = doc(db, "bouquet_previews", bouquetHash);
 
-  // 1. Return cached preview immediately if this exact 4-step combo was already generated
+  // 1. Check Firestore cache first (with short timeout so it never stalls the user)
   try {
-    const cachedSnap = await getDoc(cacheDocRef);
+    const cachedSnap = await withTimeout(getDoc(cacheDocRef), CACHE_LOOKUP_TIMEOUT_MS);
     const cachedUrl = cachedSnap.exists() ? cachedSnap.data()?.imageUrl : null;
 
     if (cachedUrl) {
@@ -220,7 +250,7 @@ export async function generateBouquetImage(
       };
     }
   } catch {
-    // Continue to image generation if cache lookup is unavailable
+    // Continue to image generation if cache lookup is slow or unavailable
   }
 
   // 2. Ensure SiliconFlow API key is configured
@@ -234,11 +264,15 @@ export async function generateBouquetImage(
     );
   }
 
-  // 3. Call SiliconFlow (Tongyi-MAI/Z-Image-Turbo) with 3:4 size and deterministic seed
+  // 3. Call SiliconFlow (Tongyi-MAI/Z-Image-Turbo) with 3:4 size, deterministic seed & timeout
   let generatedUrl;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), GENERATION_TIMEOUT_MS);
+
   try {
     const response = await fetch(SILICONFLOW_ENDPOINT, {
       method: "POST",
+      signal: controller.signal,
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
@@ -248,7 +282,7 @@ export async function generateBouquetImage(
         prompt,
         image_size: imageSize,
         batch_size: 1,
-        num_inference_steps: 9,
+        num_inference_steps: 8,
         seed,
       }),
     });
@@ -272,10 +306,12 @@ export async function generateBouquetImage(
     }
 
     if (!response.ok) {
+      const errBody = await response.text().catch(() => "");
+      console.error("[SiliconFlow]", response.status, errBody);
       return buildErrorResult(
         meta,
         "generation_failed",
-        "Couldn't generate your bouquet preview right now. Please tap Retry.",
+        `Couldn't generate your bouquet preview (HTTP ${response.status}). Please tap Retry.`,
         true
       );
     }
@@ -291,36 +327,33 @@ export async function generateBouquetImage(
         true
       );
     }
-  } catch {
+  } catch (err) {
+    const isTimeout = err?.name === "AbortError";
     return buildErrorResult(
       meta,
-      "network_error",
-      "Couldn't reach the image studio. Please check your internet connection and tap Retry.",
+      isTimeout ? "timeout" : "network_error",
+      isTimeout
+        ? "Image generation took too long. Please tap Retry."
+        : "Couldn't reach the image studio. Please check your internet connection and tap Retry.",
       true
     );
+  } finally {
+    clearTimeout(timeoutId);
   }
 
-  // 4. Persist to Firebase Storage and save the permanent URL in Firestore
-  let finalUrl = generatedUrl;
-  try {
-    finalUrl = await savePreviewToStorage(generatedUrl, bouquetHash);
-    await setDoc(cacheDocRef, {
-      bouquetHash,
-      canonicalKey,
-      prompt,
-      imageUrl: finalUrl,
-      imageSize,
-      model: SILICONFLOW_MODEL,
-      seed,
-      createdAt: serverTimestamp(),
-    });
-  } catch {
-    // Return the SiliconFlow URL so the user still gets their preview if Storage/Firestore write fails
-  }
+  // 4. Persist to Firebase Storage & Firestore in the background so the user sees their preview immediately
+  void cachePreviewInBackground(generatedUrl, cacheDocRef, {
+    bouquetHash,
+    canonicalKey,
+    prompt,
+    imageSize,
+    model: SILICONFLOW_MODEL,
+    seed,
+  });
 
   return {
     ok: true,
-    imageUrl: finalUrl,
+    imageUrl: generatedUrl,
     cached: false,
     ...meta,
     errorCode: null,

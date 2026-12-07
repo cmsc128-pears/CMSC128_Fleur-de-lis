@@ -1,9 +1,5 @@
-/* -------------------------------------------------------------------------
-    DownloadTemplate.css — the page around the sheet, and the sheet itself.
-    The sheet is a fixed 627 x 811 "paper" (it gets scaled to fit)
----------------------------------------------------------------------------*/
-
 .dl-page {
+  position: relative;               
   height: 100%;
   min-height: 0;
   display: flex;
@@ -37,7 +33,7 @@
 }
 .dl-fit { position: relative; flex-shrink: 0; }
 
-.dl-footer { flex: 0 0 auto; padding: var(--SPACE-3) var(--SPACE-8) var(--SPACE-6); }
+.dl-footer { flex: 0 0 auto; padding: var(--SPACE-3) var(--SPACE-8) calc(var(--SPACE-10) + var(--SPACE-6) + env(safe-area-inset-bottom, 0px)); }
 .dl-download { width: 100%; min-height: calc(var(--TAP-TARGET) + var(--SPACE-2)); }
 
 /* ---------- the sheet ---------- */
@@ -47,7 +43,7 @@
   left: 0;
   transform-origin: top left;
   display: grid;
-  grid-template-rows: 506px 191px 1fr;
+  /* grid-template-rows is set in the jsx: blank sections are dropped */
   background: var(--COLOR-BG);
   color: var(--COLOR-TEXT);
   border: 1px solid var(--COLOR-BROWN-SOFT);
@@ -67,6 +63,8 @@
   grid-template-columns: 354px 1fr;
   border-bottom: 1px solid var(--COLOR-BROWN-SOFT);
 }
+.sheet__main:last-child,
+.sheet__customer:last-child { border-bottom: 0; }   /* no extra line when it is the last row */
 .sheet__photo {
   padding: 58px 41px 48px 30px;
   border-right: 1px solid var(--COLOR-BROWN-SOFT);
@@ -103,5 +101,7 @@
 .sheet__notes h3 { margin-bottom: 8px; font-size: 18px; font-weight: var(--FONT-WEIGHT-BOLD); }
 .sheet__notes p { font-size: 14px; white-space: pre-wrap; }
 
-.dl-error { margin: 0 0 var(--SPACE-2); text-align: center; font-size: var(--FONT-SIZE-BODY); font-weight: var(--FONT-WEIGHT-BOLD); color: var(--COLOR-BROWN); }
 .dl-download:disabled { opacity: 0.6; cursor: default; }
+
+/* toast sits just above the Download button */
+.dl-page .toast { bottom: calc(var(--SPACE-10) + var(--SPACE-6) + var(--TAP-TARGET) + var(--SPACE-2) + var(--SPACE-6) + env(safe-area-inset-bottom, 0px)); }

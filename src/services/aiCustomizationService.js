@@ -3,6 +3,9 @@
 import { GoogleGenAI } from "@google/genai";
 import { getAllInventory } from "./inventoryService";
 
+export const INITIAL_BLUME_PROMPT =
+  "What wonderful milestone or special moment are we celebrating today?";
+
 const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.8-flash",
@@ -35,6 +38,7 @@ function buildConsultantPrompt() {
     '{"replyText":"string","suggestedTitle":"short 2-5 word chat title or null","quickChips":["chip1","chip2","chip3"],"readyForSummary":false,"summary":null}',
     "When readyForSummary is true, set quickChips to [\"Yes\", \"No\", \"I have some changes\"] and set summary to:",
     '{"title":"string","intro":"string","items":[{"name":"Flower Name (qty)","price":300,"note":"short flower meaning"}],"total":1200,"closing":"string","bouquetDraft":{"items":{"flowers":[{"id":"id","name":"name","color":"color","quantity":6}],"fillers":[{"id":"id","name":"name","quantity":1}],"wrapper":[{"id":"id","name":"name","color":"color"}],"addOns":[]}}}',
+    "Never include internal IDs like (flower-003) or (filler-009) inside customer-facing `summary.items[].name`—only put IDs inside `bouquetDraft`.",
     `Flowers: ${flowerList}`,
     `Fillers: ${fillerList}`,
     `Wrappers: ${wrapperList}`,
@@ -44,7 +48,23 @@ function buildConsultantPrompt() {
 
 // ---------- JSON parser & error classifier ----------
 
-// Safely parses Gemini JSON even if wrapped in ```json fences
+// Strips accidental internal IDs like "(flower-003)" from customer-facing item names
+function sanitizeSummary(summary) {
+  if (!summary || !Array.isArray(summary.items)) return null;
+  return {
+    ...summary,
+    items: summary.items.map((item) => ({
+      ...item,
+      name: String(item.name || "")
+        .replace(/\s*\((?:flower|filler|wrapper|ribbon|addon)-\d+\)/gi, "")
+        .trim(),
+      price: Number(item.price) || 0,
+    })),
+    total: Number(summary.total) || 0,
+  };
+}
+
+// Safely extracts and parses JSON from Gemini even if surrounded by extra text or fences
 function parseConsultantJson(rawText = "") {
   const cleaned = rawText
     .trim()
@@ -52,15 +72,42 @@ function parseConsultantJson(rawText = "") {
     .replace(/\s*```$/i, "")
     .trim();
 
+  // Extract outermost JSON object if the model added prose before/after the braces
+  const firstBrace = cleaned.indexOf("{");
+  const lastBrace = cleaned.lastIndexOf("}");
+  const jsonCandidate =
+    firstBrace !== -1 && lastBrace > firstBrace
+      ? cleaned.slice(firstBrace, lastBrace + 1)
+      : cleaned;
+
   try {
-    const parsed = JSON.parse(cleaned);
-    if (parsed && typeof parsed === "object") return parsed;
+    const parsed = JSON.parse(jsonCandidate);
+    if (parsed && typeof parsed === "object") {
+      return {
+        ...parsed,
+        summary: sanitizeSummary(parsed.summary),
+      };
+    }
   } catch {
-    // Fall back to plain text reply if model responded outside JSON
+    // Never leak raw JSON strings into the chat bubble
+    const replyMatch = cleaned.match(/"replyText"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+    if (replyMatch?.[1]) {
+      return {
+        replyText: replyMatch[1].replace(/\\"/g, '"').replace(/\\n/g, "\n"),
+        suggestedTitle: null,
+        quickChips: [],
+        readyForSummary: false,
+        summary: null,
+      };
+    }
   }
 
+  // Only show plain text if it doesn't look like broken JSON
+  const looksLikeJson = cleaned.startsWith("{") || /"bouquetDraft"|"readyForSummary"/.test(cleaned);
   return {
-    replyText: rawText.trim(),
+    replyText: looksLikeJson
+      ? "Let me put those bouquet details together neatly for you! Could you confirm your preferred blooms or colors? 🌸"
+      : cleaned,
     suggestedTitle: null,
     quickChips: [],
     readyForSummary: false,

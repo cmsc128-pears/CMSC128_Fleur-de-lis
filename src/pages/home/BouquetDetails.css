@@ -46,6 +46,9 @@
 .bd__body { padding: var(--SPACE-3) var(--SPACE-4) calc(var(--TAP-TARGET) + var(--SPACE-10) + var(--SPACE-4)); }
 
 .bd__title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--SPACE-2); }
+/* price sits in the row with the heart (no title above it) */
+.bd__price-row { margin-bottom: var(--SPACE-3); }
+.bd__price-row .bd__price { margin: 0; }
 .bd__price {
     margin: 0 0 var(--SPACE-3);
     font-size: calc(var(--FONT-SIZE-SUBHEADING) * 0.8);

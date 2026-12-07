@@ -1,14 +1,12 @@
-/* ------------------------------------------------------------------
-    HomeFeed.jsx - entire browsing page with hero banner, search bar,
-    quick chips, filter button, and the 2-column bouquet grid
-------------------------------------------------------------------- */
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useLayoutEffect, useRef } from "react";
 import BouquetCard from "../../components/feed/BouquetCard";
 import FlowerSearch from "../../components/customization/FlowerSearch";
 import LoginPrompt from "../../components/pop-up/LoginPrompt";
 import FilterDrawer from "../../components/feed/FilterDrawer";
 import { priceBoundsOf, matchesPrice } from "../../services/priceFilter";
 import "./HomeFeed.css";
+import bouquetsData from "../../data/bouquets.json";
+
 
 
 // TEMP (delete block when Sam's bouquetCatalog.js is finished)
@@ -17,16 +15,7 @@ import "./HomeFeed.css";
 const OCC = ["just-because", "romance", "birthdays"];
 const FLOWER_TYPES = ["rose", "tulip", "sunflower", "carnation"];
 
-const BOUQUETS = Array.from({ length: 10 }, (_, i) => ({
-    id: `bouquet-${String(i + 1).padStart(3, "0")}`,
-    name: `Bouquet ${i + 1}`,
-    image: "",
-    tiers: [{ pcs: 3, price: 1200 + 1 * 350 }, { pcs: 6, price: 2400 + 1 * 350 }],
-    occasion: [OCC[i % 3]],
-    mood: [i % 2 ? "romantic" : "cheerful"],
-    flowers: [FLOWER_TYPES[i % FLOWER_TYPES.length]],
-    active: true,
-}));
+const BOUQUETS = bouquetsData.items;
 
 const QUICK_TAGS = [
     { group: "occasion", value: "just-because", label: "Just Because" },
@@ -78,7 +67,25 @@ const searchBouquets = (search) => filterBouquets(BOUQUETS, search).filter((b) =
 //TO-DO (ERINE): onOpenBouquet(id) for details page
 // isGuest: true until someone is logged in
 // onRequireLogin: takes a guest to the auth screen
-export default function HomeFeed({ onOpenBouquet, isGuest = true, onRequireLogin }) {
+// hidden: true while a bouquet opened from here is showing. the feed stays mounted so
+// search, filters and hearts survive, and the scroll spot is put back on return
+// scrollToTop: a number App bumps when the Home tab is tapped; each change sends the feed to the top
+export default function HomeFeed({ onOpenBouquet, isGuest = true, onRequireLogin, hidden = false, scrollToTop = 0 }) {
+    // a hidden element (display: none) loses its scroll position, so remember it ourselves
+    const feedRef   = useRef(null);
+    const scrollTop = useRef(0);
+
+    // Home tab: forget the saved spot. already on the feed -> glide up; coming back -> the
+    // restore below lands at the top. (this runs before the restore on purpose)
+    useLayoutEffect(() => {
+        scrollTop.current = 0;
+        feedRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    }, [scrollToTop]);
+
+    useLayoutEffect(() => {
+        if (!hidden && feedRef.current) feedRef.current.scrollTop = scrollTop.current;
+    }, [hidden]);
+
     // page owns search and hearts, each component just reads them and reports taps
     const [search, setSearch]           = useState(EMPTY_SEARCH);
     const [liked, setLiked]             = useState(() => new Set());
@@ -104,7 +111,12 @@ export default function HomeFeed({ onOpenBouquet, isGuest = true, onRequireLogin
 
     return (
         <>
-            <main className="feed">
+            <main
+                className="feed"
+                ref={feedRef}
+                hidden={hidden}
+                onScroll={(e) => { if (!hidden) scrollTop.current = e.currentTarget.scrollTop; }}
+            >
                 <section className="feed__hero">
                     <h1 className="feed__hero-text">
                         flowers that speak

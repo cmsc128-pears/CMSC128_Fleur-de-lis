@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------
     BouquetDetails.jsx - one bouquet's page (opened from the Home feed)
-    Back to Home, photo, price + heart, title, metadata pills,
+    Back to Home, photo, price + heart (bouquets have no names), metadata pills,
     description, floating "Get Design" button, Language of Flowers,
     and a "You may also like" grid.
 ------------------------------------------------------------------- */
@@ -8,10 +8,15 @@ import { useEffect, useRef, useState } from "react";
 import BouquetCard from "../../components/feed/BouquetCard";
 import LoginPrompt from "../../components/pop-up/LoginPrompt";
 import backIcon from "../../assets/icons/back.svg";
+import { peso } from "../../data/bouquet.js";
 import "./BouquetDetails.css";
 
-// TEMP: swap for the shared peso() from bouquet.js when it is ready
-const peso = (n) => `₱${Number(n).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// lowest known tier price, same as the feed card. null prices mean "not known yet"
+const startingPrice = (b) => {
+    if (typeof b.price === "number") return b.price;
+    const prices = (b.tiers ?? []).map((t) => t.price).filter((p) => typeof p === "number");
+    return prices.length ? Math.min(...prices) : null;
+};
 
 // "just-because" -> "Just Because"
 const label = (key) => String(key).split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
@@ -126,7 +131,7 @@ export default function BouquetDetails({
         });
     };
 
-    const price = bouquet.price ?? bouquet.tiers?.[0]?.price;
+    const price = startingPrice(bouquet);
     const shownMeanings = showAllMeanings ? meanings : meanings.slice(0, 3);
 
     return (
@@ -139,15 +144,15 @@ export default function BouquetDetails({
 
             <main className="bd" ref={scroller}>
                 <div className="bd__hero">
-                    {bouquet.image && <img src={bouquet.image} alt={bouquet.name} />}
+                    {bouquet.image && <img src={bouquet.image} alt={bouquet.label ?? ""} />}
                 </div>
 
                 <div className="bd__body">
-                    <div className="bd__title-row">
-                        <h1 className="bd__title brand">{bouquet.name}</h1>
+                    {/* bouquets have no names, so the price leads the page, next to the heart */}
+                    <div className="bd__title-row bd__price-row">
+                        <p className="bd__price">{price != null ? peso.format(price) : ""}</p>
                         <Heart liked={liked.has(bouquet.id)} onClick={() => toggleLike(bouquet.id)} />
                     </div>
-                    <p className="bd__price">{price != null ? peso(price) : ""}</p>
 
                     <div className="bd__meta">
                         <MetaRow icon="category" name="Category" items={bouquet.category ? [bouquet.category] : []} />

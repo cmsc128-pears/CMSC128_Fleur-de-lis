@@ -229,7 +229,7 @@ export function buildBouquetImagePrompt(draftBouquet = {}) {
 
   const addOnsSentence = addOnList
     ? `STRICTLY include ONLY this exact item placed neatly on the side beside the bouquet (never buried inside the flowers, and add NO other unrequested items): ${addOnList}.`
-    : "Show ONLY the flower bouquet by itself with empty white space on both sides.";
+    : "Show ONLY the flower bouquet by itself with empty solid warm cream (#FFFCF2) space on both sides.";
 
   const cameraFraming =
     isMonumental || hasGiantBear
@@ -250,7 +250,7 @@ export function buildBouquetImagePrompt(draftBouquet = {}) {
     `Professional 3:4 vertical product photograph of a ${scaleWord}, front-facing Korean-style flower bouquet ${bloomsText}${fillersText}.`,
     `Wrapped in layered, sculptural fan-folded ${wrapperText} flaring upward behind the blooms, lined at the front center with soft pleated translucent white tissue paper, and tied at the gathered stem base with ${ribbonText} in a neat bow with flowing tails.`,
     addOnsSentence,
-    `${cameraFraming}, slight front-facing elevated angle, bright soft natural studio daylight, crisp realistic petal and paper textures, isolated on a clean plain solid white background.`,
+    `${cameraFraming}, slight front-facing elevated angle, bright soft natural studio daylight, crisp realistic petal and paper textures, isolated on a clean plain solid warm cream background (#FFFCF2).`,
     `Strictly exclude: ${forbiddenExtras}.`,
   ]
     .filter(Boolean)

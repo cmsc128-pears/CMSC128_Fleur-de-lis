@@ -60,7 +60,7 @@
 
 .logo__phonetic {
     margin: 0 0 var(--SPACE-3);
-    font-size: var(--FONT-SIZE-BODY);
+    font-size: var(--FONT-SIZE-BUTTON);
     line-height: var(--LINE-HEIGHT-BASE);
     color: var(--COLOR-PINK);
 }

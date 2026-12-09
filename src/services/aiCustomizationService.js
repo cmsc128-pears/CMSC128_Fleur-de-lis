@@ -90,7 +90,8 @@ function buildConsultantPrompt(inventory) {
     "  4. Desired bouquet size/stem count & budget in ₱ (e.g. Petite ₱500–₱1,000, Medium ₱1,200–₱2,500, Grand ₱3,000+)",
     "  5. Wrapper & ribbon preference (Paper/Cloth/Mesh wrapper + Plain, Metallic Gold, Design with printed message, or Sheer ribbon — both are free/₱0 and go in `bouquetDraft.items.wrapper`)",
     "  6. Gift add-ons (ask if they want chocolates with exact pack tier — Ferrero 4/6/12 pcs, Dairy Milk 3/6/12 pcs, Toblerone 3/6/12 pcs — a Bear 1-2 ft / 3 ft / 5 ft, or flowers only)",
-    "Only set readyForSummary=true after covering all 6 areas (unless the user asks to skip or surprise them). Only recommend IN-STOCK items & colors from the catalog below, always include ample fillers, and use accurate ₱ prices (including exact chocolate pack tier prices) and sum total.",
+    "OFF-CATALOG EXPLORATION (IMPORTANT): Users in Create with Blume ARE allowed to explore flowers, colors, wrappers, or styles that are not currently in the Fleur shop catalog (e.g. black roses, blue peonies, black mesh wrapper). Whenever an item or color is NOT in the in-stock catalog below, you MUST clearly and warmly tell the user that it is **not currently available in the Fleur shop** (and you may mention a close in-stock alternative), while still letting them include it as custom inspiration if they want! In `summary.items`, clearly tag unavailable items in `note` with '(Not available in shop — inspiration only)' (use price: 0 if unpriced) AND still include their exact name, color, and quantity in `bouquetDraft` so the generated image matches what they imagined.",
+    "Only set readyForSummary=true after covering all 6 areas (unless the user asks to skip or surprise them). Prefer IN-STOCK items & colors from the catalog below with accurate ₱ prices (including exact chocolate pack tier prices) and sum total, while allowing clearly-labeled off-catalog items whenever the user explicitly wants to explore them. Always include ample fillers.",
     "STRICT SUMMARY CHECKLIST & STEM COUNTS: Before setting readyForSummary=true, verify EVERY detail the user gave or you recommended is accounted for in BOTH `summary` AND `bouquetDraft` (1-to-1 match): (a) recap occasion, recipient/vibe, color palette, and budget in `summary.intro`; (b) strictly obey the exact number of flower stems requested or recommended—every flower in `summary.items` MUST show its exact stem count like '6x Pink Rose' and match `bouquetDraft.items.flowers[].quantity` identically; (c) list every filler, wrapper, ribbon (including design text if Design Ribbon), and ONLY the exact add-on(s) the user explicitly chose (never add a teddy bear if they only asked for chocolates, never add chocolates if they only asked for a bear, and keep `addOns: []` if flowers only) in BOTH `summary.items` and `bouquetDraft.items` so nothing is dropped or hallucinated before image generation.",
     "REPLY STRICTLY AS VALID JSON (no markdown fences, no extra text) matching this exact shape:",
     '{"replyText":"string","suggestedTitle":"short 2-5 word chat title or null","quickChips":["chip1","chip2","chip3"],"readyForSummary":false,"confirmGenerateImage":false,"summary":null}',
@@ -108,10 +109,112 @@ function buildConsultantPrompt(inventory) {
 
 // ---------- JSON parser & error classifier ----------
 
+const COLOR_WORDS = [
+  "baby pink",
+  "fuchsia pink",
+  "deep purple",
+  "dark red",
+  "black",
+  "red",
+  "white",
+  "pink",
+  "purple",
+  "lavender",
+  "blue",
+  "yellow",
+  "orange",
+  "peach",
+  "green",
+  "cream",
+  "brown",
+  "gold",
+  "maroon",
+];
+
+function extractColorFromText(text = "") {
+  const lower = String(text).toLowerCase();
+  return COLOR_WORDS.find((c) => new RegExp(`\\b${c}\\b`, "i").test(lower)) || "";
+}
+
+// Reconstructs a full bouquetDraft from summary.items if Gemini omitted or left bouquetDraft empty
+function deriveBouquetDraftFromSummary(cleanItems, inventory) {
+  const inv = inventory || { flowers: [], fillers: [], wrappers: [], ribbons: [], addons: [] };
+  const flowers = [];
+  const fillers = [];
+  const wrapper = [];
+  const addOns = [];
+
+  for (const item of cleanItems) {
+    const rawName = String(item.name || "").trim();
+    const fullText = `${rawName} ${item.note || ""}`;
+    const qtyMatch = rawName.match(/^(\d+)\s*[x×]\s*/i) || rawName.match(/\((\d+)\s*(?:stems?|pcs?)?\)/i);
+    const quantity = qtyMatch ? Math.max(1, Number(qtyMatch[1])) : 1;
+    const strippedName = rawName.replace(/^(\d+)\s*[x×]\s*/i, "").trim();
+    const lowerName = strippedName.toLowerCase();
+    const color = extractColorFromText(fullText);
+    const unitPrice = quantity > 0 ? Math.round((Number(item.price) || 0) / quantity) : 0;
+
+    const findMatch = (list) =>
+      list.find((c) => c?.name && lowerName.includes(c.name.toLowerCase()));
+
+    const flowerHit = findMatch(inv.flowers);
+    if (flowerHit) {
+      flowers.push({ id: flowerHit.id, name: flowerHit.name, color, quantity, price: flowerHit.price ?? unitPrice });
+      continue;
+    }
+
+    const fillerHit = findMatch(inv.fillers);
+    if (fillerHit) {
+      fillers.push({ id: fillerHit.id, name: fillerHit.name, color, quantity, price: fillerHit.price ?? unitPrice });
+      continue;
+    }
+
+    const ribbonHit = findMatch(inv.ribbons) || (/ribbon/i.test(lowerName) ? { id: "ribbon-custom", name: strippedName, type: /sheer/i.test(lowerName) ? "sheer" : /metallic/i.test(lowerName) ? "metallic" : "plain" } : null);
+    if (ribbonHit) {
+      wrapper.push({ id: ribbonHit.id, name: ribbonHit.name, type: ribbonHit.type || "plain", color, price: 0 });
+      continue;
+    }
+
+    const wrapperHit = findMatch(inv.wrappers) || (/wrapper|paper|cloth|mesh/i.test(lowerName) ? { id: "wrapper-custom", name: strippedName } : null);
+    if (wrapperHit) {
+      wrapper.push({ id: wrapperHit.id, name: wrapperHit.name, color: color || wrapperHit.color || "", price: 0 });
+      continue;
+    }
+
+    const addonHit = findMatch(inv.addons) || (/bear|ferrero|dairy milk|toblerone|chocolate/i.test(lowerName) ? { id: "addon-custom", name: strippedName } : null);
+    if (addonHit) {
+      const tierMatch = rawName.match(/(\d+\s*pcs)/i);
+      addOns.push({
+        id: addonHit.id,
+        name: addonHit.name,
+        type: addonHit.type || (/bear/i.test(lowerName) ? "stuffed toy" : "chocolate"),
+        brand: addonHit.brand || null,
+        size: addonHit.size || null,
+        tier: tierMatch ? tierMatch[1] : undefined,
+        quantity,
+        price: Number(item.price) || addonHit.price || 0,
+      });
+      continue;
+    }
+
+    // Preserve off-catalog / custom inspiration flowers or fillers so the image generator still renders them
+    const cleanCustomName = strippedName.replace(/\s*\([^)]*not available[^)]*\)/gi, "").trim();
+    if (cleanCustomName) {
+      if (/filler|foliage|greenery|leaf|leaves|fern/i.test(fullText)) {
+        fillers.push({ id: "filler-custom", name: cleanCustomName, color, quantity, price: unitPrice });
+      } else {
+        flowers.push({ id: "flower-custom", name: cleanCustomName, color, quantity, price: unitPrice });
+      }
+    }
+  }
+
+  return { items: { flowers, fillers, wrapper, addOns } };
+}
+
 // Looks up a unit price from the live shop catalog if Gemini omitted `price` on a draft item
 function attachCatalogPrices(draft, inventory) {
-  const src = draft?.items;
-  if (!src) return draft;
+  const src = draft?.items && !Array.isArray(draft.items) ? draft.items : draft;
+  if (!src || typeof src !== "object") return null;
 
   const inv = inventory || { flowers: [], fillers: [], wrappers: [], ribbons: [], addons: [] };
   const findPrice = (list, item) => {
@@ -122,7 +225,7 @@ function attachCatalogPrices(draft, inventory) {
     if (!match) return null;
     if (match.price != null) return Number(match.price);
     if (Array.isArray(match.tiers) && match.tiers.length > 0) {
-      const optionText = `${item?.selectedOption || ""} ${item?.name || ""}`.toLowerCase();
+      const optionText = `${item?.tier || ""} ${item?.selectedOption || ""} ${item?.name || ""}`.toLowerCase();
       const pcsMatch = optionText.match(/(\d+)\s*(?:pc|pcs|piece)/i);
       if (pcsMatch) {
         const tier = match.tiers.find((t) => Number(t.pcs) === Number(pcsMatch[1]));
@@ -150,20 +253,28 @@ function attachCatalogPrices(draft, inventory) {
   };
 }
 
-// Strips accidental internal IDs like "(flower-003)" and guarantees prices exist on bouquetDraft
+// Strips accidental internal IDs like "(flower-003)" and guarantees a populated bouquetDraft with prices
 function sanitizeSummary(summary, inventory) {
   if (!summary || !Array.isArray(summary.items)) return null;
+  const cleanItems = summary.items.map((item) => ({
+    ...item,
+    name: String(item.name || "")
+      .replace(/\s*\((?:flower|filler|wrapper|ribbon|addon)-\d+\)/gi, "")
+      .trim(),
+    price: Number(item.price) || 0,
+  }));
+
+  let bouquetDraft = attachCatalogPrices(summary.bouquetDraft, inventory);
+  const hasFlowers = Array.isArray(bouquetDraft?.items?.flowers) && bouquetDraft.items.flowers.length > 0;
+  if (!hasFlowers) {
+    bouquetDraft = deriveBouquetDraftFromSummary(cleanItems, inventory);
+  }
+
   return {
     ...summary,
-    items: summary.items.map((item) => ({
-      ...item,
-      name: String(item.name || "")
-        .replace(/\s*\((?:flower|filler|wrapper|ribbon|addon)-\d+\)/gi, "")
-        .trim(),
-      price: Number(item.price) || 0,
-    })),
+    items: cleanItems,
     total: Number(summary.total) || 0,
-    bouquetDraft: attachCatalogPrices(summary.bouquetDraft, inventory),
+    bouquetDraft,
   };
 }
 

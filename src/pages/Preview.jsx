@@ -7,6 +7,7 @@ import Icon from "../components/Icon";
 import LoginPrompt from "../components/pop-up/LoginPrompt";
 import { saveDesign } from "../services/designService";
 import { downloadImage } from "../services/downloadImage";
+import { makePermanentImageUrl } from "../services/persistImage";
 import { generateBouquetImage } from "../services/bouquetImageGenerator";
 import { consumeImageCredit, getDailyLimit, watchImageQuota } from "../services/quotaService";
 import useUserProfile from "../services/userUserProfile";
@@ -220,7 +221,8 @@ export default function Preview({
 
     setIsSaving(true);
     try {
-      const saved = await saveDesign(userUid, buildDesignPayload(bouquet, activeImage));
+      const permanentImage = await makePermanentImageUrl(activeImage);
+      const saved = await saveDesign(userUid, buildDesignPayload(bouquet, permanentImage));
       setIsSaved(true);
       if (saved.alreadySaved) {          // this exact design is already in Your Designs
         setNoticeModal("alreadySaved");

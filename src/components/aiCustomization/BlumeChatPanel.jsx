@@ -25,6 +25,15 @@ function renderInlineText(text = "") {
   });
 }
 
+// Renders summary item note while always bolding any "not available in shop" notice
+function renderSummaryNote(note = "") {
+  const highlighted = String(note).replace(
+    /(?<!\*\*)(\(?not available in (?:the )?(?:fleur )?shop[^)]*\)?)(?!\*\*)/gi,
+    "**$1**"
+  );
+  return renderInlineText(highlighted);
+}
+
 // Converts headings (###), bullet lists (-), and paragraphs into chat elements (matches FloatingBlume)
 function renderFormattedMessage(text = "") {
   const lines = String(text)
@@ -178,7 +187,7 @@ export default function BlumeChatPanel({
                         {msg.summary.items.map((item) => (
                           <li key={item.name}>
                             <strong>{item.name}:</strong>{" "}
-                            <strong>{peso.format(item.price)}</strong> — <em>{item.note}</em>
+                            <strong>{peso.format(item.price)}</strong> — <em>{renderSummaryNote(item.note)}</em>
                           </li>
                         ))}
                       </ul>

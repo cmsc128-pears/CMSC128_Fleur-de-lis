@@ -1,7 +1,7 @@
 // Global top bar: just the centered logo.
 // Swap the logo by replacing src/assets/logo.png (or change the path below).
 import logo from "../assets/images/logo.png";
-import "./Navbar.css";
+import "./NavBar.css";
 
 export default function TopBar() {
   return (

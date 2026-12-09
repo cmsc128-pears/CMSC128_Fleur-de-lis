@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/siliconflow/:path*",
+      "destination": "https://api.siliconflow.com/:path*"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

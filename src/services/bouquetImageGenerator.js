@@ -8,9 +8,8 @@ const SILICONFLOW_MODEL = "Tongyi-MAI/Z-Image-Turbo";
 const DEFAULT_IMAGE_SIZE = "576x768"; // 3:4 vertical portrait ratio (fast mobile render)
 const CACHE_LOOKUP_TIMEOUT_MS = 2500;
 const GENERATION_TIMEOUT_MS = 25000;
-const SILICONFLOW_ENDPOINT = import.meta.env.DEV
-  ? "/api/siliconflow/v1/images/generations"
-  : "https://api.siliconflow.com/v1/images/generations";
+// Proxied via vite.config.js locally and vercel.json in production to avoid browser CORS blocks
+const SILICONFLOW_ENDPOINT = "/api/siliconflow/v1/images/generations";
 
 // ---------- step normalization ----------
 

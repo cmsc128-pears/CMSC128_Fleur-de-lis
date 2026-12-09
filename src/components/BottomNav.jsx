@@ -2,7 +2,7 @@
 import homeIcon from "../assets/icons/home.svg";
 import createIcon from "../assets/icons/create.svg";
 import profileIcon from "../assets/icons/profile.svg";
-import "./Navbar.css";
+import "./NavBar.css";
 
 // view     = the screen this tab opens
 // views    = every screen where this tab shows as active

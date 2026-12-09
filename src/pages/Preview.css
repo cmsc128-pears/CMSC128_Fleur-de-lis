@@ -221,14 +221,20 @@
 
 /* bouquet details: item rows with prices + total */
 .summary__item {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--SPACE-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;          /* name | total, price x qty underneath */
+  column-gap: var(--SPACE-3);
   margin: 0;
+  padding: var(--SPACE-1) 0;
   font-size: var(--FONT-SIZE-BODY);
   line-height: var(--LINE-HEIGHT-BASE);
 }
-.summary__price { flex-shrink: 0; }
+.summary__num { text-align: right; white-space: nowrap; }
+.summary__sub {
+  grid-column: 1;
+  font-size: 0.8125rem;
+  color: var(--COLOR-TEXT-MUTED);
+}
 .summary__total {
   display: flex;
   justify-content: space-between;

@@ -24,16 +24,27 @@ const CATEGORIES = [
   { key: "addOns", label: "Add-ons" },
 ];
 
+// "pink" / "PINK" -> "Pink"
+const sentenceCase = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() : "");
+
+// price of ONE piece: the unit price if the item has one, otherwise the line total / quantity
+const unitPriceOf = (item, lineTotal) => {
+  const unit = item.unitPrice ?? item.price;
+  if (unit != null && Number(unit) === Number(unit)) return Number(unit);
+  return lineTotal != null ? lineTotal / (Number(item.quantity) || 1) : null;
+};
+
+// the name column of a receipt row, e.g. "Pink Rose" (color capitalized, tier / size in parentheses)
 const formatItem = (item) => {
   const tierLabel = item.tier || item.selectedOption || "";
   const rawColor = tierLabel ? "" : item.selectedColor || item.color || "";
-  const color = Array.isArray(rawColor) ? rawColor[0] || "" : rawColor;
+  const color = sentenceCase(Array.isArray(rawColor) ? rawColor[0] || "" : rawColor);
   const name = item.name || "Item";
   const hasColor = color && name.toLowerCase().includes(color.toLowerCase());
   const label = !color || hasColor ? name : `${color} ${name}`;
   const optionSuffix =
     tierLabel && !label.toLowerCase().includes(tierLabel.toLowerCase()) ? ` (${tierLabel})` : "";
-  return `${item.quantity > 1 ? `${item.quantity}× ` : ""}${label}${optionSuffix}`;
+  return `${label}${optionSuffix}`;
 };
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -323,10 +334,17 @@ export default function Preview({
                           const linePrice = lineTotalOf(item, bouquet);
                           return (
                             <p key={item.id || `${item.name}_${idx}`} className="summary__item">
-                              <span>{formatItem(item)}</span>
-                              {showPrices && linePrice != null && (
-                                <span className="summary__price">{peso.format(linePrice)}</span>
+                              <span className="summary__name">{formatItem(item)}</span>
+                              {showPrices && (
+                                <span className="summary__num">
+                                  {linePrice != null ? peso.format(linePrice) : "—"}
+                                </span>
                               )}
+                              <span className="summary__sub">
+                                {showPrices && unitPriceOf(item, linePrice) != null
+                                  ? `${peso.format(unitPriceOf(item, linePrice))} × ${item.quantity ?? 1}`
+                                  : `Qty ${item.quantity ?? 1}`}
+                              </span>
                             </p>
                           );
                         })}

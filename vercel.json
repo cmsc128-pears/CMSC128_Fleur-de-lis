@@ -5,7 +5,11 @@
       "destination": "https://api.siliconflow.com/:path*"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/img-proxy/:path*",
+      "destination": "https://s3.us-east-1.amazonaws.com/:path*"
+    },
+    {
+      "source": "/((?!api/|img-proxy/).*)",
       "destination": "/index.html"
     }
   ]

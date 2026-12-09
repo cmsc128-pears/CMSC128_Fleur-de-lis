@@ -79,6 +79,7 @@ export default function BlumeChatPanel({
   isKeyboardOpen,
   userInitials,
   onSendMessage,
+  onStop,
   onRetryMessage,
   onRetryPreview,
   onExpandImage,
@@ -340,14 +341,28 @@ export default function BlumeChatPanel({
               }}
               aria-label="Message Blume"
             />
-            <button
-              type="submit"
-              className="blume-chat-send-btn"
-              disabled={!inputText.trim() || isBusy}
-              aria-label="Send message"
-            >
-              <img src={sendIcon} alt="" className="blume-chat-send-icon" aria-hidden="true" />
-            </button>
+            {isBusy ? (
+              <button
+                type="button"
+                className="blume-chat-stop-btn"
+                onClick={() => onStop?.()}
+                aria-label="Stop generating"
+                title="Stop"
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <rect x="2.5" y="2.5" width="11" height="11" rx="2.5" />
+                </svg>
+              </button>
+            ) : (
+              <button
+                type="submit"
+                className="blume-chat-send-btn"
+                disabled={!inputText.trim()}
+                aria-label="Send message"
+              >
+                <img src={sendIcon} alt="" className="blume-chat-send-icon" aria-hidden="true" />
+              </button>
+            )}
           </form>
         </>
       )}

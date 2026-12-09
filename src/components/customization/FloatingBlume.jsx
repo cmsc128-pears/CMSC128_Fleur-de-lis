@@ -251,39 +251,53 @@ export default function FloatingBlume({
     });
   };
 
+  const requestIdRef = useRef(0);
+
+  const handleStop = () => {
+    requestIdRef.current += 1;
+    setIsSending(false);
+  };
+
   // fetch Blume's reply and either append it or replace a retried error bubble
   const requestBlumeReply = async (promptText, replaceErrorId = null) => {
+    const reqId = ++requestIdRef.current;
     setIsSending(true);
     if (replaceErrorId) {
       setMessages((prev) => prev.filter((m) => m.id !== replaceErrorId));
     }
 
-    const {
-      replyText,
-      status,
-      statusLabel: nextStatusLabel,
-      retryable,
-      nextInteractionId,
-    } = await getBlumeResponse({
-      userText: promptText,
-      draftBouquet,
-      currentStep,
-      previousInteractionId: interactionId,
-    });
+    try {
+      const {
+        replyText,
+        status,
+        statusLabel: nextStatusLabel,
+        retryable,
+        nextInteractionId,
+      } = await getBlumeResponse({
+        userText: promptText,
+        draftBouquet,
+        currentStep,
+        previousInteractionId: interactionId,
+      });
+      if (reqId !== requestIdRef.current) return;
 
-    if (nextInteractionId) setInteractionId(nextInteractionId);
-    setStatusLabel(status === "ok" ? null : nextStatusLabel);
+      if (nextInteractionId) setInteractionId(nextInteractionId);
+      setStatusLabel(status === "ok" ? null : nextStatusLabel);
 
-    const botMsg = {
-      id: nextMsgId("b"),
-      sender: "blume",
-      text: replyText,
-      isError: status !== "ok",
-      retryable: Boolean(retryable),
-      retryPrompt: promptText,
-    };
-    setMessages((prev) => [...prev, botMsg]);
-    setIsSending(false);
+      const botMsg = {
+        id: nextMsgId("b"),
+        sender: "blume",
+        text: replyText,
+        isError: status !== "ok",
+        retryable: Boolean(retryable),
+        retryPrompt: promptText,
+      };
+      setMessages((prev) => [...prev, botMsg]);
+    } finally {
+      if (reqId === requestIdRef.current) {
+        setIsSending(false);
+      }
+    }
   };
 
   // send message to Blume and append reply
@@ -468,16 +482,30 @@ export default function FloatingBlume({
                 onBlur={() => setTimeout(syncSheetPosition, 150)}
                 aria-label="Ask Blume"
               />
-              <button
-                type="submit"
-                className="blume__send-btn"
-                disabled={!inputText.trim() || isSending}
-                aria-label="Send message"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
-                </svg>
-              </button>
+              {isSending ? (
+                <button
+                  type="button"
+                  className="blume__stop-btn"
+                  onClick={handleStop}
+                  aria-label="Stop generating"
+                  title="Stop"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <rect x="2.5" y="2.5" width="11" height="11" rx="2.5" />
+                  </svg>
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  className="blume__send-btn"
+                  disabled={!inputText.trim()}
+                  aria-label="Send message"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                  </svg>
+                </button>
+              )}
             </form>
           </section>,
           portalTarget

@@ -100,9 +100,17 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
 
   const convoCountRef = useRef(initialSeed.nextNum);
   const msgCounterRef = useRef(0);
+  const activeRequestIdRef = useRef(0);
   const nextMsgId = (prefix) => {
     msgCounterRef.current += 1;
     return `${prefix}_${Date.now()}_${msgCounterRef.current}`;
+  };
+
+  // Cancels any in-flight Blume text or image generation immediately (never deducts tokens)
+  const handleStopGeneration = () => {
+    activeRequestIdRef.current += 1;
+    setIsTyping(false);
+    setIsGeneratingImage(false);
   };
 
   const activeConvo =
@@ -201,6 +209,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
       return;
     }
 
+    const reqId = ++activeRequestIdRef.current;
     setIsGeneratingImage(true);
     if (replaceErrorId) {
       updateConvo(targetId, (c) => ({
@@ -211,6 +220,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
 
     try {
       const result = await generateBouquetImage(summary.bouquetDraft || summary);
+      if (reqId !== activeRequestIdRef.current) return;
 
       if (!result.ok) {
         updateConvo(
@@ -270,6 +280,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
       setQuota((q) => ({ ...q, used: Math.min(q.used + 1, q.max) }));
       void consumeImageCredit(profile?.uid, isGuest);
     } catch (err) {
+      if (reqId !== activeRequestIdRef.current) return;
       console.error("[BouquetPreview]", err);
       updateConvo(
         targetId,
@@ -293,7 +304,9 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
         true
       );
     } finally {
-      setIsGeneratingImage(false);
+      if (reqId === activeRequestIdRef.current) {
+        setIsGeneratingImage(false);
+      }
     }
   };
 
@@ -305,6 +318,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
     replaceErrorId,
     existingSummary = null
   ) => {
+    const reqId = ++activeRequestIdRef.current;
     setIsTyping(true);
     if (replaceErrorId) {
       updateConvo(targetId, (c) => ({
@@ -320,6 +334,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
         userText: promptText,
         previousInteractionId: prevInteractionId,
       });
+      if (reqId !== activeRequestIdRef.current) return;
 
       const resolvedSummary = turn.summary || existingSummary;
       if (turn.ok && turn.confirmGenerateImage && resolvedSummary) {
@@ -332,32 +347,32 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
           updatedAt: Date.now(),
         }));
         summaryToGenerate = resolvedSummary;
-        return;
+      } else {
+        const botMsg =
+          turn.readyForSummary && turn.summary
+            ? { id: nextMsgId("b"), sender: "blume", type: "summary", summary: turn.summary }
+            : {
+                id: nextMsgId("b"),
+                sender: "blume",
+                type: "text",
+                text: turn.replyText,
+                isError: !turn.ok,
+                retryable: Boolean(turn.retryable),
+                retryPrompt: promptText,
+              };
+
+        updateConvo(targetId, (c) => ({
+          ...c,
+          title: turn.suggestedTitle || c.title,
+          messages: [...c.messages, botMsg],
+          quickChips: turn.quickChips,
+          interactionId: turn.nextInteractionId,
+          pendingSummary: turn.readyForSummary ? turn.summary : c.pendingSummary,
+          updatedAt: Date.now(),
+        }));
       }
-
-      const botMsg =
-        turn.readyForSummary && turn.summary
-          ? { id: nextMsgId("b"), sender: "blume", type: "summary", summary: turn.summary }
-          : {
-              id: nextMsgId("b"),
-              sender: "blume",
-              type: "text",
-              text: turn.replyText,
-              isError: !turn.ok,
-              retryable: Boolean(turn.retryable),
-              retryPrompt: promptText,
-            };
-
-      updateConvo(targetId, (c) => ({
-        ...c,
-        title: turn.suggestedTitle || c.title,
-        messages: [...c.messages, botMsg],
-        quickChips: turn.quickChips,
-        interactionId: turn.nextInteractionId,
-        pendingSummary: turn.readyForSummary ? turn.summary : c.pendingSummary,
-        updatedAt: Date.now(),
-      }));
     } catch (err) {
+      if (reqId !== activeRequestIdRef.current) return;
       console.error("[CreateWithBlume] Consultant turn failed:", err);
       updateConvo(targetId, (c) => ({
         ...c,
@@ -376,10 +391,12 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
         updatedAt: Date.now(),
       }));
     } finally {
-      setIsTyping(false);
+      if (reqId === activeRequestIdRef.current) {
+        setIsTyping(false);
+      }
     }
 
-    if (summaryToGenerate) {
+    if (summaryToGenerate && reqId === activeRequestIdRef.current) {
       await requestBouquetPreview(targetId, summaryToGenerate);
     }
   };
@@ -579,6 +596,7 @@ export default function CreateWithBlume({ isGuest = false, onFinish, onBack }) {
             isKeyboardOpen={isKeyboardOpen}
             userInitials={userInitials}
             onSendMessage={handleSendMessage}
+            onStop={handleStopGeneration}
             onRetryMessage={handleRetryMessage}
             onRetryPreview={handleRetryPreview}
             onExpandImage={setExpandedImage}

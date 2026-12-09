@@ -3,6 +3,8 @@
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "./firebase";
+import { proxiedImage } from "./proxiedImage";
+import { makePermanentImageUrl } from "./persistImage";
 
 const SILICONFLOW_MODEL = "Tongyi-MAI/Z-Image-Turbo";
 const DEFAULT_IMAGE_SIZE = "576x768"; // 3:4 vertical portrait ratio (fast mobile render)
@@ -15,7 +17,10 @@ const SILICONFLOW_ENDPOINT = "/api/siliconflow/v1/images/generations";
 
 // Reads the 4 customization steps whether draftBouquet wraps them in `.items` or not
 function getBouquetSteps(draftBouquet = {}) {
-  const source = draftBouquet?.items ?? draftBouquet ?? {};
+  const source =
+    draftBouquet?.items && !Array.isArray(draftBouquet.items)
+      ? draftBouquet.items
+      : draftBouquet ?? {};
   const asList = (value) => (Array.isArray(value) ? value : value ? [value] : []);
 
   const rawWrappers = asList(source.wrapper);
@@ -312,6 +317,33 @@ export function buildBouquetImagePrompt(draftBouquet = {}) {
 
 // ---------- Firebase Storage persistence ----------
 
+// Detects expired AWS S3 pre-signed URLs (X-Amz-Date + X-Amz-Expires) so we never serve broken cached images
+function isExpiredSignedUrl(url) {
+  if (!url || typeof url !== "string") return true;
+  try {
+    const parsed = new URL(url);
+    const amzDate = parsed.searchParams.get("X-Amz-Date");
+    const amzExpires = Number(parsed.searchParams.get("X-Amz-Expires"));
+    if (!amzDate || !Number.isFinite(amzExpires)) return false;
+
+    const m = amzDate.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
+    if (!m) return false;
+
+    const issuedMs = Date.UTC(
+      Number(m[1]),
+      Number(m[2]) - 1,
+      Number(m[3]),
+      Number(m[4]),
+      Number(m[5]),
+      Number(m[6])
+    );
+    // Treat as expired if within 2 minutes of expiry
+    return Date.now() >= issuedMs + Math.max(0, amzExpires - 120) * 1000;
+  } catch {
+    return false;
+  }
+}
+
 // Saves the preview URL to Firestore immediately, then upgrades it to a permanent Firebase Storage URL
 async function cachePreviewInBackground(tempImageUrl, cacheDocRef, payload) {
   // 1. Write to Firestore right away so another user with the same bouquet gets a cache hit immediately
@@ -330,9 +362,9 @@ async function cachePreviewInBackground(tempImageUrl, cacheDocRef, payload) {
     return;
   }
 
-  // 2. Try copying the image into Firebase Storage so the URL never expires
+  // 2. Copy the image via our /img-proxy (avoids S3 CORS) into Firebase Storage so the URL never expires
   try {
-    const response = await fetch(tempImageUrl);
+    const response = await fetch(proxiedImage(tempImageUrl));
     if (!response.ok) return;
 
     const imageBlob = await response.blob();
@@ -391,12 +423,12 @@ export async function generateBouquetImage(
   const meta = { bouquetHash, seed, prompt };
   const cacheDocRef = doc(db, "bouquet_previews", bouquetHash);
 
-  // 1. Check Firestore cache first (with short timeout so it never stalls the user)
+  // 1. Check Firestore cache first (ignoring expired S3 signed URLs)
   try {
     const cachedSnap = await withTimeout(getDoc(cacheDocRef), CACHE_LOOKUP_TIMEOUT_MS);
     const cachedUrl = cachedSnap.exists() ? cachedSnap.data()?.imageUrl : null;
 
-    if (cachedUrl) {
+    if (cachedUrl && !isExpiredSignedUrl(cachedUrl)) {
       return {
         ok: true,
         imageUrl: cachedUrl,
@@ -499,8 +531,11 @@ export async function generateBouquetImage(
     clearTimeout(timeoutId);
   }
 
-  // 4. Persist to Firebase Storage & Firestore in the background so the user sees their preview immediately
-  void cachePreviewInBackground(generatedUrl, cacheDocRef, {
+  // 4. Convert temporary 1-hour S3 URL into a permanent compressed image so Your Designs, Gallery & cache never expire
+  const permanentOrTempUrl = await makePermanentImageUrl(generatedUrl);
+
+  // 5. Persist to Firestore cache (and Firebase Storage if enabled) in the background
+  void cachePreviewInBackground(permanentOrTempUrl, cacheDocRef, {
     bouquetHash,
     canonicalKey,
     prompt,
@@ -511,7 +546,7 @@ export async function generateBouquetImage(
 
   return {
     ok: true,
-    imageUrl: generatedUrl,
+    imageUrl: permanentOrTempUrl,
     cached: false,
     ...meta,
     errorCode: null,

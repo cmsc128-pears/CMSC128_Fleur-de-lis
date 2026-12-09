@@ -493,3 +493,18 @@
   opacity: 0.45;
   cursor: default;
 }
+
+.blume__stop-btn {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--RADIUS-FULL);
+  background: var(--COLOR-BG);
+  color: var(--COLOR-BROWN);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}

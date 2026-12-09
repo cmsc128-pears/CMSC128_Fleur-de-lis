@@ -9,8 +9,8 @@ export const INITIAL_BLUME_PROMPT =
 
 const GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
-  "gemini-3.8-flash",
   "gemini-3.1-flash-lite",
+  "gemini-3.8-flash",
 ];
 
 const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
